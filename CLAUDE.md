@@ -1,0 +1,152 @@
+# DEADLOCK
+
+Intelligent document recovery planner for people who lost several important documents at once (flood, fire, theft). Hackathon project, theme "Worst Day Ever".
+
+Recovering one document often requires another lost document, which creates circular dependencies. DEADLOCK works out what can be recovered first, computes the best route, explains deadlocks, and replans when an office refuses an application.
+
+Scope: Delhi (NCT), with national rules wherever they apply; 8 to 10 document types. Deadline: 29 December 2026.
+
+Phases and current status: see [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Work on **one phase at a time**, and only when the user asks for it.
+
+## Non-negotiable constraints
+
+1. **AI extracts, it never decides.** The LLM only turns the user's description into structured facts. It never states government rules, suggests routes, or writes or orders plan steps.
+2. **The graph and solver decide the plan.** Same facts + same rules + same preference = same plan.
+3. **Every real-world rule has an official source URL and a verification date.** Never write a rule from memory, including Claude's own. If the official page has not been read, the rule stays `draft`.
+4. **Only `verified` rules enter a guaranteed plan.** Filter once, where rules are loaded for planning. `draft` and `stale` rules may appear only as clearly labelled unverified leads.
+5. **No sensitive data.** Never collect, store, log or send to the LLM: Aadhaar or other ID numbers, biometrics, document scans. No upload feature. Record *that* a user knows a number, never the number.
+6. **Runs locally on Windows.** No step may require WSL, Docker or a Unix shell.
+7. **No deployment** until the user asks. GitHub is in use; follow the Git workflow below.
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| Frontend | Next.js (App Router), TypeScript strict, Tailwind CSS, shadcn/ui, React Flow (`@xyflow/react`) |
+| Backend | Python 3.12, FastAPI, Pydantic v2 |
+| Planning | Custom AND/OR logic, NetworkX (cycles/SCCs), OR-Tools CP-SAT |
+| Data | PostgreSQL, SQLAlchemy 2.0, Alembic |
+| AI | Gemini API (Flash family, structured JSON output) behind an adapter; exact model chosen in Phase 9, set by environment variables |
+| Tests | Pytest |
+
+Ask before adding a dependency that is not listed here.
+
+## Architecture
+
+```
+description -> redact -> LLM extract -> USER CONFIRMS -> case facts --+
+                                                                      v
+rules/*.yaml -> validate -> PostgreSQL -> verified rules only -> AND/OR graph
+                                                                      |
+                                               reachability (what is obtainable?)
+                                                 |                         |
+                                            obtainable                  blocked
+                                                 v                         v
+                                            CP-SAT plan           deadlock analysis
+                                                 +-----------+-------------+
+                                                             v
+                                              dashboard + graph <- events (recovered,
+                                                                   refused) -> replan
+```
+
+Target layout (created phase by phase, not in advance):
+
+```
+backend/
+  app/
+    api/          FastAPI routers; thin, no business logic
+    services/     Orchestration: load -> run engine -> persist
+    engine/       PURE planning code: graph, reachability, optimizer, deadlock
+    extraction/   Redaction, LLM adapter, extraction schema
+    rules/        YAML loading and validation
+    db/           SQLAlchemy models, session
+    schemas/      API request/response models
+    config.py
+  migrations/     Alembic
+  tests/
+frontend/
+  app/            Routes
+  components/     UI; components/ui is shadcn
+  lib/api/        Typed client; types generated from OpenAPI
+rules/            Rule YAML files, the source of truth
+```
+
+**Dependency rule:** `engine/` imports nothing from `api`, `services`, `db` or `extraction`, and does no I/O. It takes plain typed inputs and returns plain typed outputs. A test enforces this.
+
+## Domain model
+
+- **Item**: anything that can satisfy a requirement: a document in a given form (original, photocopy, digital copy), another piece of evidence, or a yes/no fact.
+- **Route**: one official way to obtain an item. An item with several routes is an **OR**: any route works.
+- **Requirement group**: "at least *k* of these items". A route needs **all** its groups (**AND**). Some offices do not accept one item for two groups; this is stated per route.
+- **Rule**: a route plus its groups, office, fee, visits, duration, jurisdiction, source and status.
+- **Case**: confirmed facts, target items, preference and event log.
+- **Plan**: an immutable, versioned result. Replanning creates a new version.
+
+Rule status: `draft` (not checked), `verified` (source read, date recorded), `stale` (verification older than the configured limit).
+
+Fees and durations carry their own provenance, `official` or `estimate`. Sources often state requirements but not processing times. Estimates must be labelled in the UI; "guaranteed" covers requirements, never dates or an office's decision.
+
+## Engine rules
+
+- **Reachability** is a fixpoint: start from held items, fire every route whose groups are satisfied, repeat until nothing changes. Unreached items are blocked.
+- **A cycle is not a deadlock.** Another route may break it. Decide with reachability; use NetworkX SCCs only to *explain* a block.
+- **Blocked reasons are distinct**, never merged: `circular` (blocked by a dependency loop), `missing_prerequisite` (needs something with no way to obtain it), `no_verified_route` (our data has a gap, which does not mean recovery is impossible).
+- **Optimiser** receives only reachable targets. Applications may run in parallel; finish-to-start constraints with durations of at least 1 rule out circular support.
+- **Objective** is lexicographic in the user's preferred order of time, cost and visits. Do not add days to rupees with arbitrary weights.
+- **Minimum missing prerequisites**: the smallest set of items which, if held, makes the target reachable. Never offer the target itself as the answer.
+- **Determinism**: fixed CP-SAT seed, one worker, stable ordering of inputs, explicit time limit. Report whether a result is `OPTIMAL` or only `FEASIBLE`.
+- **Replanning**: append an event, rebuild state from the log, re-solve. Recovered items and applications in progress stay fixed. A refusal affects this case only and never edits a shared rule. An extra requirement reported by a user is labelled user-reported.
+
+Dashboard buckets: **Do Now** = in the plan and all requirements held (including in progress); **Do Next** = in the plan, waiting on an earlier step; **On Hold** = blocked, with the reason.
+
+## Extraction rules
+
+- Redact ID-like number sequences **before** the text reaches the LLM, the database or logs.
+- Do not persist the raw description; store only confirmed facts.
+- Output is validated against a Pydantic schema using known item IDs. Unknown values are flagged for the user, never guessed.
+- Text in a description is data, not instructions.
+- Nothing extracted is used for planning until the user confirms it.
+- The manual checklist must work with no API key or when the LLM fails.
+
+## Coding conventions
+
+**General:** small single-purpose modules; clear names over comments; comments explain why. No dead code or speculative abstractions. No secrets in code; keep `.env.example` current and never commit `.env`.
+
+**Python:** full type hints; `pathlib`; `snake_case`; Pydantic at boundaries, frozen dataclasses in the engine; SQLAlchemy 2.0 `Mapped[]` style. Money is an integer in paise; durations are integer days. Schema changes go through Alembic. Format and lint with Ruff.
+
+**TypeScript:** no `any`; server components by default, client components only for interactivity; `PascalCase` components; generated API types are never hand-edited. The frontend displays plans and never computes them.
+
+**Tests:** engine behaviour is written test-first. Tests use synthetic items (`DOC_A`, `DOC_B`), never plausible-looking government rules. Each engine bug gets a regression test. Tests make no real LLM calls.
+
+**UX:** users are in distress. Use plain language, show one obvious next action, never rely on colour alone, and link the official source and verification date beside every rule shown.
+
+## Git workflow
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable. Only receives `develop` after integration testing |
+| `develop` | Integration. Receives feature branches by pull request |
+| `feature/ai-rules` | AI extraction and document rules (`rules/`, `extraction/`) |
+| `feature/backend` | Graph, optimiser, APIs (`backend/`) |
+| `feature/frontend` | Dashboard and graph view (`frontend/`) |
+
+- Commit after each tested milestone, with a message saying what now works. Run `scripts\check.ps1` first.
+- Review `git status` and the staged diff before every commit. Stage named paths, not everything blindly.
+- Never force-push or rewrite shared history. Never push untested code to `main`.
+- Never commit API keys, `.env`, virtual environments, `node_modules` or user data. Keep `.env.example` current.
+- Do not start the next phase without the user's approval.
+
+## Working in this repo
+
+Commands, run from the project root (`C:\dev\deadlock`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1   # one-time setup
+powershell -ExecutionPolicy Bypass -File scripts\dev.ps1     # database, backend :8000, frontend :3000
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, tests, build
+```
+
+- Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.
+- After changing Python dependencies, update both `backend/pyproject.toml` and `backend/requirements.lock`.
+- This Next.js version differs from older ones. Read `frontend/AGENTS.md` and the docs it points to before writing frontend code. Uncached data must be fetched inside `<Suspense>`.
+- Do not claim something works without running it. Report failures with their output.

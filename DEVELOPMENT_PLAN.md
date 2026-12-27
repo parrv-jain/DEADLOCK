@@ -1,0 +1,182 @@
+# DEADLOCK: Development Plan
+
+Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
+
+**Status:** Phase 0 in progress.
+
+**Deadline: 29 December 2026.** The submission needs a GitHub repository, a live demo link and a demonstration video.
+
+## Order of work
+
+The engine comes before the UI and the AI: it is the riskiest and most distinctive part, and it can be tested without either. Rule research can run in parallel from Phase 1, once the YAML format is fixed.
+
+| Phase | Outcome | Depends on | Priority |
+|---|---|---|---|
+| 0. Setup | Both apps start on Windows | - | Must |
+| 1. Rule model | Validated rule format and loader | 0 | Must |
+| 2. Graph and deadlocks | Correct obtainable/blocked results | 1 | Must |
+| 3. Optimiser | Best route through the graph | 2 | Must |
+| 4. Verified rules | Real rules with official sources | 1 | Must |
+| 5. Persistence and API | Cases and plans over HTTP | 3 | Must |
+| 6. Core UI | Checklist, dashboard | 5 | Must |
+| 7. Graph view | Interactive visualisation | 6 | Must |
+| 8. Replanning | Recovered/refused changes the plan | 6 | Must |
+| 9. AI extraction | Description to checklist | 6 | Must |
+| 10. Demo polish | Reliable demo | all | Must |
+
+If time runs short, cut in this order: plan diff animation, route comparison, user-reported requirements, number of documents covered. Never cut source verification, user confirmation or the blocked reasons.
+
+## Phase 0: Setup
+
+- [x] Project moved to `C:\dev\deadlock` with its own Git repository
+- [x] Python 3.12 and PostgreSQL 17 installed without admin rights
+- [x] FastAPI skeleton with `/health`, config, Ruff, Pytest
+- [x] Next.js skeleton with Tailwind and shadcn/ui
+- [x] Database connection and Alembic baseline
+- [x] `.gitignore`, `.env.example`, PowerShell scripts, README
+- [ ] Private GitHub repository with all five branches pushed
+
+**Done when:** one documented command starts both apps, the frontend shows backend health, and tests pass.
+
+## Phase 1: Rule model
+
+- [ ] Pydantic models for items, routes, requirement groups and sources
+- [ ] YAML format and loader, with errors naming the file and field
+- [ ] Validation: unknown item IDs, impossible *k*, `verified` without source URL or date
+- [ ] Staleness check with a configurable limit
+- [ ] Synthetic fixtures for engine tests
+
+**Done when:** invalid rules are rejected with useful messages, and no rule can be `verified` without a source and date.
+
+## Phase 2: Graph and deadlock detection
+
+- [ ] Build the AND/OR graph for a case, filtering by jurisdiction and status
+- [ ] Reachability fixpoint, including *k*-of-*n* groups
+- [ ] Blocked reasons: `circular`, `missing_prerequisite`, `no_verified_route`
+- [ ] Cycle explanation using SCCs
+- [ ] Minimum missing prerequisites using CP-SAT
+
+Required tests: chain; alternative routes; *k*-of-*n*; pure two-item deadlock; cycle broken by another route; nested cycles; missing prerequisite; draft rule ignored; one item barred from filling two groups; several equally small prerequisite sets.
+
+**Done when:** all tests pass, with small random graphs cross-checked against brute force.
+
+## Phase 3: Optimiser
+
+- [ ] CP-SAT model: route choice, requirement satisfaction, start and finish times
+- [ ] Lexicographic objective over time, cost and visits
+- [ ] Deterministic settings, time limit, `OPTIMAL`/`FEASIBLE` status
+- [ ] Do Now, Do Next, On Hold assignment
+- [ ] Per-step explanation built from rule data, not from an LLM
+
+First version counts visits per application. Combining errands at one office is a later improvement.
+
+**Done when:** results match brute force on small cases, different preferences give different routes where they should, and repeated runs are identical.
+
+## Phase 4: Verified rules
+
+Candidate documents: Aadhaar, PAN, voter ID, driving licence, passport, birth certificate, bank passbook, ration card, and the police lost-document report. Start with 5 or 6 well-verified ones, for Delhi (NCT), using national rules where they apply. The target is 8 to 10.
+
+For each rule:
+
+1. Find the official government page, not a blog or agent site.
+2. Record the URL, the relevant wording, jurisdiction and date checked.
+3. Encode requirements as written. Leave ambiguous rules as `draft`.
+4. Mark fees and durations `official` or `estimate`.
+5. Have a team member compare the YAML with the source before marking it `verified`.
+
+**Done when:** every rule used in the demo is verified by a person, and the demo scenario is confirmed against those real rules. If the rules turn out to contain no true deadlock, change the scenario, not the rules.
+
+## Phase 5: Persistence and API
+
+- [ ] Tables: items, rules, sources, cases, case facts, events, plans
+- [ ] Idempotent import of rules from YAML
+- [ ] Endpoints: list items, create case, confirm facts, generate and read plan, read graph
+- [ ] Plans store the rule versions they used
+- [ ] OpenAPI types generated for the frontend
+
+**Done when:** the full flow without AI works from the API docs page, covered by integration tests.
+
+## Phase 6: Core UI
+
+- [ ] Manual checklist: lost, still held, copies available, documents needed
+- [ ] Confirmation screen
+- [ ] Preference: fastest, cheapest or fewest visits
+- [ ] Do Now / Do Next / On Hold dashboard with office, fee, sources and dates
+- [ ] Deadlock panel: the loop, the reason, and what would break it
+- [ ] Loading, empty and error states; mobile layout
+
+**Done when:** someone unfamiliar with the project can get from checklist to first action unaided.
+
+## Phase 7: Graph view
+
+- [ ] API graph mapped to React Flow nodes and edges with automatic layout
+- [ ] Clear distinction between AND groups and OR alternatives
+- [ ] State shown by icon and text as well as colour
+- [ ] Highlight the chosen route and any deadlock loop
+- [ ] Node details with requirements and source
+
+**Done when:** the demo case is readable without manual rearranging.
+
+## Phase 8: Dynamic replanning
+
+- [ ] Append-only events: application started, item recovered, application refused
+- [ ] State rebuilt from events; completed and in-progress work preserved
+- [ ] Refusal handling: route unavailable, or extra requirement reported
+- [ ] New plan version with a plain summary of what changed and why
+
+**Done when:** a refusal yields a valid alternative or an explained deadlock, without altering shared rules or losing progress.
+
+## Phase 9: AI extraction
+
+- [ ] Redaction of ID-like numbers, tested with spaced and hyphenated forms
+- [ ] LLM adapter configured by environment variables
+- [ ] Structured extraction with schema validation
+- [ ] Extracted facts pre-fill the existing checklist, with uncertain ones flagged
+- [ ] Fallback to the manual checklist on failure, timeout or missing key
+- [ ] Sample descriptions: vague, contradictory, containing numbers, containing instructions to the model
+
+**Done when:** no unconfirmed fact can reach the engine and no test number appears in LLM requests, logs or the database.
+
+## Phase 10: Demo polish
+
+- [ ] Seeded demo: disaster, deadlock, route found, refusal, replan
+- [ ] Rehearsed path that works without internet or the LLM
+- [ ] Disclaimer: guidance, not legal advice; offices make the final decision
+- [ ] Accessibility check and clean-machine setup test
+
+**Done when:** the demo runs start to finish twice in a row from a fresh database.
+
+## Main risks
+
+| Risk | Response |
+|---|---|
+| Official sources are vague, conflicting or change | Draft status, recorded dates, visible sources, small scope |
+| Rule research takes longer than coding | Start after Phase 1, in parallel |
+| "Guaranteed" read as a promise | Say "based on verified rules"; label estimates |
+| Gap in our data shown as an impossible recovery | Separate `no_verified_route` reason |
+| LLM unavailable in the demo | Manual checklist is a full alternative |
+
+## Parallel work
+
+After Phase 1 fixes the rule format, three streams can run at once:
+
+| Branch | Phases |
+|---|---|
+| `feature/ai-rules` | 4, 9 |
+| `feature/backend` | 2, 3, 5, 8 (engine and API) |
+| `feature/frontend` | 6, 7, 8 (UI) |
+
+The graph, optimiser, deadlock detection and replanning come first. With this deadline, use the cut list above early.
+
+## Decisions
+
+- Region: Delhi (NCT), plus national rules.
+- LLM: Gemini Flash family with structured JSON output; exact model chosen in Phase 9.
+- GitHub: private repository `DEADLOCK`, made public before submission.
+- Deployment: after the app works locally, on the user's instruction. It is needed for the live demo link, so leave time for it and the video.
+
+## Open decisions
+
+1. Who owns which feature branch?
+2. Do the hackathon rules require public development?
+3. Where will the demo be hosted? (blocks the live link)
