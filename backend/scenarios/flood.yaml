@@ -1,0 +1,142 @@
+# Synthetic demonstration. Examplia is an invented country and none of this is a real procedure.
+dataset: synthetic
+items:
+  - {id: EX_LOSS_REPORT, name: "Examplia loss report", description: "Lists what was lost in the flood.", kind: document, form: digital_copy}
+  - {id: EX_BIRTH_RECORD, name: "Examplia birth record", description: "Copy from the invented registry.", kind: document, form: original}
+  - {id: EX_CITIZEN_CARD, name: "Examplia citizen card", description: "Invented identity card.", kind: document, form: original}
+  - {id: EX_ADDRESS_LETTER, name: "Examplia address letter", description: "Invented proof of address.", kind: document, form: original}
+  - {id: EX_BANK_BOOKLET, name: "Examplia bank booklet", description: "Invented bank account booklet.", kind: document, form: original}
+  - {id: EX_TRAVEL_PERMIT, name: "Examplia travel permit", description: "Invented travel document.", kind: document, form: original}
+  - {id: EX_NEIGHBOUR_STATEMENT, name: "Signed statement from a neighbour", description: "Says that you live at your address.", kind: evidence}
+  - {id: EX_BIRTH_REGISTERED, name: "Was your birth registered in Examplia?", description: "Decides whether the registry has a record.", kind: fact, answer: yes_no}
+  - {id: EX_AGE_YEARS, name: "Age in completed years", description: "The travel permit is for adults.", kind: fact, answer: number}
+rules:
+  - id: loss_report_online
+    title: Report the loss online
+    obtains: EX_LOSS_REPORT
+    jurisdiction: national
+    office: Examplia Help Desk (online)
+    requires: []
+    sources: &sources
+      - url: https://examplia.example.invalid/handbook
+        title: Invented Examplia handbook
+        wording: Invented wording for the demonstration
+        checked_on: 2026-01-01
+    fee: {paise: 0, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 0, basis: estimate}
+    instructions: ["List every lost document in one report."]
+    verified_by: Synthetic data
+    status: verified
+  - id: birth_record_express
+    title: Collect a birth record at the express counter
+    obtains: EX_BIRTH_RECORD
+    jurisdiction: national
+    office: Examplia Registry
+    eligibility: [{fact: EX_BIRTH_REGISTERED, equals: true}]
+    requires:
+      - {purpose: Proof of loss, items: [EX_LOSS_REPORT]}
+    sources: *sources
+    fee: {paise: 50000, basis: estimate}
+    duration: {days: 2, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Synthetic data
+    status: verified
+  - id: birth_record_by_post
+    title: Order a birth record by post
+    obtains: EX_BIRTH_RECORD
+    jurisdiction: national
+    office: Examplia Registry (by post)
+    eligibility: [{fact: EX_BIRTH_REGISTERED, equals: true}]
+    requires:
+      - {purpose: Proof of loss, items: [EX_LOSS_REPORT]}
+    sources: *sources
+    fee: {paise: 5000, basis: estimate}
+    duration: {days: 15, basis: estimate}
+    visits: {count: 0, basis: estimate}
+    verified_by: Synthetic data
+    status: verified
+  - id: citizen_card_standard
+    title: Replace the citizen card with proof of address
+    obtains: EX_CITIZEN_CARD
+    jurisdiction: national
+    office: Examplia Citizen Office
+    requires:
+      - {purpose: Proof of birth, items: [EX_BIRTH_RECORD]}
+      - {purpose: Proof of address, items: [EX_ADDRESS_LETTER]}
+    sources: *sources
+    fee: {paise: 10000, basis: estimate}
+    duration: {days: 5, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Synthetic data
+    status: verified
+  - id: citizen_card_interview
+    title: Replace the citizen card after an interview
+    obtains: EX_CITIZEN_CARD
+    jurisdiction: national
+    office: Examplia Citizen Office
+    requires:
+      - {purpose: Proof of birth, items: [EX_BIRTH_RECORD]}
+      - {purpose: Proof of loss, items: [EX_LOSS_REPORT]}
+    sources: *sources
+    fee: {paise: 30000, basis: estimate}
+    duration: {days: 10, basis: estimate}
+    visits: {count: 2, basis: estimate}
+    verified_by: Synthetic data
+    status: verified
+  - id: bank_booklet_reissue
+    title: Ask the bank for a new booklet
+    obtains: EX_BANK_BOOKLET
+    jurisdiction: national
+    office: Bank of Examplia
+    requires:
+      - {purpose: Proof of identity, items: [EX_CITIZEN_CARD]}
+    sources: *sources
+    fee: {paise: 0, basis: estimate}
+    duration: {days: 4, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Synthetic data
+    status: verified
+  - id: address_letter_from_bank
+    title: Get an address letter with the bank booklet
+    obtains: EX_ADDRESS_LETTER
+    jurisdiction: national
+    office: Examplia Town Hall (online)
+    requires:
+      - {purpose: Proof of address, items: [EX_BANK_BOOKLET]}
+    sources: *sources
+    fee: {paise: 0, basis: estimate}
+    duration: {days: 3, basis: estimate}
+    visits: {count: 0, basis: estimate}
+    verified_by: Synthetic data
+    status: verified
+  - id: address_letter_with_witness
+    title: Get an address letter with a neighbour's statement
+    obtains: EX_ADDRESS_LETTER
+    jurisdiction: national
+    office: Examplia Town Hall
+    requires:
+      - {purpose: Witness, items: [EX_NEIGHBOUR_STATEMENT]}
+      - {purpose: Proof of loss, items: [EX_LOSS_REPORT]}
+    sources: *sources
+    fee: {paise: 10000, basis: estimate}
+    duration: {days: 4, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Synthetic data
+    status: verified
+  - id: travel_permit_replacement
+    title: Replace the travel permit
+    obtains: EX_TRAVEL_PERMIT
+    jurisdiction: national
+    office: Examplia Travel Office
+    eligibility: [{fact: EX_AGE_YEARS, minimum: 18}]
+    requires:
+      - {purpose: Proof of identity, items: [EX_CITIZEN_CARD]}
+      - {purpose: Proof of birth, items: [EX_BIRTH_RECORD]}
+      - {purpose: Proof of address, items: [EX_ADDRESS_LETTER]}
+    sources: *sources
+    fee: {paise: 150000, basis: estimate}
+    duration: {days: 12, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Synthetic data
+    status: verified

@@ -1,0 +1,247 @@
+"""What the API returns. Engine results are passed on unchanged."""
+
+from datetime import date
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel
+
+from app.engine.case import Mode
+from app.engine.compare import PlanChanges
+from app.engine.deadlock import UnlockOptions
+from app.engine.objectives import Objective
+from app.engine.plan_results import Outcome, Plan, PlanResult
+from app.engine.results import Analysis, BlockReason
+from app.engine.view import GraphView
+from app.rules.models import (
+    AnswerType,
+    Dataset,
+    DocumentForm,
+    Duration,
+    EligibilityCondition,
+    Fee,
+    ItemKind,
+    Jurisdiction,
+    RequirementGroup,
+    RuleStatus,
+    Source,
+    Visits,
+)
+from app.schemas.case import (
+    ApplicationResult,
+    CaseState,
+    Preferences,
+    ReplanEvent,
+)
+
+# Errors
+
+
+class ErrorDetail(BaseModel):
+    field: str | None
+    message: str
+
+
+class ErrorBody(BaseModel):
+    code: Literal[
+        "bad_request",
+        "invalid_request",
+        "invalid_case",
+        "unknown_scenario",
+        "not_found",
+        "method_not_allowed",
+        "request_too_large",
+        "busy",
+        "internal_error",
+    ]
+    message: str
+    details: list[ErrorDetail]
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
+
+
+# Catalogue
+
+
+class RuleCounts(BaseModel):
+    total: int
+    verified: int
+    draft: int
+    stale: int
+
+
+class ApiHealth(BaseModel):
+    status: Literal["ok"]
+    version: str
+    official_rules: RuleCounts
+    scenarios: int
+
+
+class CatalogueItem(BaseModel):
+    id: str
+    name: str
+    description: str | None
+    kind: ItemKind
+    form: DocumentForm | None
+    answer: AnswerType | None  # Only for questions.
+    is_goal: bool  # Whether it can be chosen as a recovery goal.
+    verified_routes: int
+    unverified_routes: int
+
+
+class Catalogue(BaseModel):
+    mode: Mode
+    dataset: Dataset
+    scenario_id: str | None
+    as_of: date
+    notice: str
+    documents: list[CatalogueItem]
+    evidence: list[CatalogueItem]
+    questions: list[CatalogueItem]
+    benefits: list[CatalogueItem]
+    goals: list[str]  # IDs of every item with `is_goal`.
+    jurisdictions: list[Jurisdiction]
+    objectives: list[Objective]
+
+
+class RuleInfo(BaseModel):
+    id: str
+    title: str
+    obtains: str
+    obtains_name: str
+    jurisdiction: Jurisdiction
+    office: str
+    status: RuleStatus
+    usable_in_plans: bool
+    verified_on: date | None  # The oldest check among its sources.
+    eligibility: list[EligibilityCondition]
+    requires: list[RequirementGroup]
+    one_item_per_group: bool
+    fee: Fee | None  # null = unknown, never free.
+    duration: Duration | None
+    visits: Visits | None
+    instructions: list[str]
+    limitations: list[str]
+    open_questions: list[str]
+    sources: list[Source]
+
+
+class RuleList(BaseModel):
+    mode: Mode
+    dataset: Dataset
+    scenario_id: str | None
+    as_of: date
+    notice: str
+    counts: RuleCounts
+    rules: list[RuleInfo]
+
+
+class ScenarioSummary(BaseModel):
+    id: str
+    title: str
+    description: str
+    held: list[str]
+    goals: list[str]
+
+
+class ScenarioList(BaseModel):
+    dataset: Literal[Dataset.SYNTHETIC]
+    notice: str
+    scenarios: list[ScenarioSummary]
+
+
+class SuggestedEvent(BaseModel):
+    label: str
+    event: ReplanEvent
+
+
+class ScenarioDetail(ScenarioSummary):
+    case: CaseState  # Ready to send to /analyse, /plan and /replan.
+    preferences: Preferences
+    suggested_events: list[SuggestedEvent]
+    catalogue: Catalogue
+    rules: list[RuleInfo]
+
+
+# Analysis and plans
+
+
+class AnalyseResponse(BaseModel):
+    case: CaseState
+    analysis: Analysis
+    graph: GraphView
+
+
+class OnHoldItem(BaseModel):
+    item: str
+    name: str
+    reason: BlockReason
+    explanation: str
+    deadlocks: tuple[str, ...]
+    unverified_leads: tuple[str, ...]
+    unlock_options: UnlockOptions | None
+
+
+class Board(BaseModel):
+    """The dashboard columns. Route IDs refer to `result.plan.steps`."""
+
+    do_now: list[str]
+    do_next: list[str]
+    on_hold: list[OnHoldItem]
+
+
+class ValueBasis(StrEnum):
+    REPORTED = "reported"
+    FROM_RULE = "from_rule"
+    UNKNOWN = "unknown"
+
+
+class PastValue(BaseModel):
+    value: int | None
+    basis: ValueBasis
+
+
+class PastApplicationSummary(BaseModel):
+    route: str
+    title: str
+    obtains: str
+    result: ApplicationResult
+    paid_paise: PastValue
+    visits: PastValue
+    days: PastValue
+
+
+class HistorySummary(BaseModel):
+    """Work already done. Separate from every total in the plan."""
+
+    applications: list[PastApplicationSummary]
+    paid_paise: int  # Known values only. See `has_unknown_values`.
+    visits: int
+    processing_days: int  # All durations added up, not the time that passed.
+    has_unknown_values: bool
+    includes_rule_values: bool
+
+
+class PlanResponse(BaseModel):
+    case: CaseState
+    preferences: Preferences
+    result: PlanResult
+    board: Board
+    graph: GraphView
+    history: HistorySummary
+
+
+class PreviousPlan(BaseModel):
+    outcome: Outcome
+    headline: str
+    plan: Plan | None
+
+
+class ReplanResponse(PlanResponse):
+    """`case` and `preferences` include the event. Send them with the next request."""
+
+    event: ReplanEvent
+    previous: PreviousPlan
+    changes: PlanChanges

@@ -4,7 +4,7 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work. The API and the UI are not built yet, and no real rule has been verified yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, and so does the [API](backend/app/api/README.md) with replanning. The UI is not built yet, and no real rule has been verified yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
@@ -32,6 +32,24 @@ powershell -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
 App: http://localhost:3000. API docs: http://localhost:8000/docs.
+
+## Run the API alone
+
+It needs no database, `.env` file or API key. In Git Bash:
+
+```bash
+cd /c/dev/deadlock/backend
+.venv/Scripts/python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+Swagger UI: http://localhost:8000/docs. In a second terminal, run a complete example with synthetic data (plan, refusal, new evidence, comparison):
+
+```bash
+cd /c/dev/deadlock/backend
+.venv/Scripts/python.exe -m app.walkthrough
+```
+
+Settings are in [backend/.env.example](backend/.env.example). For a deployed frontend, add its address to `CORS_ORIGINS`.
 
 ## Try the engine
 

@@ -1,0 +1,37 @@
+"""Problems that a client can act on. The API turns them into one error format."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class FieldProblem:
+    field: str | None  # Path in the request, such as `case.goals`.
+    message: str
+
+
+class ServiceError(Exception):
+    status = 400
+    code = "bad_request"
+
+    def __init__(self, message: str, details: list[FieldProblem] | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.details = details or []
+
+
+class InvalidCase(ServiceError):
+    status = 422
+    code = "invalid_case"
+
+    def __init__(self, details: list[FieldProblem]) -> None:
+        super().__init__("The request does not fit the selected rules.", details)
+
+
+class UnknownScenario(ServiceError):
+    status = 404
+    code = "unknown_scenario"
+
+
+class Busy(ServiceError):
+    status = 503
+    code = "busy"

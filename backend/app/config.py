@@ -1,18 +1,46 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AnyHttpUrl, Field, TypeAdapter, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+RULES_DIR = BACKEND_DIR.parent / "rules"
+SCENARIOS_DIR = BACKEND_DIR / "scenarios"
+TEST_SCENARIOS_DIR = BACKEND_DIR / "tests" / "fixtures" / "rules"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
-    database_url: str
+    database_url: str | None = None  # Planning works without a database.
     rule_max_age_days: int = Field(default=90, ge=0)
     solver_time_limit_seconds: float = Field(default=10, gt=0)
+    max_concurrent_plans: int = Field(default=2, ge=1)
+    max_request_bytes: int = Field(default=65_536, ge=1_024)
+    # NoDecode: a comma-separated list instead of JSON.
+    cors_origins: Annotated[tuple[str, ...], NoDecode] = (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    )
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return tuple(part.strip() for part in value.split(",") if part.strip())
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _exact_origins(cls, origins: tuple[str, ...]) -> tuple[str, ...]:
+        """Browsers send exactly scheme://host[:port], so anything else would never match."""
+        for origin in origins:
+            url = TypeAdapter(AnyHttpUrl).validate_python(origin)
+            if str(url).rstrip("/") != origin or (url.path or "/") != "/":
+                raise ValueError(f"{origin}: use scheme://host[:port], without a path or slash")
+        return origins
 
 
 @lru_cache
