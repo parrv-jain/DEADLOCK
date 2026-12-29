@@ -1,0 +1,133 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: birth_certificate_copy_ndmc
+    title: Get a copy of a registered birth certificate from NDMC
+    obtains: BIRTH_CERTIFICATE
+    jurisdiction: delhi
+    office: New Delhi Municipal Council, Birth and Death Registration
+    eligibility:
+      - {fact: BIRTH_REGISTERED, equals: true}
+      - {fact: BORN_IN_NDMC_AREA, equals: true}
+    requires: []
+    sources:
+      - url: https://www.ndmc.gov.in/faq/birth_death_faqs.aspx
+        title: Birth and Death Certificate Registration FAQs, NDMC
+        wording: >-
+          To get Birth or Death Certificate, one can submit the prescribed application. It generally takes
+          4 to 7 working days. For Birth Certificate, Rs. 20/- will be charged for one copy as a fee. To
+          Search any old record, Rs. 7/- will be charged as a fee.
+    fee: {paise: 2700, basis: official}
+    duration: {days: 11, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Submit the prescribed application at the NDMC birth and death centre.
+      - For a birth more than one year ago, use the centre at Mandir Marg.
+    limitations:
+      - The fee is Rs 20 for one copy plus Rs 7 to search an old record.
+      - NDMC states 4 to 7 working days. Eleven calendar days allows for weekends.
+    open_questions:
+      - The page does not say what identity proof the applicant must show.
+    status: draft
+
+  - id: birth_certificate_copy_mcd
+    title: Get a copy of a registered birth certificate from MCD
+    obtains: BIRTH_CERTIFICATE
+    jurisdiction: delhi
+    office: Municipal Corporation of Delhi, Registrar of Births and Deaths
+    eligibility:
+      - {fact: BIRTH_REGISTERED, equals: true}
+      - {fact: BORN_IN_NDMC_AREA, equals: false}
+    requires: []
+    sources:
+      - &late_registration
+        url: https://revenue.delhi.gov.in/revenue/issue-orders-delayed-registration-birthdeath
+        title: Issue of Orders for Delayed Registration of Birth/Death, Delhi Revenue Department
+        wording: >-
+          The Birth and Death Certificates in Delhi are issued by the Local Bodies namely MCD, NDMC, Delhi
+          Cantonment Board within 7 days from the date of receipt of application from the applicant provided
+          the birth /death has already been registered.
+    fee: null
+    duration: {days: 7, basis: official}
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Look for the record on the MCD birth and death portal.
+      - If it is not there, apply to the MCD registrar for the area where the birth took place.
+    limitations:
+      - Births in the Delhi Cantonment are handled by the Cantonment Board.
+    open_questions:
+      - The Revenue Department page gives an old fee (Rs 5 per copy plus search charges). What does MCD charge now?
+      - Neither page says what the applicant must show.
+    status: draft
+
+  - id: birth_sdm_order
+    title: Get an SDM order to register a birth after one year
+    obtains: SDM_BIRTH_ORDER
+    jurisdiction: delhi
+    office: Sub-Divisional Magistrate for the place of birth
+    eligibility:
+      - {fact: BIRTH_REGISTERED, equals: false}
+      - {fact: AGE_YEARS, minimum: 1}
+    requires:
+      - purpose: Proof of birth
+        items: [PROOF_OF_BIRTH, SCHOOL_CERTIFICATE]
+      - purpose: Affidavit with place, date and time of birth
+        items: [BIRTH_AFFIDAVIT]
+      - purpose: Copy of ration card
+        items: [RATION_CARD, RATION_CARD_COPY]
+    sources:
+      - url: https://revenue.delhi.gov.in/revenue/issue-orders-delayed-registration-birthdeath
+        title: Issue of Orders for Delayed Registration of Birth/Death, Delhi Revenue Department
+        wording: >-
+          Application on a plain paper. Proof of Birth/Death of the person in respect of whom certificate is
+          required. Affidavit specifying place, date and time of birth/death of the person. Copy of Ration
+          Card. School leaving certificate, if any, showing date of birth (in the case of birth certificate
+          only). All documents to be attested by a Gazetted Officer. You should be getting a response
+          normally within 21 days.
+    fee: null
+    duration: {days: 21, basis: official}
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Write an application on plain paper.
+      - Have all documents attested by a Gazetted Officer.
+      - Submit them to the SDM office for the area where the birth took place.
+    limitations:
+      - The police verify the claim, except when the order is based on a school leaving certificate.
+    open_questions:
+      - Does a school certificate replace other proof of birth, or is it additional?
+      - Is a downloaded e-Ration card accepted as the copy? What if the family has no ration card?
+      - The page does not state a fee.
+    status: draft
+
+  - id: birth_register_late_mcd
+    title: Register a birth with MCD after one year
+    obtains: BIRTH_CERTIFICATE
+    jurisdiction: delhi
+    office: Municipal Corporation of Delhi, Registrar of Births and Deaths
+    eligibility:
+      - {fact: BIRTH_REGISTERED, equals: false}
+      - {fact: BORN_IN_NDMC_AREA, equals: false}
+      - {fact: AGE_YEARS, minimum: 1}
+    requires:
+      - purpose: SDM order
+        items: [SDM_BIRTH_ORDER]
+      - purpose: Identity of father and mother
+        items: [PARENTS_ID]
+    sources:
+      - url: https://rbd.mcdonline.nic.in/rbd/web/citizen/info
+        title: Registration of Birth and Death, MCD
+        wording: >-
+          After 1 year from the event. Rs 10/- only. UID of Informant and Father & Mother, SDM order Copy.
+    fee: {paise: 1000, basis: official}
+    duration: null
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Apply on the MCD portal in the zone where the birth took place.
+      - Attach the SDM order and identity proof of the informant and both parents.
+    limitations:
+      - MCD accepts several documents as identity proof, including a ration card, voter ID, Aadhaar, passport and bank passbook.
+      - The informant's own identity proof is also needed.
+    open_questions:
+      - The page does not state how long registration takes.
+    status: draft

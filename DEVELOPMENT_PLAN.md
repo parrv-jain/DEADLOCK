@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phase 0 in progress.
+**Status:** Phases 0 and 1 complete. Phase 2 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
 
 **Deadline: 29 December 2026.** The submission needs a GitHub repository, a live demo link and a demonstration video.
 
@@ -34,17 +34,22 @@ If time runs short, cut in this order: plan diff animation, route comparison, us
 - [x] Next.js skeleton with Tailwind and shadcn/ui
 - [x] Database connection and Alembic baseline
 - [x] `.gitignore`, `.env.example`, PowerShell scripts, README
-- [ ] Private GitHub repository with all five branches pushed
+- [x] Private GitHub repository with all five branches pushed: https://github.com/parrv-jain/DEADLOCK
 
 **Done when:** one documented command starts both apps, the frontend shows backend health, and tests pass.
 
 ## Phase 1: Rule model
 
-- [ ] Pydantic models for items, routes, requirement groups and sources
-- [ ] YAML format and loader, with errors naming the file and field
-- [ ] Validation: unknown item IDs, impossible *k*, `verified` without source URL or date
-- [ ] Staleness check with a configurable limit
-- [ ] Synthetic fixtures for engine tests
+- [x] Pydantic models for items, routes, requirement groups and sources
+- [x] Eligibility by age and yes/no facts; disaster relief as a goal that is not a document
+- [x] YAML format and loader, with errors naming the file and field
+- [x] Validation: unknown item IDs, impossible *k*, `verified` without source URL or date
+- [x] `verified` also refused while a value is unknown or a question is open
+- [x] Staleness check with a configurable limit, and one filter for plannable rules
+- [x] Synthetic fixtures for engine tests, kept apart from official rules by the loader
+- [x] Draft catalogue: 19 routes for 8 documents, police reports and disaster relief
+
+Format and verification steps: [rules/README.md](rules/README.md). Scenarios: [backend/tests/fixtures/rules/README.md](backend/tests/fixtures/rules/README.md).
 
 **Done when:** invalid rules are rejected with useful messages, and no rule can be `verified` without a source and date.
 
@@ -75,6 +80,8 @@ First version counts visits per application. Combining errands at one office is 
 ## Phase 4: Verified rules
 
 Candidate documents: Aadhaar, PAN, voter ID, driving licence, passport, birth certificate, bank passbook, ration card, and the police lost-document report. Start with 5 or 6 well-verified ones, for Delhi (NCT), using national rules where they apply. The target is 8 to 10.
+
+Drafts with quoted sources exist from Phase 1. What remains is resolving their `open_questions` and verifying them. Known gaps: passport routes, Aadhaar for ages 5 to 17, Aadhaar without a working mobile number, late birth registration in the NDMC area, banks other than SBI, boards other than CBSE.
 
 For each rule:
 

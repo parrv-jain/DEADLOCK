@@ -1,0 +1,49 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: driving_licence_duplicate_delhi
+    title: Get a duplicate Delhi driving licence
+    obtains: DRIVING_LICENCE
+    jurisdiction: delhi
+    office: Delhi Transport Department, zonal office
+    eligibility:
+      - {fact: HAS_DELHI_LICENCE, equals: true}
+    requires:
+      - purpose: FIR or NCR that mentions the licence number
+        items: [POLICE_FIR, POLICE_LOST_REPORT]
+      - purpose: Proof of address
+        items: [ADDRESS_PROOF]
+    sources:
+      - url: https://transport.delhi.gov.in/transport/duplicate-driving-licence
+        title: Duplicate Driving Licence, Delhi Transport Department
+        wording: >-
+          Application in Form LLD. FIR/NCR the lost driving licence no. mentioned. Challan clearance report from
+          Delhi Traffic Police (for transport vehicles). Form No 1. Self-Attested copy of valid address Proof.
+          Prescribed fee. Issue of Duplicate DL 200+200 (Smart Card) 400
+      - url: https://transport.delhi.gov.in/sites/default/files/transport_data/Final+Guidelines+for+Driving+License.pdf
+        title: Final Guidelines for Driving License, Delhi Transport Department
+        wording: >-
+          copy of FIR/Police report would be required in all cases of reported loss of any category of Driving
+          Licenses. Further address proof is not required in case there is no change in the particulars mentioned
+          in the original Driving License.
+      - url: https://parivahan.gov.in/en/content/duplicate-licence
+        title: Duplicate Licence, Ministry of Road Transport and Highways
+        wording: >-
+          Application in Form 2. Original licence written or defaced if available. Attested photocopies of DL if
+          available in case of loss of licence. Fees as prescribed along with user charges
+    fee: {paise: 40000, basis: official}
+    duration: null
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Fill in the duplicate licence application and Form 1.
+      - Attach the police report, which must mention the licence number.
+      - Pay the fee and submit the application.
+    limitations:
+      - Transport vehicle licences also need a challan clearance report from Delhi Traffic Police.
+    open_questions:
+      - Two Transport Department pages disagree on whether address proof is needed.
+      - The Delhi page names Form LLD and the national page names Form 2. Which is current?
+      - Is the Delhi Police online Lost Report accepted as the FIR or NCR?
+      - The pages do not state a processing time.
+    status: draft

@@ -1,0 +1,54 @@
+# Synthetic test data, not a real rule. Three routes to DOC_A, each for different people.
+dataset: synthetic
+items:
+  - {id: DOC_A, name: DOC_A, kind: document, form: original}
+  - {id: FACT_NUMBER_A, name: FACT_NUMBER_A, kind: fact, answer: number}
+  - {id: FACT_YES_NO_A, name: FACT_YES_NO_A, kind: fact, answer: yes_no}
+rules:
+  - id: a_adult_first_time
+    title: Synthetic a_adult_first_time
+    obtains: DOC_A
+    jurisdiction: national
+    office: Office A
+    eligibility:
+      - {fact: FACT_NUMBER_A, minimum: 18}
+      - {fact: FACT_YES_NO_A, equals: false}
+    requires: []
+    sources: &sources
+      - url: https://example.invalid/synthetic
+        title: Synthetic source
+        wording: Synthetic wording for tests
+        checked_on: 2026-01-01
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: a_child
+    title: Synthetic a_child
+    obtains: DOC_A
+    jurisdiction: national
+    office: Office A
+    eligibility:
+      - {fact: FACT_NUMBER_A, maximum: 17}
+    requires: []
+    sources: *sources
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: a_known_before
+    title: Synthetic a_known_before
+    obtains: DOC_A
+    jurisdiction: national
+    office: Office A
+    eligibility:
+      - {fact: FACT_YES_NO_A, equals: true}
+    requires: []
+    sources: *sources
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified

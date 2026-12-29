@@ -1,0 +1,41 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: voter_id_replacement
+    title: Replace a lost voter ID card with Form 8
+    obtains: VOTER_ID
+    jurisdiction: national
+    office: Electoral Registration Officer of your constituency
+    eligibility:
+      - {fact: REGISTERED_VOTER, equals: true}
+    requires:
+      - purpose: FIR or police report for the lost card
+        items: [POLICE_FIR, POLICE_LOST_REPORT]
+    sources:
+      - url: https://voters.eci.gov.in/guidelines/Form-8_en.pdf
+        title: Guidelines for filling up the application Form-8, Election Commission of India
+        wording: >-
+          The applicant shall put a tick in appropriate box seeking for a replacement EPIC. He shall return his
+          mutilated/old EPIC or submit a copy of FIR/Police report for lost EPIC.
+      - url: https://ceodelhi.gov.in/PDFFolder/forms/Form-8.pdf
+        title: Form 8, Chief Electoral Officer Delhi
+        wording: >-
+          I request that a replacement EPIC may be issued to me as my original EPIC is- Destroyed due to reason
+          beyond control like floods, fire, other natural disaster etc. / Lost / Mutilated
+    fee: null
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Fill in Form 8 and choose "Issue of Replacement EPIC without correction".
+      - Tick whether the card was lost, destroyed or damaged.
+      - Attach the police report and submit the form online or to the Electoral Registration Officer.
+    limitations:
+      - Only for people already on the electoral roll.
+      - If you find the old card later, you must return it.
+    open_questions:
+      - Is a police report also needed when the card was destroyed in a flood or fire?
+      - Is the Delhi Police online Lost Report accepted as the police report?
+      - The form asks for the EPIC number. What if the applicant does not know it?
+      - The pages do not state a fee or processing time.
+    status: draft

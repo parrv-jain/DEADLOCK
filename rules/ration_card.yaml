@@ -1,0 +1,69 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: ration_card_download
+    title: Download the e-Ration card again
+    obtains: E_RATION_CARD
+    jurisdiction: delhi
+    office: Delhi Food and Supplies Department (online)
+    eligibility:
+      - {fact: HAS_DELHI_RATION_CARD, equals: true}
+    requires: []
+    sources:
+      - url: https://fsd.delhi.gov.in/fs/ration-card
+        title: Ration Card FAQ, Delhi Food and Supplies Department
+        wording: How to obtain duplicate Ration Card? Department issues e-Ration Card which can be downloaded.
+    fee: null
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Sign in to the Delhi e-District portal.
+      - Open the ration card section and download the card.
+    limitations:
+      - The department says a ration card cannot be used as proof of identity or address.
+    open_questions:
+      - What does the portal ask for at sign-in? New applicants need Aadhaar authentication.
+      - The page does not state a fee or a time.
+    status: draft
+
+  - id: ration_card_new
+    title: Apply for a new ration card (NFS card)
+    obtains: E_RATION_CARD
+    jurisdiction: delhi
+    office: Delhi Food and Supplies Department, circle office
+    eligibility:
+      - {fact: HAS_DELHI_RATION_CARD, equals: false}
+    requires:
+      - purpose: Aadhaar of the applicant
+        items: [AADHAAR_CARD]
+      - purpose: Aadhaar of the other family members
+        items: [FAMILY_AADHAAR_CARDS]
+      - purpose: Photograph of the head of family
+        items: [PASSPORT_PHOTO]
+      - purpose: Latest electricity bill
+        items: [ELECTRICITY_BILL]
+      - purpose: Family income certificate
+        items: [INCOME_CERTIFICATE]
+    sources:
+      - url: https://fsd.delhi.gov.in/fs/ration-card
+        title: Ration Card FAQ, Delhi Food and Supplies Department
+        wording: >-
+          Aadhaar Card of all family members. Passport size photo of HoF. Electricity bill (Latest). Residence
+          proof of address if other than Aadhaar address of HoF. Family Income Certificate by the Head of
+          Family (HoF). Birth Certificate of children below 5 years of age. According to Control Order 2015
+          time limit is 45 days subject to availability of limit of beneficiaries fixed by G.O.I.
+    fee: null
+    duration: {days: 45, basis: official}
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Apply on the Delhi e-District portal or at your circle office.
+      - Complete e-KYC for every family member.
+    limitations:
+      - Only for families who meet the National Food Security Act criteria, and only while Delhi has places left.
+      - Children under 5 also need a birth certificate.
+      - Families who rent also need a rent agreement and a no-objection certificate from the landlord.
+      - If you live somewhere other than your Aadhaar address, you also need proof of address.
+    open_questions:
+      - The page does not state a fee for a new card.
+    status: draft

@@ -1,0 +1,37 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: school_certificate_duplicate_cbse
+    title: Get a duplicate CBSE certificate
+    obtains: SCHOOL_CERTIFICATE
+    jurisdiction: national
+    office: Central Board of Secondary Education, regional office
+    eligibility:
+      - {fact: CBSE_CERTIFICATE, equals: true}
+    requires:
+      - purpose: Affidavit about the loss
+        items: [LOSS_AFFIDAVIT]
+      - purpose: Newspaper notice about the loss
+        items: [NEWSPAPER_NOTICE]
+    sources:
+      - url: https://www.cbse.gov.in/cbsenew/Exambylaws_archive/CERTIFICATION.pdf
+        title: Examination Bye-Laws, Certification, CBSE (archive)
+        wording: >-
+          A Candidate may obtain duplicate / triplicate certificate on payment of the prescribed fee and submission
+          of an application on a prescribed form in the event of loss/theft/mutilation of the original certificate
+          provided that an affidavit is filed to that effect before an official not below the rank of a first class
+          Magistrate or a Member of the Governing Body of the Board.
+    fee: null
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Have an affidavit about the loss sworn before a first class Magistrate.
+      - Publish a notice of the loss in a leading newspaper and keep the clipping.
+      - Apply to CBSE with both.
+    limitations:
+      - Only for CBSE. Other boards set their own rules.
+    open_questions:
+      - The bye-law is in an archive folder. Is it still in force for applications through the online DADS portal?
+      - The DADS portal was unavailable when checked, so its fees, times and document list were not read.
+    status: draft

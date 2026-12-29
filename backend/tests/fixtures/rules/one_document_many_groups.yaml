@@ -1,0 +1,27 @@
+# Synthetic test data, not a real rule. DOC_A alone fills all three groups of DOC_B.
+dataset: synthetic
+items:
+  - {id: DOC_A, name: DOC_A, kind: document, form: original}
+  - {id: DOC_B, name: DOC_B, kind: document, form: original}
+  - {id: EVIDENCE_A, name: EVIDENCE_A, kind: evidence}
+  - {id: EVIDENCE_B, name: EVIDENCE_B, kind: evidence}
+rules:
+  - id: b
+    title: Synthetic b
+    obtains: DOC_B
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A, EVIDENCE_A]
+      - items: [DOC_A, EVIDENCE_B]
+      - items: [DOC_A]
+    sources: &sources
+      - url: https://example.invalid/synthetic
+        title: Synthetic source
+        wording: Synthetic wording for tests
+        checked_on: 2026-01-01
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified

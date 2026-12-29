@@ -1,0 +1,29 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: disaster_relief_house_damage_delhi
+    title: Claim relief for a home damaged by fire or a natural calamity
+    obtains: DISASTER_RELIEF
+    jurisdiction: delhi
+    office: Deputy Commissioner (Revenue) of your district
+    eligibility:
+      - {fact: HOME_DAMAGED_BY_DISASTER, equals: true}
+    requires: []
+    sources:
+      - url: https://ddma.delhi.gov.in/sites/default/files/ddma/universal/delhi_draft_state_plan_09042015_part_iii.pdf
+        title: Delhi Disaster Management Plan, Volume 2, Annexure I (draft, 2014-15)
+        wording: >-
+          the power to sanction of relief to victims has been delegated to Deputy Commissioners of Revenue in the
+          Districts. Damage to residential unit (in riots/fire/ natural calamities / Other than Jhuggies)
+    fee: null
+    duration: null
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Contact the office of the Deputy Commissioner (Revenue) for your district and ask how to claim.
+    limitations:
+      - Relief is decided by the government. It is not guaranteed.
+    open_questions:
+      - The source is a draft plan from 2014-15. Which scheme and amounts apply now?
+      - No application form, document list, deadline or processing time was found.
+    status: draft
