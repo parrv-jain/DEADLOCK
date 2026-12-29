@@ -234,9 +234,34 @@ Added on 29 December 2026, after Phase 8 and before the rest of Phase 10.
 - [x] Measurements, and an honest limit for the size of problems: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
 - [x] Requirements for a public server: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - [ ] At deployment: HTTPS, proxy, database role, clean-up, encrypted backups, privacy notice
-- [ ] Alerts for vulnerable dependencies on GitHub (a setting of the owner)
+- [x] Alerts for vulnerable dependencies on GitHub
 
 **Done when:** `python -m app.check_production` finds nothing to fix on the server, and the list "Before the first visitor" is ticked off.
+
+## Phase 12: CI/CD and deployment preparation
+
+Added on 30 December 2026. A teammate does the actual deployment; this phase prepares it.
+
+- [x] GitHub Actions for backend, PostgreSQL, API contract, frontend, all walkthroughs, containers: [docs/CI.md](docs/CI.md)
+- [x] Audits of dependencies, search for secrets in all commits, alerts
+- [x] Images, Compose, reverse proxy and one script for the operator: [deploy/](deploy)
+- [x] Configuration check that keeps apart what it saw and what a person has to confirm, and a smoke test from outside
+- [x] Architecture, deployment guide and handover: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/HANDOVER.md](docs/HANDOVER.md)
+- [ ] Protection of `main` and `develop` on GitHub: possible once the repository is public
+
+**Done when:** all checks are green on GitHub, and someone who does not know the code can install the app with the handover alone.
+
+## Phase 13: Final integration and release
+
+Not started. Needs the user's approval for each step.
+
+- [ ] `develop` into `main` by pull request, with all checks green
+- [ ] The open points of Phase 10
+- [ ] Release tag and GitHub release: [procedure](docs/CI.md#release-by-hand)
+- [ ] Repository public, branches protected
+- [ ] Deployment by the teammate, from the tag
+
+**Done when:** the tag exists, and the teammate has everything needed to deploy it.
 
 ## Main risks
 
