@@ -1,0 +1,144 @@
+import { ArrowRight, LockKeyhole } from "lucide-react";
+import type { Ref } from "react";
+
+import { Button } from "@/components/ui/button";
+import type { DeadlockResult } from "@/lib/api/schema";
+import type { Session } from "@/lib/session";
+import { list } from "@/lib/format";
+import { REMOVALS } from "@/lib/labels";
+import { amount, changeText, type NameOf } from "@/lib/view";
+
+/** Before and after, exactly as the backend compared them. */
+export function ChangeSummary({
+  latest,
+  headline,
+  deadlocks,
+  nameOf,
+  onDismiss,
+  ref,
+}: {
+  latest: NonNullable<Session["latest"]>;
+  headline: string;
+  /** The deadlocks there are now, if any. */
+  deadlocks: DeadlockResult[];
+  nameOf: NameOf;
+  onDismiss: () => void;
+  ref?: Ref<HTMLElement>;
+}) {
+  const { changes, previous, label } = latest;
+  const rows = [
+    { title: "Time left", unit: "days", values: changes.remaining_days },
+    { title: "Fees left", unit: "cost", values: changes.remaining_cost_paise },
+    { title: "Visits left", unit: "visits", values: changes.remaining_visits },
+  ] as const;
+  const goals = [
+    ["Recovered", changes.goals_reached],
+    ["Within reach again", changes.goals_unlocked],
+    ["Now on hold", changes.goals_blocked],
+    ["Added", changes.goals_added],
+    ["Dropped", changes.goals_dropped],
+  ] as const;
+  const quiet =
+    !goals.some(([, items]) => items.length) &&
+    !changes.removed_actions.length &&
+    !changes.added_actions.length &&
+    !changes.moved_actions.length;
+  return (
+    <section
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby="changes"
+      className="rounded-xl border-2 border-ink bg-card p-4 shadow-card sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="changes" className="text-2xl font-bold">
+            {quiet ? "Your steps stay the same" : "Your plan has changed"}
+          </h2>
+          <p className="mt-1 text-lg">{label}</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={onDismiss}>
+          Got it
+        </Button>
+      </div>
+      <p className="mt-2 text-muted-foreground">
+        {previous.headline === headline ? (
+          headline
+        ) : (
+          <>
+            <s>{previous.headline}</s> <span className="text-ink">{headline}</span>
+          </>
+        )}
+      </p>
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        <table className="w-full self-start text-left">
+          <thead>
+            <tr className="text-sm text-muted-foreground">
+              <th className="pb-1 font-semibold">
+                <span className="sr-only">Measure</span>
+              </th>
+              <th className="pb-1 font-semibold">Before</th>
+              <th className="pb-1 font-semibold">After</th>
+              <th className="pb-1 font-semibold">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ title, unit, values }) => (
+              <tr key={title} className="border-t">
+                <th className="py-2 pr-2 font-semibold">{title}</th>
+                <td className="py-2 pr-2">{amount(unit, values.before)}</td>
+                <td className="py-2 pr-2 font-bold">
+                  {amount(unit, values.after)}
+                </td>
+                <td className="py-2">{changeText(unit, values)}</td>
+              </tr>
+            ))}
+          </tbody>
+          {!changes.same_goals_planned && (
+            <caption className="caption-bottom pt-2 text-left text-sm text-muted-foreground">
+              The two plans cover different goals, so less is not always better.
+            </caption>
+          )}
+        </table>
+        <ul className="space-y-2">
+          {deadlocks.map((deadlock) => (
+            <li key={deadlock.id} className="font-bold text-red">
+              <LockKeyhole className="mr-1.5 inline size-5" aria-hidden />
+              Genuine deadlock: {list(deadlock.items.map(nameOf))}
+            </li>
+          ))}
+          {quiet && <li>No step was added, removed or moved.</li>}
+          {goals.map(([title, items]) =>
+            items.length ? (
+              <li key={title}>
+                <strong>{title}: </strong>
+                {list(items.map(nameOf))}
+              </li>
+            ) : null,
+          )}
+          {changes.removed_actions.map((action) => (
+            <li key={action.route}>
+              <strong>Out: </strong>
+              {action.title} ({REMOVALS[action.reason]})
+            </li>
+          ))}
+          {changes.added_actions.map((action) => (
+            <li key={action.route}>
+              <strong className="text-teal">New: </strong>
+              {action.title}
+            </li>
+          ))}
+          {changes.moved_actions.map((action) =>
+            action.start_day_before !== action.start_day_after ? (
+              <li key={action.route} className="text-muted-foreground">
+                {action.title}: day {action.start_day_before}{" "}
+                <ArrowRight className="inline size-4" aria-label="to" /> day{" "}
+                {action.start_day_after}
+              </li>
+            ) : null,
+          )}
+        </ul>
+      </div>
+    </section>
+  );
+}

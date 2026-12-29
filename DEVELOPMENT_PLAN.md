@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5) and replanning in the backend (Phase 8) work. Next is the core UI (Phase 6). Phase 4 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7) and replanning (Phase 8) work and are merged into `develop`. Not started: verified rules (Phase 4; all 19 real rules are drafts awaiting verification by a person), AI extraction (Phase 9), persistence and deployment. Next: AI extraction and rule verification on `feature/ai-rules`, once instructed.
 
 **Priority now:** a fully working end-to-end application before the deadline.
 
@@ -114,7 +114,7 @@ The API comes first and keeps nothing, so the application works without a databa
 - [x] Synthetic demonstration scenarios, with a flood story in the invented country Examplia
 - [x] OpenAPI specification with examples, kept up to date by a test
 - [x] Walkthrough against a running server: `python -m app.walkthrough`
-- [ ] TypeScript types generated from `backend/openapi.json` (with Phase 6)
+- [x] TypeScript types generated from `backend/openapi.json` (with Phase 6)
 
 Later, after the deadline if needed:
 
@@ -128,22 +128,24 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md).
 
 ## Phase 6: Core UI
 
-- [ ] Manual checklist: lost, still held, copies available, documents needed
-- [ ] Confirmation screen
-- [ ] Preference: fastest, cheapest, fewest visits or balanced
-- [ ] Do Now / Do Next / On Hold dashboard with office, fee, sources and dates
-- [ ] Deadlock panel: the loop, the reason, and what would break it
-- [ ] Loading, empty and error states; mobile layout
+- [x] Manual checklist: lost, still held, copies available, documents needed
+- [x] Confirmation screen
+- [x] Preference: fastest, cheapest, fewest visits or balanced
+- [x] Do Now / Do Next / On Hold dashboard with office, fee, sources and dates
+- [x] Deadlock panel: the loop, the reason, and what would break it
+- [x] Loading, empty and error states; mobile layout
+- [x] Landing page, demonstrations, timeline, comparison of alternatives, rules page
+- [ ] Tried by someone unfamiliar with the project
 
 **Done when:** someone unfamiliar with the project can get from checklist to first action unaided.
 
 ## Phase 7: Graph view
 
-- [ ] API graph mapped to React Flow nodes and edges with automatic layout
-- [ ] Clear distinction between AND groups and OR alternatives
-- [ ] State shown by icon and text as well as colour
-- [ ] Highlight the chosen route and any deadlock loop
-- [ ] Node details with requirements and source
+- [x] API graph mapped to React Flow nodes and edges with automatic layout
+- [x] Clear distinction between AND groups and OR alternatives
+- [x] State shown by icon and text as well as colour
+- [x] Highlight the chosen route and any deadlock loop
+- [x] Node details with requirements and source
 
 **Done when:** the demo case is readable without manual rearranging.
 
@@ -155,7 +157,7 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md).
 - [x] Comparison of both plans with a plain summary of what changed and why
 - [ ] Applications in progress stay fixed
 - [ ] Extra requirements reported by a user
-- [ ] Replanning in the UI
+- [x] Replanning in the UI
 - [ ] Stored event log and plan versions (needs persistence)
 
 **Done when:** a refusal yields a valid alternative or an explained deadlock, without altering shared rules or losing progress.
@@ -166,6 +168,7 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md).
 - [ ] LLM adapter configured by environment variables
 - [ ] Structured extraction with schema validation
 - [ ] Extracted facts pre-fill the existing checklist, with uncertain ones flagged
+- [ ] Connect `components/describe-input.tsx`, which is switched off until then
 - [ ] Fallback to the manual checklist on failure, timeout or missing key
 - [ ] Sample descriptions: vague, contradictory, containing numbers, containing instructions to the model
 
