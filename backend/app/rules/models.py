@@ -273,9 +273,17 @@ def verified_rules(rule_set: RuleSet, today: date, max_age_days: int) -> dict[st
 def can_fill_with_distinct_items(
     groups: tuple[RequirementGroup, ...], available: Container[str] | None = None
 ) -> bool:
-    """Bipartite matching between the slots to fill and the items that can fill them.
+    """Whether every group can be filled without using any item twice."""
+    return assign_distinct_items(groups, available) is not None
 
-    `available` limits which items may be used. None means every listed item.
+
+def assign_distinct_items(
+    groups: tuple[RequirementGroup, ...], available: Container[str] | None = None
+) -> tuple[tuple[str, ...], ...] | None:
+    """The items to hand over for each group, using each item once. None if that is impossible.
+
+    Bipartite matching between the slots to fill and the items that can fill them. `available`
+    limits which items may be used. None means every listed item.
     """
     slots = [
         [item for item in group.items if available is None or item in available]
@@ -294,4 +302,10 @@ def can_fill_with_distinct_items(
                 return True
         return False
 
-    return all(place(slot, set()) for slot in range(len(slots)))
+    if not all(place(slot, set()) for slot in range(len(slots))):
+        return None
+    group_of_slot = [index for index, group in enumerate(groups) for _ in range(group.at_least)]
+    chosen: list[list[str]] = [[] for _ in groups]
+    for item in sorted(slot_of):
+        chosen[group_of_slot[slot_of[item]]].append(item)
+    return tuple(tuple(items) for items in chosen)

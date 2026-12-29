@@ -4,7 +4,7 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** the [rule format](rules/README.md) and the [deadlock engine](backend/app/engine/README.md) work. Route optimisation, the API and the UI are not built yet, and no real rule has been verified yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work. The API and the UI are not built yet, and no real rule has been verified yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
@@ -42,10 +42,12 @@ From `backend`, in Git Bash. The data is synthetic.
 .venv/Scripts/python.exe -m app.demo                                      # list scenarios
 .venv/Scripts/python.exe -m app.demo cycle_with_exit --have EVIDENCE_A    # what if I still have this?
 .venv/Scripts/python.exe -m app.demo refusal_with_alternative --refuse c_fast
+.venv/Scripts/python.exe -m app.demo --plan-tour                          # recovery plans
+.venv/Scripts/python.exe -m app.demo plan_choices --plan balanced         # or fastest, cheapest, fewest_visits
 .venv/Scripts/python.exe -m app.demo --official --goal PAN_CARD           # real rules, all still drafts
 ```
 
-Add `--json` for the full analysis and graph.
+Add `--json` for the full result.
 
 ## Check before committing
 

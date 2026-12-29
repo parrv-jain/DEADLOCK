@@ -1,10 +1,13 @@
 # Planning engine
 
-Pure Python: typed inputs in, typed results out. No database, HTTP, LLM, files or clock; a test enforces this. Later phases build on `analyse`, `graph_view` and `reach`.
+Pure Python: typed inputs in, typed results out. No database, HTTP, LLM, files or clock; a test enforces this. Later phases build on `analyse`, `make_plan` and `graph_view`.
 
 ```python
 analysis = analyse(rule_set, case, mode=Mode.VERIFIED, today=today, max_age_days=90)
 view = graph_view(rule_set, analysis)
+result = make_plan(
+    rule_set, case, Objective.FASTEST, mode=Mode.VERIFIED, today=today, max_age_days=90
+)
 to_json_dict(analysis)  # plain JSON; FastAPI can also return the dataclasses directly
 ```
 
@@ -50,6 +53,67 @@ item --option--> group --requires--> route --obtains--> item --goal--> goal
 
 If `one_item_per_group` is set on a route, all its groups can be `met` while the route is still blocked, because one item may not fill two of them. Use the route's `status`, not its groups, to decide.
 
+## Plans
+
+`make_plan` runs five steps:
+
+1. **Analyse** the case as above. Only routes that are usable and reachable go on.
+2. **Optimise** (`optimizer.py`): CP-SAT chooses the routes.
+3. **Schedule** (`schedule.py`): every chosen action starts on the earliest possible day.
+4. **Check** (`plan_check.py`): walk through the plan day by day against the rules, without trusting steps 2 and 3. A plan with any problem is never returned; the result is `failed` with the reasons in `problems`.
+5. **Compare** up to three plans with different totals.
+
+| Outcome | Meaning |
+|---|---|
+| `complete` | The plan reaches every goal |
+| `partial` | It reaches some goals. `goals_blocked` lists the others, and `analysis` explains them |
+| `blocked` | No goal can be reached |
+| `nothing_to_do` | Every goal is already held |
+| `time_limit` | The goals can be reached, but no plan was found in time |
+| `failed` | An internal check failed |
+
+### CP-SAT model
+
+Variables: whether a route is used, which item fills which place in a requirement group, when each action starts, and when each item is ready. Constraints:
+
+- Every goal is delivered, and each item by at most one route.
+- A used route has exactly `at_least` picks in **every** group (AND). Each pick may be **any** item of the group (OR).
+- A picked item is held, or delivered by a used route no later than the action starts.
+- With `one_item_per_group`, an item is picked once per route. Otherwise one item may fill several groups.
+
+Every action takes at least one day, so an item is always ready later than everything it was made from. This is why items in a loop cannot support each other.
+
+### Objectives
+
+| Objective | Minimised in this order |
+|---|---|
+| `fastest` | days, cost, visits |
+| `cheapest` | cost, days, visits |
+| `fewest_visits` | visits, days, cost |
+| `balanced` | score, days, cost, visits |
+
+Remaining ties go to the plan with fewer actions, then to the lowest sum of the routes' positions in alphabetical order. Each stage is a separate solve that may not worsen the earlier ones.
+
+The balanced score never adds days to rupees. Each measure becomes its distance from the best possible value, relative to its spread over the three single-objective plans:
+
+```
+score = sum of  weight * (value - best) / spread
+```
+
+Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The score is multiplied out to whole numbers. Only fees too large for 64-bit arithmetic cause rounding.
+
+### Time and cost
+
+- `elapsed_days` runs from start to finish. `processing_days` adds up all durations, so it is larger when work overlaps.
+- Independent applications run in parallel. Days are calendar days, and each action takes at least one.
+- A shared prerequisite is obtained, paid for and counted once. Visits to one office are not combined.
+- Costs are official fees only. `estimated` names the totals that include estimates.
+- A route with an unknown fee, duration or number of visits raises an error. It never counts as zero.
+
+### Solver status
+
+`status` is about the chosen objective; `tie_breaks_proven` covers the later stages. Only `optimal` is proven to be the best. `feasible` is a valid plan that may not be the best, and `unknown` means time ran out, not that no plan exists. The solver uses one worker and a fixed seed, so equal input gives an equal result unless the time limit is reached. The limit (`SOLVER_TIME_LIMIT_SECONDS`, default 10) is shared by all runs for one result.
+
 ## Modules
 
 | File | Purpose |
@@ -60,7 +124,12 @@ If `one_item_per_group` is set on a route, all its groups can be `met` while the
 | `graph.py` | The AND/OR graph |
 | `deadlock.py` | Loops, deadlocks, smallest sets that unlock a goal |
 | `analysis.py` | Runs the steps above |
-| `results.py`, `view.py` | Output models |
+| `objectives.py` | What fastest, cheapest, fewest visits and balanced mean |
+| `optimizer.py` | The CP-SAT model |
+| `schedule.py` | Earliest dates, totals, removal of unneeded actions |
+| `plan_check.py` | Independent check of a finished plan |
+| `planner.py` | Runs the planning steps |
+| `results.py`, `plan_results.py`, `view.py` | Output models |
 | `explain.py` | Sentences built from results |
 
 ## Limits
@@ -71,4 +140,8 @@ If `one_item_per_group` is set on a route, all its groups can be `met` while the
   - `complete: false` without sets: nothing was found within the limits. A goal that needs four or more missing items ends here. It does **not** mean the goal cannot be unblocked.
   - `complete: true` without sets: no other item would help, for example because the goal has no usable route.
   - This affects suggestions only. Reachability, deadlocks and blocked reasons are always exact.
-- Rounds count steps, not days. Time, cost and visits belong to the optimiser (Phase 3).
+- Rounds count steps, not days. Dates are in the plan.
+- **Alternatives are the best plans for the other objectives**, not every possible plan. At most three plans are returned, so next to a balanced plan the fewest-visits plan can be missing. Plans with equal totals count as the same plan.
+- **Large inputs can hit the time limit.** On a development laptop, 75 heavily linked synthetic routes took up to 4 seconds per objective, and 120 did not finish in 8 seconds for `cheapest`. The result is then a valid `feasible` plan or `time_limit`.
+- Plans start from day 0 and ignore holidays, office hours and appointments.
+- The planner does not know about applications already in progress (Phase 8).

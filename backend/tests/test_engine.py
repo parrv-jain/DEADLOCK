@@ -7,7 +7,7 @@ from itertools import chain, combinations
 from pathlib import Path
 
 import pytest
-from helpers import TODAY, make_rule, make_rule_set, run
+from helpers import TODAY, allows, make_rule, make_rule_set, random_problem, run
 
 import app.engine
 from app.config import BACKEND_DIR
@@ -235,23 +235,6 @@ def subsets(items):
     )
 
 
-def allows(rule: Rule, available: frozenset[str]) -> bool:
-    """Try every way of handing over items, instead of matching or counting shortcuts."""
-    picks = [
-        [set(pick) for pick in combinations(group.items, group.at_least) if available >= set(pick)]
-        for group in rule.requires
-    ]
-    if not rule.one_item_per_group:
-        return all(picks)
-
-    def assign(index: int, used: set[str]) -> bool:
-        if index == len(picks):
-            return True
-        return any(not pick & used and assign(index + 1, used | pick) for pick in picks[index])
-
-    return assign(0, set())
-
-
 def least_closed_set(rules: list[Rule], items: list[str], held: frozenset[str]) -> frozenset[str]:
     """The intersection of all sets that contain `held` and are closed under the rules."""
     closed = [
@@ -260,26 +243,6 @@ def least_closed_set(rules: list[Rule], items: list[str], held: frozenset[str]) 
         if chosen >= held and all(r.obtains in chosen or not allows(r, chosen) for r in rules)
     ]
     return frozenset.intersection(*closed)
-
-
-def random_problem(seed: int) -> tuple[list[Rule], list[str], frozenset[str]]:
-    rng = random.Random(seed)
-    items = [f"DOC_{letter}" for letter in "ABCDEF"[: rng.randint(3, 6)]]
-    rules = []
-    for number in range(rng.randint(2, 9)):
-        target = rng.choice(items)
-        others = [name for name in items if name != target]
-        groups = []
-        for _ in range(rng.choice([0, 1, 1, 1, 2, 2])):
-            options = rng.sample(others, rng.randint(1, min(3, len(others))))
-            groups.append((rng.randint(1, len(options)), " ".join(options)))
-        distinct = rng.random() < 0.3
-        try:
-            rule = make_rule(f"r{number}", target, groups, one_item_per_group=distinct)
-        except ValueError:  # Too few different items: not a valid rule.
-            rule = make_rule(f"r{number}", target, groups)
-        rules.append(rule)
-    return rules, items, frozenset(rng.sample(items, rng.choice([0, 0, 1])))
 
 
 @pytest.mark.parametrize("block", range(8))
@@ -433,7 +396,7 @@ def test_results_become_plain_json():
 
 def test_engine_is_independent_and_does_no_io():
     allowed = {"collections", "dataclasses", "datetime", "enum", "itertools", "typing"}
-    allowed |= {"networkx", "pydantic", "app.engine", "app.rules.models"}
+    allowed |= {"math", "networkx", "ortools", "pydantic", "app.engine", "app.rules.models"}
     for file in Path(app.engine.__file__).parent.glob("*.py"):
         for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
