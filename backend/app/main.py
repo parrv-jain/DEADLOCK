@@ -10,6 +10,7 @@ from app.api.errors import RequestGuard, install_error_handlers
 from app.api.health import router as health_router
 from app.api.v1 import router as v1_router
 from app.config import get_settings
+from app.db.session import get_database
 from app.services.extraction import get_assistant
 
 DESCRIPTION = """
@@ -27,7 +28,10 @@ never plans, and everything else works without it.
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Prepares AI help in the background. If that fails, the first request reports it."""
+    """Prepares AI help in the background. If that fails, the first request reports it.
+
+    The database is not contacted: planning must start without one, and `/health` reports it.
+    """
     assistant = get_assistant()
     preparing = None
     if assistant.status().available:
@@ -36,6 +40,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if preparing is not None:
         await asyncio.gather(preparing, return_exceptions=True)
     await assistant.close()
+    get_database().close()
 
 
 def create_app() -> FastAPI:

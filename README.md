@@ -4,7 +4,7 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, the web app, and [storage](backend/app/db/README.md) that the web app does not use yet. No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
@@ -32,6 +32,18 @@ powershell -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
 App: http://localhost:3000. API docs: http://localhost:8000/docs.
+
+The same in Git Bash, step by step. PostgreSQL:
+
+```bash
+/c/dev/tools/pg17/pgsql/bin/pg_isready.exe -h localhost    # already running?
+/c/dev/tools/pg17/pgsql/bin/pg_ctl.exe start -w -D C:/dev/tools/pg17/data -l C:/dev/tools/pg17/postgres.log -o "-c listen_addresses=localhost -c log_error_verbosity=terse"
+cd /c/dev/deadlock/backend
+.venv/Scripts/python.exe -m alembic upgrade head           # create or update the tables
+.venv/Scripts/python.exe -m app.storage_walkthrough        # save, replan and delete a fictional session
+```
+
+Then start the backend and the frontend as below. More commands, the tables, privacy and tests: [backend/app/db/README.md](backend/app/db/README.md).
 
 ## Run without a database (Git Bash)
 
@@ -125,6 +137,8 @@ Add `--json` for the full result.
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
+Tests with a database create their own and drop it afterwards. They never open yours. Without PostgreSQL, run the others from `backend`: `.venv/Scripts/python.exe -m pytest -m "not db"`.
+
 The browser tests walk through both demonstrations above and the example cases with real rules, with the Chrome or Edge already installed. Start backend and frontend first, then:
 
 ```bash
@@ -161,7 +175,7 @@ cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
 - No real rule is verified yet: 10 of 35 await review by a person, 25 have open questions. Your own case therefore shows leads to check, not a plan.
 - "Same day" is a statement about the calendar. The app does not check whether several steps fit into one day.
 - Times are calendar days and mostly estimates. Weekends, holidays and appointments are not modelled.
-- Answers stay in the browser tab until it is closed. There are no accounts and nothing is stored on the server.
+- Answers stay in the browser tab until it is closed. There are no accounts. The backend can already [store cases and plans](backend/app/db/README.md), but no page or endpoint uses that yet, so nothing you enter is stored on the server.
 - An application cannot be marked as in progress yet.
 - AI can misunderstand a text, and removing ID numbers before sending does not catch everything. Languages other than English, Hindi and Hinglish are not tested.
 

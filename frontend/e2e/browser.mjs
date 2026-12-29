@@ -265,7 +265,8 @@ export async function openBrowser(shots) {
     },
     close: async () => {
       const closed = new Promise((resolve) => child.once("exit", resolve));
-      await send("Browser.close").catch(() => {});
+      // Not awaited: the browser can be gone before it answers. Its exit is what counts.
+      send("Browser.close").catch(() => {});
       await Promise.race([closed, sleep(5000)]);
       child.kill();
       try {

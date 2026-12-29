@@ -91,7 +91,7 @@ def test_health_needs_no_database(monkeypatch: pytest.MonkeyPatch):
     }
     assert plan(demo("flood"))["result"]["outcome"] == "complete"
     setup_health = client.get("/health")
-    assert (setup_health.status_code, setup_health.json()["database"]) == (503, "unavailable")
+    assert (setup_health.status_code, setup_health.json()["database"]) == (503, "not_configured")
 
 
 def test_document_catalogue():

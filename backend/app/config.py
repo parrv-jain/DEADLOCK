@@ -4,6 +4,8 @@ from typing import Annotated
 
 from pydantic import AnyHttpUrl, Field, SecretStr, TypeAdapter, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy import make_url
+from sqlalchemy.exc import ArgumentError
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 RULES_DIR = BACKEND_DIR.parent / "rules"
@@ -13,9 +15,18 @@ TEST_SCENARIOS_DIR = BACKEND_DIR / "tests" / "fixtures" / "rules"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    # A rejected value may be a password or a key, so error messages leave it out.
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env", extra="ignore", hide_input_in_errors=True
+    )
 
-    database_url: str | None = None  # Planning works without a database.
+    # Planning works without a database. SecretStr, because the address contains the password.
+    database_url: SecretStr | None = None
+    database_pool_size: int = Field(default=5, ge=1, le=50)
+    database_max_overflow: int = Field(default=5, ge=0, le=50)
+    database_pool_timeout_seconds: int = Field(default=5, ge=1, le=60)
+    database_connect_timeout_seconds: int = Field(default=3, ge=1, le=60)
+    database_statement_timeout_seconds: int = Field(default=10, ge=1, le=300)
     rule_max_age_days: int = Field(default=90, ge=0)
     solver_time_limit_seconds: float = Field(default=10, gt=0)
     max_concurrent_plans: int = Field(default=2, ge=1)
@@ -36,6 +47,19 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     )
+
+    @field_validator("database_url")
+    @classmethod
+    def _postgresql_only(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None or not value.get_secret_value().strip():
+            return None
+        try:
+            url = make_url(value.get_secret_value())
+        except (ArgumentError, ValueError):
+            raise ValueError("not a database address") from None
+        if url.drivername != "postgresql+psycopg" or not url.database:
+            raise ValueError("use postgresql+psycopg://user:password@host:port/database")
+        return value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

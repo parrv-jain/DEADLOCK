@@ -21,8 +21,9 @@ function Start-Database([string]$PgHome) {
     $data = Join-Path $PgHome "data"
     & "$bin\pg_isready.exe" -h localhost -q
     if ($LASTEXITCODE -eq 0) { return }
+    # Terse, because PostgreSQL otherwise logs the whole row when a rule of a table refuses it.
     # Start-Process keeps the server from holding on to this console's output.
-    $arguments = "start -w -D `"$data`" -l `"$PgHome\postgres.log`" -o `"-c listen_addresses=localhost`""
+    $arguments = "start -w -D `"$data`" -l `"$PgHome\postgres.log`" -o `"-c listen_addresses=localhost -c log_error_verbosity=terse`""
     $process = Start-Process "$bin\pg_ctl.exe" -ArgumentList $arguments -WindowStyle Hidden -PassThru
     $process.WaitForExit()
     & "$bin\pg_isready.exe" -h localhost -q

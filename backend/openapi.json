@@ -12,6 +12,7 @@
      "Setup"
     ],
     "summary": "Health",
+    "description": "Whether the database can be used. Planning works without it.",
     "operationId": "health_health_get",
     "responses": {
      "200": {
@@ -6166,6 +6167,16 @@
     ],
     "title": "CycleStatus"
    },
+   "DatabaseStatus": {
+    "type": "string",
+    "enum": [
+     "ok",
+     "not_configured",
+     "unavailable",
+     "needs_migration"
+    ],
+    "title": "DatabaseStatus"
+   },
    "Dataset": {
     "type": "string",
     "enum": [
@@ -7182,12 +7193,7 @@
       "title": "Status"
      },
      "database": {
-      "type": "string",
-      "enum": [
-       "ok",
-       "unavailable"
-      ],
-      "title": "Database"
+      "$ref": "#/components/schemas/DatabaseStatus"
      }
     },
     "type": "object",
@@ -7339,7 +7345,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 1000000000000.0,
+        "maximum": 999999999.0,
         "minimum": 0.0
        },
        {
@@ -7776,7 +7782,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 1000000000000.0,
+        "maximum": 999999999.0,
         "minimum": 0.0
        },
        {
@@ -8775,7 +8781,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 1000000000000.0,
+        "maximum": 999999999.0,
         "minimum": 0.0
        },
        {

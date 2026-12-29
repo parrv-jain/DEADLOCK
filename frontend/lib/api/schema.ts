@@ -173,6 +173,8 @@ export type CycleResult = {
 
 export type CycleStatus = "escaped" | "deadlock" | "blocked";
 
+export type DatabaseStatus = "ok" | "not_configured" | "unavailable" | "needs_migration";
+
 export type Dataset = "official" | "synthetic";
 
 export type DeadlockResult = {
@@ -353,7 +355,7 @@ export type GroupResult = {
 
 export type Health = {
   status: "ok" | "degraded";
-  database: "ok" | "unavailable";
+  database: DatabaseStatus;
 };
 
 export type HistorySummary = {

@@ -24,7 +24,8 @@ ScenarioId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_
 # Large enough for an age or a count, too small for any ID number.
 NumberAnswer = Annotated[int, Field(strict=True, ge=0, le=999)]
 FactAnswer = StrictBool | NumberAnswer
-Paise = Annotated[int, Field(strict=True, ge=0, le=10**12)]
+# Below 1 crore rupees: enough for any fee, and too short for an Aadhaar or phone number.
+Paise = Annotated[int, Field(strict=True, ge=0, le=999_999_999)]
 Count = Annotated[int, Field(strict=True, ge=0, le=10_000)]
 
 

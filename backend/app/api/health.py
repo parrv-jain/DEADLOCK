@@ -2,25 +2,22 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.db.session import get_session
+from app.db.session import Database, DatabaseStatus, get_database
 
 router = APIRouter()
 
 
 class Health(BaseModel):
     status: Literal["ok", "degraded"]
-    database: Literal["ok", "unavailable"]
+    database: DatabaseStatus
 
 
 @router.get("/health")
-def health(response: Response, session: Annotated[Session, Depends(get_session)]) -> Health:
-    try:
-        session.execute(text("SELECT 1"))
-    except SQLAlchemyError:
-        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return Health(status="degraded", database="unavailable")
-    return Health(status="ok", database="ok")
+def health(response: Response, database: Annotated[Database, Depends(get_database)]) -> Health:
+    """Whether the database can be used. Planning works without it."""
+    state = database.status()
+    if state is DatabaseStatus.OK:
+        return Health(status="ok", database=state)
+    response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return Health(status="degraded", database=state)
