@@ -34,6 +34,7 @@ These endpoints store nothing. The client keeps the `case`, sends it with every 
     "facts": {"EX_AGE_YEARS": 34},  // true/false or 0 to 999; leave unanswered questions out
     "goals": ["EX_CITIZEN_CARD"],
     "refused_routes": [],
+    "in_progress": [],              // filled in by /replan, like history
     "history": []                   // filled in by /replan
   },
   "preferences": {
@@ -52,12 +53,17 @@ Only `case.mode` is always required, plus `scenario_id` in demo mode and at leas
 
 | `type` | Fields | Effect |
 |---|---|---|
+| `application_started` | `route`, `started_on`, optional `fee_paid`, `paid_paise`, `visits_done`, `time_left`, `days_left` | Handed in. Everything the route requires must be held, and nothing else be in progress for the same document |
+| `progress_updated` | The same | The complete new state. It replaces the earlier report |
+| `application_stopped` | `route`, optional `by_mistake` | Given up. `by_mistake: true` leaves no trace in `history` |
 | `route_refused` | `route`, optional `paid_paise` (below 1 crore rupees), `visits`, `days` | The route is not used again |
 | `item_recovered` | `item`, optional `route`, `paid_paise`, `visits`, `days` | The item is held. With a `route`, the work is added to `history` |
 | `item_found` | `item` | A document or evidence turned up without an application |
 | `fact_corrected` | `fact`, `value` | `null` withdraws the answer |
 | `goals_changed` | `goals` | Replaces the whole list |
 | `preferences_changed` | `preferences` | Replaces the objective and weights |
+
+`time_left` says what is known about the rest of the time: `from_rule` (the usual time counts from `started_on`), `reported` with `days_left`, or `unknown`. `item_recovered` and `route_refused` for the route also finish an application in progress. There is no field for a reference number or a note.
 
 Send the case as it was **before** the event. The API works out the previous plan again, so there is no need to send it.
 
@@ -121,8 +127,10 @@ How the key, the cookie and expiry work: [db/README.md](../db/README.md#ownershi
 |---|---|
 | Inventory checklist | `documents`, `evidence` and `questions` from `/documents` |
 | Goal selection | Items with `is_goal`. `verified_routes: 0` means only unverified leads exist |
+| In progress | `progress`. `board.in_progress` lists those that the plan waits for |
+| Checklist, what to bring | `checklist.entries` |
 | Do Now, Do Next | `board.do_now` and `board.do_next`: route IDs, found in `result.plan.steps` |
-| On Hold | `board.on_hold`: reason, explanation, and what would unlock it |
+| On Hold | `board.on_hold`: reason, explanation, and what would unlock it. `checklist.blocked` has the next steps |
 | Timeline | `start_day`, `order_in_day` and `finish_day` of each step; `result.plan.stages` groups what can be done at the same time |
 | Totals | `result.plan.totals`. `estimated` names the totals that contain estimates |
 | Alternatives | `result.alternatives`, each with `trade_off` |
@@ -145,6 +153,30 @@ A step with `is_immediate: true` has `duration_days: 0` and the same `start_day`
 - `duration.post` of a rule is `included` if the days run until the post arrives, `extra` if the time of the post comes on top and is unknown (such a rule is always a draft), and `null` if the source does not mention it.
 
 **Changed on 29 December 2026:** `order_in_day` was added to steps and stages, `order_in_day_before` and `order_in_day_after` to moved actions, `post` to durations. `duration_days`, `finish_day - start_day` and `elapsed_days` can now be 0; before, an immediate step counted one day. `stages` no longer has only one entry per day, and `do_next` can contain steps of day 0. Requests did not change.
+
+### Applications in progress
+
+`progress` has one entry for each application, with the days, fee and visits that are left. A plan step of the same route has the same values.
+
+- Its document is not available until `item_recovered`. Never show it as recovered because a date has passed.
+- `expected_on` is a forecast. With `is_overdue`, `days_left` is `null` and the plan counts it as unknown.
+- `relied_on: false` comes with a `note` that says why the plan does not wait for it.
+- If `plan.open_ended` is not empty, say "at least" before `elapsed_days`. A step with `dates_open` cannot start before its day, and may start later.
+- `counted_from` is the calendar day of day 0. When it has passed, offer to plan again.
+
+### Checklist and guidance
+
+`checklist.entries` is the plan as things to do, then finished work. `status` is `ready`, `in_progress`, `upcoming`, `completed`, `refused` or `stopped`; the first and third are worked out from the plan.
+
+- `preparation.groups`: from each group, `at_least` of the options. The `state` of an option says whether it is here, applied for, planned, obtainable or missing. `chosen` marks the one the plan uses.
+- `links`: official pages from the rule files. `kind` is `form` (apply here), `portal` (start page of the site), `information` or `evidence`. Never call a `portal` an application form. `is_lead` belongs to a rule that is not verified.
+- `to_confirm`: what the sources leave open, and estimates.
+
+`checklist.blocked` explains each goal that is out of reach. `kind` is one of `deadlock`, `missing_prerequisite`, `eligibility_unknown`, `unverified_rules`, `no_known_route`, `refused`, `not_eligible` or `planner_limit`. `next_steps` are fixed sentences about what to find out. Show routes with `is_lead` apart from instructions.
+
+`progress` is empty and `checklist` and `counted_from` are `null` in plans that were saved before 29 December 2026.
+
+**Lists of saved cases:** `days_are_minimum` belongs to the days beside it. Then say "at least".
 
 ### `result.outcome`
 
@@ -209,7 +241,7 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 ## Limits
 
 - `/replan` makes two sets of plans, so it can take up to twice `SOLVER_TIME_LIMIT_SECONDS`.
-- Applications already in progress are not known to the planner. After an event, everything not yet recovered is planned from the start, at full cost and duration.
+- One application per document can be in progress. The API learns of progress only from events; it asks no office.
 - There are no accounts and no rate limit per client. Descriptions have a limit for all clients together.
 
 ## Structure

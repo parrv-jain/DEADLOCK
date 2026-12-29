@@ -86,6 +86,7 @@ class PlanSummary:
     headline: str
     goals_planned: tuple[str, ...]
     goals_blocked: tuple[str, ...]
+    open_ended: tuple[str, ...]  # Routes whose remaining time nobody knows.
     options: tuple[OptionSummary, ...]  # The recommended plan first, then the alternatives.
     created_at: datetime
 

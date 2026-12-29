@@ -6,6 +6,8 @@ export type ActionChange = {
   obtains: string;
 };
 
+export type ActionStatus = "ready" | "in_progress" | "upcoming" | "completed" | "refused" | "stopped";
+
 export type AiStatus = {
   enabled: boolean;
   configured: boolean;
@@ -67,7 +69,37 @@ export type ApiHealth = {
   scenarios: number;
 };
 
-export type ApplicationResult = "recovered" | "refused";
+export type ApplicationInProgress = {
+  started_on: string;
+  fee_paid: boolean;
+  paid_paise: number | null;
+  visits_done: number;
+  time_left: TimeLeft;
+  days_left: number | null;
+  route: string;
+  reported_on: string;
+};
+
+export type ApplicationPage = "form" | "portal" | "information";
+
+export type ApplicationResult = "recovered" | "refused" | "stopped";
+
+export type ApplicationStarted = {
+  started_on: string;
+  fee_paid: boolean;
+  paid_paise: number | null;
+  visits_done: number;
+  time_left: TimeLeft;
+  days_left: number | null;
+  type: "application_started";
+  route: string;
+};
+
+export type ApplicationStopped = {
+  type: "application_stopped";
+  route: string;
+  by_mistake: boolean;
+};
 
 export type ApplyBy = "online" | "phone" | "post" | "in_person";
 
@@ -89,10 +121,11 @@ export type BlockReason = "circular" | "missing_prerequisite" | "eligibility_unk
 export type Board = {
   do_now: string[];
   do_next: string[];
+  in_progress: string[];
   on_hold: OnHoldItem[];
 };
 
-export type Bucket = "do_now" | "do_next";
+export type Bucket = "in_progress" | "do_now" | "do_next";
 
 export type CaseState = {
   mode: Mode;
@@ -103,6 +136,7 @@ export type CaseState = {
   goals: string[];
   refused_routes: string[];
   history: PastApplication[];
+  in_progress: ApplicationInProgress[];
 };
 
 export type CaseStatus = "recovered" | "under_way" | "partly_on_hold" | "on_hold" | "needs_plan";
@@ -132,6 +166,26 @@ export type CatalogueItem = {
   is_goal: boolean;
   verified_routes: number;
   unverified_routes: number;
+};
+
+export type Checklist = {
+  entries: ChecklistEntry[];
+  blocked: Guidance[];
+};
+
+export type ChecklistEntry = {
+  status: ActionStatus;
+  route: string;
+  title: string;
+  office: string;
+  apply_by: ApplyBy[];
+  item: string;
+  item_name: string;
+  step: number | null;
+  preparation: Preparation | null;
+  links: OfficialLink[];
+  other_routes: OtherRoute[];
+  to_confirm: string[];
 };
 
 export type ClarificationQuestion = {
@@ -192,6 +246,8 @@ export type Difference = {
   before: number | null;
   after: number | null;
   change: number | null;
+  before_is_minimum: boolean;
+  after_is_minimum: boolean;
 };
 
 export type DocumentForm = "original" | "photocopy" | "digital_copy";
@@ -242,7 +298,7 @@ export type ExampleCaseList = {
   examples: ExampleCaseInfo[];
 };
 
-export type Exclusion = "other_jurisdiction" | "not_eligible" | "refused" | "unverified" | "eligibility_unknown";
+export type Exclusion = "other_jurisdiction" | "not_eligible" | "refused" | "unverified" | "eligibility_unknown" | "unsupported_application";
 
 export type ExtractRequest = {
   description: string;
@@ -363,6 +419,17 @@ export type GroupResult = {
   met: boolean;
 };
 
+export type Guidance = {
+  item: string;
+  item_name: string;
+  kind: GuidanceKind;
+  explanation: string;
+  next_steps: string[];
+  routes: UnavailableRoute[];
+};
+
+export type GuidanceKind = "deadlock" | "missing_prerequisite" | "eligibility_unknown" | "unverified_rules" | "no_known_route" | "refused" | "not_eligible" | "planner_limit";
+
 export type Health = {
   status: "ok" | "degraded";
   database: DatabaseStatus;
@@ -378,10 +445,11 @@ export type HistoryEntry = {
   version: number;
   created_at: string;
   cause: PlanCause;
-  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged | null;
+  event: ApplicationStarted | ProgressUpdated | ApplicationStopped | RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged | null;
   outcome: Outcome;
   headline: string;
   totals: Totals | null;
+  days_are_minimum: boolean;
   steps: number;
   goals_planned: string[];
   goals_blocked: string[];
@@ -440,7 +508,7 @@ export type ItemResult = {
   explanation: string;
 };
 
-export type ItemStatus = "held" | "recoverable_now" | "recoverable_later" | "blocked";
+export type ItemStatus = "held" | "in_progress" | "recoverable_now" | "recoverable_later" | "blocked";
 
 export type ItemSuggestion = {
   id: string;
@@ -460,6 +528,8 @@ export type JurisdictionSuggestion = {
 };
 
 export type Language = "en" | "hi" | "hinglish" | "other";
+
+export type LinkKind = "form" | "portal" | "information" | "evidence";
 
 export type Logic = "any" | "all" | "at_least";
 
@@ -486,9 +556,18 @@ export type Notification = {
   text: string;
 };
 
-export type NotificationKind = "goal_reached" | "goal_unlocked" | "goal_blocked" | "actions_removed" | "actions_added" | "order_changed" | "estimate_changed" | "no_plan" | "no_change";
+export type NotificationKind = "goal_reached" | "goal_unlocked" | "goal_blocked" | "actions_removed" | "actions_added" | "order_changed" | "progress" | "estimate_changed" | "no_plan" | "no_change";
 
 export type Objective = "fastest" | "cheapest" | "fewest_visits" | "balanced";
+
+export type OfficialLink = {
+  kind: LinkKind;
+  url: string;
+  title: string;
+  authority: string | null;
+  checked_on: string | null;
+  is_lead: boolean;
+};
 
 export type OnHoldItem = {
   item: string;
@@ -498,6 +577,17 @@ export type OnHoldItem = {
   deadlocks: string[];
   unverified_leads: string[];
   unlock_options: UnlockOptions | null;
+};
+
+export type OptionState = "available" | "in_progress" | "planned" | "obtainable" | "unanswered" | "missing";
+
+export type OtherRoute = {
+  route: string;
+  title: string;
+  office: string;
+  status: RouteStatus;
+  rule_status: RuleStatus;
+  why_not: string | null;
 };
 
 export type Outcome = "complete" | "partial" | "blocked" | "nothing_to_do" | "time_limit" | "failed";
@@ -538,6 +628,7 @@ export type Plan = {
   solver: SolverReport;
   summary: string;
   trade_off: string | null;
+  open_ended: string[];
 };
 
 export type PlanCause = "first" | "event" | "case_edited" | "planned_again";
@@ -558,6 +649,7 @@ export type PlanChanges = {
   goals_added: string[];
   goals_dropped: string[];
   notifications: Notification[];
+  progress_changed: string[];
 };
 
 export type PlanComparison = {
@@ -578,6 +670,9 @@ export type PlanResponse = {
   board: Board;
   graph: GraphView;
   history: HistorySummary;
+  progress: ProgressSummary[];
+  checklist: Checklist | null;
+  counted_from: string | null;
 };
 
 export type PlanResult = {
@@ -627,6 +722,8 @@ export type PlanStep = {
   sources: Source[];
   rule_status: RuleStatus;
   explanation: string;
+  progress: StepProgress | null;
+  dates_open: boolean;
 };
 
 export type PostalTime = "included" | "extra";
@@ -646,21 +743,86 @@ export type PreferencesChanged = {
   preferences: Preferences;
 };
 
+export type Preparation = {
+  groups: PreparationGroup[];
+  one_item_per_group: boolean;
+  conditions: PreparationCondition[];
+  is_ready: boolean;
+};
+
+export type PreparationCondition = {
+  fact: string;
+  description: string;
+  answer: Answer;
+};
+
+export type PreparationGroup = {
+  purpose: string | null;
+  at_least: number;
+  options: PreparationOption[];
+  still_needed: number;
+};
+
+export type PreparationOption = {
+  item: string;
+  name: string;
+  description: string | null;
+  kind: ItemKind;
+  form: DocumentForm | null;
+  state: OptionState;
+  step: number | null;
+  chosen: boolean;
+};
+
 export type PreviousPlan = {
   outcome: Outcome;
   headline: string;
   plan: Plan | null;
 };
 
+export type ProgressSummary = {
+  route: string;
+  title: string;
+  office: string;
+  obtains: string;
+  started_on: string;
+  reported_on: string;
+  days_so_far: number;
+  time_left: TimeLeft;
+  days_left: number | null;
+  expected_on: string | null;
+  is_overdue: boolean;
+  usual_days: number | null;
+  usual_days_basis: "official" | "estimate" | null;
+  fee_paid: boolean;
+  paid_paise: number | null;
+  fee_left_paise: number | null;
+  visits_done: number;
+  visits_left: number | null;
+  relied_on: boolean;
+  note: string | null;
+};
+
+export type ProgressUpdated = {
+  started_on: string;
+  fee_paid: boolean;
+  paid_paise: number | null;
+  visits_done: number;
+  time_left: TimeLeft;
+  days_left: number | null;
+  type: "progress_updated";
+  route: string;
+};
+
 export type RecordEventRequest = {
-  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  event: ApplicationStarted | ProgressUpdated | ApplicationStopped | RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
   based_on: number;
   request_id: string;
 };
 
 export type RecordedEvent = {
   saved: SavedCase;
-  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  event: ApplicationStarted | ProgressUpdated | ApplicationStopped | RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
   previous: PreviousPlan;
   changes: PlanChanges;
 };
@@ -678,7 +840,7 @@ export type ReplanRequest = {
   case: CaseState;
   preferences?: Preferences;
   time_limit_seconds?: number | null;
-  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  event: ApplicationStarted | ProgressUpdated | ApplicationStopped | RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
 };
 
 export type ReplanResponse = {
@@ -688,7 +850,10 @@ export type ReplanResponse = {
   board: Board;
   graph: GraphView;
   history: HistorySummary;
-  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  progress: ProgressSummary[];
+  checklist: Checklist | null;
+  counted_from: string | null;
+  event: ApplicationStarted | ProgressUpdated | ApplicationStopped | RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
   previous: PreviousPlan;
   changes: PlanChanges;
 };
@@ -722,7 +887,7 @@ export type RouteResult = {
   missing: string[];
 };
 
-export type RouteStatus = "ready" | "later" | "blocked" | "excluded" | "not_needed" | "needs_own_result";
+export type RouteStatus = "in_progress" | "ready" | "later" | "blocked" | "excluded" | "not_needed" | "needs_own_result" | "other_in_progress";
 
 export type RuleCounts = {
   total: number;
@@ -742,6 +907,7 @@ export type RuleInfo = {
   office: string;
   apply_by: ApplyBy[];
   application_url: string | null;
+  application_page: ApplicationPage | null;
   status: RuleStatus;
   status_reason: string | null;
   usable_in_plans: boolean;
@@ -812,8 +978,10 @@ export type SavedCaseSummary = {
   status: CaseStatus;
   goals: GoalProgress[];
   applications_done: number;
+  applications_in_progress: number;
   steps_left: number | null;
   days_left: number | null;
+  days_are_minimum: boolean;
 };
 
 export type SavedHistory = {
@@ -894,17 +1062,40 @@ export type Stage = {
   routes: string[];
 };
 
+export type StepProgress = {
+  days_left: number | null;
+  fee_paid: boolean;
+  visits_done: number;
+};
+
 export type SuggestedEvent = {
   label: string;
-  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  event: ApplicationStarted | ProgressUpdated | ApplicationStopped | RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
 };
 
 export type Supports = "result" | "eligibility" | "requires" | "fee" | "duration" | "visits" | "procedure";
+
+export type TimeLeft = "from_rule" | "reported" | "unknown";
 
 export type Totals = {
   elapsed_days: number;
   cost_paise: number;
   visits: number;
+};
+
+export type UnavailableRoute = {
+  route: string;
+  title: string;
+  office: string;
+  status: RouteStatus;
+  rule_status: RuleStatus;
+  why_not: string | null;
+  item: string;
+  item_name: string;
+  is_lead: boolean;
+  unknown_values: string[];
+  open_questions: string[];
+  links: OfficialLink[];
 };
 
 export type UnlockOptions = {

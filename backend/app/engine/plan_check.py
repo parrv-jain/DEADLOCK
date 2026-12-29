@@ -4,20 +4,62 @@ It does the steps one by one, in the order in which they are listed. A result co
 step that delivers it, so a circle fails at its first step, whatever the days say. The earliest
 places are worked out again in a different way than the scheduler does it. A plan with any problem
 must not be shown.
+
+What an application under way still costs is worked out here from the original rule and the case,
+not taken from the planner.
 """
 
 from collections.abc import Collection, Iterable
+from dataclasses import dataclass
 from datetime import date
 from itertools import groupby
 
-from app.engine.case import DATASET_OF_MODE, Case, Mode
+from app.engine.case import DATASET_OF_MODE, Case, Mode, Ongoing
 from app.engine.eligibility import why_excluded
 from app.engine.plan_results import Bucket, Plan, PlanStep
 from app.engine.reachability import requirements_met
-from app.rules.models import Rule, RuleSet, RuleStatus, effective_status
+from app.rules.models import RequirementGroup, Rule, RuleSet, RuleStatus, effective_status
 
 Place = tuple[int, int]  # Day, and order within the day.
 FIRST: Place = (0, 1)
+
+
+@dataclass(frozen=True)
+class _Work:
+    """What a step stands for: a whole application, or what is left of one."""
+
+    id: str
+    obtains: str
+    requires: tuple[RequirementGroup, ...]
+    one_item_per_group: bool
+    days: int
+    ends_same_day: bool
+    fee_paise: int
+    fee_lowest_paise: int | None
+    visits: int
+    time_unknown: bool = False
+
+
+def _work(rule: Rule, ongoing: Ongoing | None) -> _Work | None:
+    """None if the rule leaves its fee, duration or visits open."""
+    if rule.fee is None or rule.duration is None or rule.visits is None:
+        return None
+    if ongoing is None:
+        return _Work(
+            rule.id, rule.obtains, rule.requires, rule.one_item_per_group,
+            rule.duration.days, rule.duration.immediate,
+            rule.fee.paise, rule.fee.lowest_paise, rule.visits.count,
+        )  # fmt: skip
+    unknown = ongoing.days_left is None
+    days = 0 if unknown else ongoing.days_left
+    return _Work(
+        rule.id, rule.obtains, (), rule.one_item_per_group,
+        days, days == 0,
+        0 if ongoing.fee_paid else rule.fee.paise,
+        None if ongoing.fee_paid else rule.fee.lowest_paise,
+        max(rule.visits.count - ongoing.visits_done, 0),
+        time_unknown=unknown,
+    )  # fmt: skip
 
 
 def check_plan(
@@ -38,15 +80,32 @@ def check_plan(
     if len(set(produced)) < len(produced):
         problems.append("two routes obtain the same item")
 
+    ongoing = {entry.route: entry for entry in case.in_progress}
+    works = {rule_id: _work(rule, ongoing.get(rule_id)) for rule_id, rule in rules.items()}
+    if unclear := [rule_id for rule_id, work in works.items() if work is None]:
+        return [
+            *problems,
+            *(f"{rule_id}: its fee, duration or visits are unknown" for rule_id in unclear),
+        ]
     problems += _check_order(plan)
     # When each item becomes available, counting only what the rules say.
     held = case.available_at_start
     ready_on = dict.fromkeys(held, 0)
     made_at: dict[str, Place] = {}
     made_by: dict[str, str] = {}
+    running = {}  # By document: the application whose result can be waited for.
+    for entry in case.in_progress:
+        rule = rule_set.rules[entry.route]
+        verified = effective_status(rule, today, max_age_days) is RuleStatus.VERIFIED
+        if why_excluded(rule, case, verified) is None and requirements_met(rule, held):
+            running[rule.obtains] = entry.route
     for step in plan.steps:
-        rule = rules[step.route]
+        rule, work = rules[step.route], works[step.route]
         place = _place(step)
+        if running.get(rule.obtains, rule.id) != rule.id:
+            problems.append(f"{rule.id}: another application for {rule.obtains} is in progress")
+        if rule.id in ongoing and not requirements_met(rule, held):
+            problems.append(f"{rule.id}: is in progress, but what it requires is not held")
         is_verified = effective_status(rule, today, max_age_days) is RuleStatus.VERIFIED
         if exclusion := why_excluded(rule, case, is_verified):
             problems.append(f"{rule.id}: may not be used ({exclusion})")
@@ -57,12 +116,13 @@ def check_plan(
             for item, day in ready_on.items()
             if day <= step.start_day and (item in held or made_at[item] < place)
         }
-        if step.start_day < 0 or not requirements_met(rule, available):
+        if step.start_day < 0 or not requirements_met(work, available):
             problems.append(f"{rule.id}: starts before its requirements are available")
-        problems += _check_step(step, rule, available)
-        problems += _check_waiting(step, rule, held, made_by)
-        if rule.duration is not None and rule.obtains not in ready_on:
-            ready_on[rule.obtains] = step.start_day + rule.duration.days
+        problems += _check_step(step, work, available)
+        problems += _check_progress(step, ongoing.get(rule.id))
+        problems += _check_waiting(step, work, held, made_by)
+        if rule.obtains not in ready_on:
+            ready_on[rule.obtains] = step.start_day + work.days
             made_at[rule.obtains] = place
             made_by[rule.obtains] = rule.id
 
@@ -72,15 +132,18 @@ def check_plan(
     if problems:
         return problems
 
-    problems += _check_totals(plan, list(rules.values()))
-    starts, ready = _earliest(rules.values(), held)
+    problems += _check_totals(plan, list(works.values()))
+    problems += _check_unknown_times(plan, works)
+    starts, ready = _earliest(works.values(), held)
     for step in plan.steps:
         if starts[step.route] < _place(step):
             problems.append(f"{step.route}: could start earlier")
     goals = case.goals & ready_on.keys()
-    for rule_id in rules:
-        _, without = _earliest((rule for key, rule in rules.items() if key != rule_id), held)
-        if goals <= without.keys() and _last_day(without) <= _last_day(ready):
+    for rule_id, work in works.items():
+        _, without = _earliest((other for key, other in works.items() if key != rule_id), held)
+        # Waiting for an unknown time never makes a plan faster.
+        saves_time = not work.time_unknown and _last_day(without) > _last_day(ready)
+        if goals <= without.keys() and not saves_time:
             problems.append(f"{rule_id}: is not needed")
     return problems
 
@@ -111,15 +174,57 @@ def _check_order(plan: Plan) -> list[str]:
     return problems
 
 
+def _check_progress(step: PlanStep, ongoing: Ongoing | None) -> list[str]:
+    """Whether the step says that it is under way exactly if it is, and starts nothing again."""
+    shown = step.progress
+    if (shown is not None) != (ongoing is not None):
+        return [f"{step.route}: is wrongly shown as {'' if shown else 'not '}in progress"]
+    if ongoing is None:
+        return []
+    problems = []
+    if (shown.days_left, shown.fee_paid, shown.visits_done) != (
+        ongoing.days_left,
+        ongoing.fee_paid,
+        ongoing.visits_done,
+    ):
+        problems.append(f"{step.route}: its progress differs from what was reported")
+    if _place(step) != FIRST:
+        problems.append(f"{step.route}: is in progress, so it cannot start later")
+    return problems
+
+
+def _check_unknown_times(plan: Plan, works: dict[str, _Work]) -> list[str]:
+    """Whether every date that rests on an unknown time says so."""
+    problems = []
+    unknown = {rule_id for rule_id, work in works.items() if work.time_unknown}
+    if set(plan.open_ended) != unknown:
+        problems.append("the applications of unknown length are not the ones named")
+    after = {step.route: set(step.after) for step in plan.steps}
+
+    def waits(route: str) -> bool:
+        return any(other in unknown or waits(other) for other in after[route])
+
+    problems += [
+        f"{step.route}: does not say correctly whether its dates are open"
+        for step in plan.steps
+        if step.dates_open != waits(step.route)
+    ]
+    return problems
+
+
 def _check_waiting(
-    step: PlanStep, rule: Rule, held: Collection[str], made_by: dict[str, str]
+    step: PlanStep, rule: _Work, held: Collection[str], made_by: dict[str, str]
 ) -> list[str]:
     """Whether the step names what it waits for, and says "do now" only if that is nothing."""
     problems = []
     used = {item for use in step.uses for item in use.items} - set(held)
     if set(step.after) != {made_by.get(item) for item in used}:
         problems.append(f"{rule.id}: the steps it waits for are not the ones it uses")
-    if (step.bucket is Bucket.DO_NOW) != requirements_met(rule, held):
+    if step.progress is not None:
+        expected = Bucket.IN_PROGRESS
+    else:
+        expected = Bucket.DO_NOW if requirements_met(rule, held) else Bucket.DO_NEXT
+    if step.bucket is not expected:
         problems.append(f"{rule.id}: is wrongly marked as something to do now or later")
     return problems
 
@@ -129,7 +234,7 @@ def _last_day(ready: dict[str, Place]) -> int:
 
 
 def _earliest(
-    rules: Iterable[Rule], held: Collection[str]
+    rules: Iterable[_Work], held: Collection[str]
 ) -> tuple[dict[str, Place], dict[str, Place]]:
     """Where each route can begin and each item can be used first, by repeated improvement.
 
@@ -153,22 +258,19 @@ def _earliest(
             improved = True
             starts[rule.id] = place
             day, order = place
-            result = (day, order + 1) if rule.duration.immediate else (day + rule.duration.days, 1)
+            result = (day, order + 1) if rule.ends_same_day else (day + rule.days, 1)
             ready[rule.obtains] = min(result, ready.get(rule.obtains, result))
     return starts, ready
 
 
-def _check_step(step: PlanStep, rule: Rule, available: set[str]) -> list[str]:
+def _check_step(step: PlanStep, rule: _Work, available: set[str]) -> list[str]:
     problems = []
-    if rule.fee is None or rule.duration is None or rule.visits is None:
-        return [f"{rule.id}: its fee, duration or visits are unknown"]
     shown = (step.obtains, step.duration_days, step.fee_paise, step.visits)
-    if shown != (rule.obtains, rule.duration.days, rule.fee.paise, rule.visits.count):
+    if shown != (rule.obtains, rule.days, rule.fee_paise, rule.visits):
         problems.append(f"{rule.id}: its details differ from the rule")
-    if (step.is_immediate, step.fee_lowest_paise) != (
-        rule.duration.immediate,
-        rule.fee.lowest_paise,
-    ):
+    # Only a whole application can be called immediate, never what is left of one.
+    is_immediate = rule.ends_same_day and step.progress is None
+    if (step.is_immediate, step.fee_lowest_paise) != (is_immediate, rule.fee_lowest_paise):
         problems.append(f"{rule.id}: its labels differ from the rule")
     if step.finish_day != step.start_day + step.duration_days:
         problems.append(f"{rule.id}: its dates do not match its duration")
@@ -185,15 +287,15 @@ def _check_step(step: PlanStep, rule: Rule, available: set[str]) -> list[str]:
     return problems
 
 
-def _check_totals(plan: Plan, rules: list[Rule]) -> list[str]:
+def _check_totals(plan: Plan, rules: list[_Work]) -> list[str]:
     expected = {
         "elapsed days": (
             plan.totals.elapsed_days,
             max((step.finish_day for step in plan.steps), default=0),
         ),
-        "cost": (plan.totals.cost_paise, sum(rule.fee.paise for rule in rules)),
-        "visits": (plan.totals.visits, sum(rule.visits.count for rule in rules)),
-        "processing days": (plan.processing_days, sum(rule.duration.days for rule in rules)),
+        "cost": (plan.totals.cost_paise, sum(rule.fee_paise for rule in rules)),
+        "visits": (plan.totals.visits, sum(rule.visits for rule in rules)),
+        "processing days": (plan.processing_days, sum(rule.days for rule in rules)),
     }
     return [
         f"total {name} is {shown}, but the actions add up to {actual}"

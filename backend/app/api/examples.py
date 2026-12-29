@@ -86,6 +86,16 @@ EVENT_EXAMPLES = {
             "days": 1,
         },
     ),
+    "application_started": _replan(
+        "An application was handed in. Its document is not available yet",
+        {
+            "type": "application_started",
+            "route": "loss_report_online",
+            "started_on": "2026-01-05",
+            "fee_paid": True,
+            "time_left": "unknown",
+        },
+    ),
     "fact_corrected": _replan(
         "An answer was wrong", {"type": "fact_corrected", "fact": "EX_AGE_YEARS", "value": 17}
     ),

@@ -69,6 +69,10 @@ const elsewhere = (path, method = "GET", body = null, browser = page) =>
 const openCases = async (browser = page) => {
   await browser.goto(`${SITE}/cases`);
   await browser.see("My recovery cases");
+  await browser.until(
+    `!document.body.innerText.includes("Looking for your saved cases")`,
+    "the list to arrive",
+  );
 };
 const load = async (name) => {
   await page.goto(`${SITE}/demo`);

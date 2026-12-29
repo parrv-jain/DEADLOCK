@@ -4,7 +4,7 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. People can [save a case](backend/app/db/README.md) and come back to it, without an account. No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. People can [save a case](backend/app/db/README.md) and come back to it, without an account. They follow each application from handing it in to the result, and print the plan ([user guide](docs/USER_GUIDE.md)). No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
@@ -71,7 +71,8 @@ Open http://localhost:3000. For the faster production version, replace the last 
 | `/` | What DEADLOCK does |
 | `/demo` | Fictional cases to load with one click, and invented people under the real rules |
 | `/start` | The checklist or, in a demonstration, a description. Both end in a confirmation |
-| `/plan` | Actions, timeline, graph, alternatives, history, replanning |
+| `/plan` | Actions, checklist, timeline, graph, alternatives, history. Report an application, its progress and its result |
+| `/plan/print` | The plan on paper. The browser's print dialog also saves it as a PDF |
 | `/cases` | Cases saved in this browser: continue, delete, start another |
 | `/rules` | Every rule with its sources, status, contradictions and open questions. Filters by document, area and status |
 
@@ -100,6 +101,8 @@ Descriptions go to Google. Without billing on the key's project, Google may use 
 4. Refuse the citizen card interview. Four goals are on hold because something is missing. This is not a deadlock.
 5. Under "What if", let the town hall refuse statements from neighbours. Now three documents are in a genuine deadlock.
 6. Choose **I have this** beside the bank booklet. Everything can be recovered again.
+
+To see an application under way, start again and choose **I have applied** on a card under Do Now. It moves to In progress, and the plan counts only what is left of it. Say that you do not know how long it takes, and the plan says "at least". The **Checklist** tab shows what to bring to each office, and **Print or save as PDF** puts it on paper.
 
 To see saving, choose **Save this case** above the plan, close the browser, open it again and go to **My cases**. The History tab shows every plan and what changed.
 
@@ -155,9 +158,9 @@ They use a recorded AI answer. To ask the real service, which sends one request 
 AI_LIVE=1 node e2e/describe.mjs
 ```
 
-### Saved cases in real browsers
+### Saved cases and applications in real browsers
 
-This walkthrough restarts the backend, cuts off the database and lets a month pass. So it has a stack of its own, with a database that exists only for the test. Yours is not opened. It takes about two minutes. Three terminals:
+Two walkthroughs, one for saved cases and one for applications in progress, the checklist and the PDF. They restart the backend, cut off the database and let a month pass. So they have a stack of their own, with a database that exists only for the test. Yours is not opened. They take about four minutes. Three terminals:
 
 ```bash
 # 1. Test backend on port 8100. Ctrl+C also deletes its database.
@@ -169,7 +172,7 @@ cd /c/dev/deadlock/frontend
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8100 npm run build
 npx next start -p 3100
 
-# 3. The walkthrough
+# 3. The walkthroughs, one after the other
 cd /c/dev/deadlock/frontend
 npm run test:e2e:saved
 ```
@@ -186,8 +189,9 @@ cd /c/dev/deadlock/backend
 cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
 ```
 
-## Real rules
+## Documents
 
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): how a person uses the app, from the checklist to the printed plan
 - [docs/VERIFICATION_PACKET.md](docs/VERIFICATION_PACKET.md): the 12 proposed rules and what a person has to check in each
 - [docs/OPEN_RULES.md](docs/OPEN_RULES.md): all other rules, with their open questions
 - [docs/RULE_RESEARCH.md](docs/RULE_RESEARCH.md): how the rules were researched, what is missing, and what to ask each office
@@ -202,7 +206,10 @@ cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
 - Without saving, answers stay in the browser tab until it is closed.
 - There are no accounts. A saved case opens only in the browser that saved it. If its cookies are deleted, nobody can open the case again.
 - Saved cases expire 30 days after their last use. Deleting expired ones from the database needs a [scheduled command](backend/app/db/README.md#retention).
-- An application cannot be marked as in progress yet.
+- The app does not contact any office. What it knows about an application is what the person reports, and nothing reminds them.
+- One application per document can be in progress. If none of its time is known, the plan's days are a minimum.
+- A plan counts from the day it was made. With an application in progress, the app offers to count from today once that day has passed.
+- The PDF comes from the browser's print dialog and shows the plan of that moment. It does not update itself.
 - AI can misunderstand a text, and removing ID numbers before sending does not catch everything. Languages other than English, Hindi and Hinglish are not tested.
 
 ## Branches

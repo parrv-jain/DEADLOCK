@@ -42,6 +42,7 @@ function rule(id: string, changes: Partial<RuleInfo> = {}): RuleInfo {
     office: "Office A",
     apply_by: ["online", "in_person"],
     application_url: "https://example.org/apply",
+    application_page: "form",
     status: "draft",
     status_reason: null,
     usable_in_plans: false,

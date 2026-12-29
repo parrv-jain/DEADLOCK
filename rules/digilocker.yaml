@@ -9,6 +9,7 @@ rules:
     office: DigiLocker (online)
     apply_by: [online]
     application_url: https://www.digilocker.gov.in/
+    application_page: portal
     requires:
       - purpose: Aadhaar number
         items: [AADHAAR_NUMBER_KNOWN, E_AADHAAR, AADHAAR_CARD, AADHAAR_CARD_COPY]

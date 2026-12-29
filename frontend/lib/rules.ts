@@ -35,6 +35,7 @@ export function visitsText(visits: RuleInfo["visits"]): string {
 
 /** The same for one step of a plan, in running text: "about 3 days", "no fee". */
 export function stepMetrics(step: PlanStep): string[] {
+  if (step.progress) return leftMetrics(step);
   const about = (basis: string) => (basis === "estimate" ? "about " : "");
   const none = (what: string, basis: string) => `no ${what}${estimated(basis)}`;
   const fee =
@@ -49,6 +50,20 @@ export function stepMetrics(step: PlanStep): string[] {
     step.visits
       ? about(step.visits_basis) + count(step.visits, "visit")
       : none("visit", step.visits_basis),
+  ];
+}
+
+/** What is left of an application in progress. */
+function leftMetrics({ progress, fee_paise, visits }: PlanStep): string[] {
+  const days = progress!.days_left;
+  return [
+    days === null ? "time left unknown" : `about ${count(days, "day")} left`,
+    fee_paise
+      ? `${rupees(fee_paise)} still to pay`
+      : progress!.fee_paid
+        ? "fee paid"
+        : "no fee",
+    visits ? `${count(visits, "visit")} left` : "no visit left",
   ];
 }
 

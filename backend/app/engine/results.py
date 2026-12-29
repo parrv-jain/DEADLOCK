@@ -15,6 +15,7 @@ from app.rules.models import Dataset, ItemKind, RuleStatus
 
 class ItemStatus(StrEnum):
     HELD = "held"
+    IN_PROGRESS = "in_progress"  # Applied for, but not there yet. Satisfies nothing.
     RECOVERABLE_NOW = "recoverable_now"
     RECOVERABLE_LATER = "recoverable_later"
     BLOCKED = "blocked"
@@ -33,12 +34,14 @@ class BlockReason(StrEnum):
 
 
 class RouteStatus(StrEnum):
+    IN_PROGRESS = "in_progress"
     READY = "ready"
     LATER = "later"
     BLOCKED = "blocked"
     EXCLUDED = "excluded"
     NOT_NEEDED = "not_needed"  # The person already has what it gives.
     NEEDS_OWN_RESULT = "needs_own_result"  # Only usable after getting its result another way.
+    OTHER_IN_PROGRESS = "other_in_progress"  # Another application for the same item is under way.
 
 
 class CycleStatus(StrEnum):

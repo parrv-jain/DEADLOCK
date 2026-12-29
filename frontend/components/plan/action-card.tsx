@@ -1,13 +1,13 @@
-import { Building2, CircleCheck, Flag } from "lucide-react";
+import { Building2, CircleCheck, Flag, Send } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Status } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
+import type { OnAction } from "@/lib/actions";
 import type { PlanStep } from "@/lib/api/schema";
 import { RULE_STATUS } from "@/lib/labels";
 import { stepMetrics } from "@/lib/rules";
 import { endText, startText, type NameOf } from "@/lib/view";
-
-export type StepAction = "recovered" | "refused" | "requirements" | "source";
 
 /** One application, shaped like a queue token: when on the stub, what on the card. */
 export function ActionCard({
@@ -16,6 +16,7 @@ export function ActionCard({
   nameOf,
   fictional,
   busy,
+  link,
   onAction,
 }: {
   step: PlanStep;
@@ -24,7 +25,9 @@ export function ActionCard({
   nameOf: NameOf;
   fictional: boolean;
   busy: boolean;
-  onAction: (action: StepAction, step: PlanStep) => void;
+  /** The official page to go to, if there is one. */
+  link?: ReactNode;
+  onAction: OnAction;
 }) {
   const now = step.bucket === "do_now";
   const obtained = nameOf(step.obtains);
@@ -88,41 +91,83 @@ export function ActionCard({
           {fictional ? "Fictional rule" : RULE_STATUS[step.rule_status]}
         </p>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {now && (
-            <Button
-              disabled={busy}
-              onClick={() => onAction("recovered", step)}
-              aria-label={`Mark as recovered: ${obtained}`}
-            >
-              <CircleCheck aria-hidden />
-              Mark as recovered
-            </Button>
-          )}
-          <Button
-            variant="destructive"
-            disabled={busy}
-            onClick={() => onAction("refused", step)}
-            aria-label={`Office refused: ${step.title}`}
-          >
-            Office refused
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => onAction("requirements", step)}
-            aria-label={`View requirements: ${step.title}`}
-          >
-            View requirements
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => onAction("source", step)}
-            aria-label={`View source: ${step.title}`}
-          >
-            View source
-          </Button>
-        </div>
+        <StepActions
+          step={step}
+          obtained={obtained}
+          busy={busy}
+          link={link}
+          onAction={onAction}
+        />
       </div>
     </li>
+  );
+}
+
+/** What can be reported about a step. Only one that can start now can be started. */
+export function StepActions({
+  step,
+  obtained,
+  busy,
+  link,
+  onAction,
+}: {
+  step: PlanStep;
+  obtained: string;
+  busy: boolean;
+  link?: ReactNode;
+  onAction: OnAction;
+}) {
+  const { route, title } = step;
+  const now = step.bucket === "do_now";
+  const applied = (
+    <Button
+      key="start"
+      variant={step.is_immediate ? "outline" : "default"}
+      disabled={busy}
+      onClick={() => onAction("start", route)}
+      aria-label={`I have applied: ${title}`}
+    >
+      <Send aria-hidden />I have applied
+    </Button>
+  );
+  const recovered = (
+    <Button
+      key="recovered"
+      variant={step.is_immediate ? "default" : "outline"}
+      disabled={busy}
+      onClick={() => onAction("recovered", route)}
+      aria-label={`Mark as recovered: ${obtained}`}
+    >
+      <CircleCheck aria-hidden />
+      Mark as recovered
+    </Button>
+  );
+  return (
+    <div className="mt-4 flex flex-wrap gap-2">
+      {now && link}
+      {now && (step.is_immediate ? [recovered, applied] : [applied, recovered])}
+      <Button
+        variant="destructive"
+        disabled={busy}
+        onClick={() => onAction("refused", route)}
+        aria-label={`Office refused: ${title}`}
+      >
+        Office refused
+      </Button>
+      <Button
+        variant="ghost"
+        onClick={() => onAction("requirements", route)}
+        aria-label={`View requirements: ${title}`}
+      >
+        View requirements
+      </Button>
+      <Button
+        variant="ghost"
+        onClick={() => onAction("source", route)}
+        aria-label={`View source: ${title}`}
+      >
+        View source
+      </Button>
+    </div>
   );
 }

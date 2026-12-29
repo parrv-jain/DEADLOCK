@@ -86,6 +86,14 @@ class Supports(StrEnum):
     PROCEDURE = "procedure"
 
 
+class ApplicationPage(StrEnum):
+    """What a person finds at `application_url`. An information page is never called a form."""
+
+    FORM = "form"  # The page of the service itself.
+    PORTAL = "portal"  # The start page of the official site. The service is found from there.
+    INFORMATION = "information"  # Explains how to apply. Nothing can be handed in there.
+
+
 class Item(_Model):
     id: ItemId
     name: Text
@@ -250,7 +258,8 @@ class Rule(_Model):
     jurisdiction: Jurisdiction
     office: Text
     apply_by: tuple[ApplyBy, ...] = ()  # Any of these ways works.
-    application_url: HttpUrl | None = None  # Where to apply, if that is online.
+    application_url: HttpUrl | None = None  # Where to apply, or where that is explained.
+    application_page: ApplicationPage | None = Field(default=None, validate_default=True)
     eligibility: tuple[EligibilityCondition, ...] = ()  # All must hold.
     one_item_per_group: bool = Field(default=False, strict=True)
     requires: tuple[RequirementGroup, ...]  # No default: "needs nothing" must be written as [].
@@ -268,6 +277,20 @@ class Rule(_Model):
     verified_by: Text | None = None
     status_reason: Text | None = None  # Why a rule was rejected.
     status: Literal["draft", "review_ready", "verified", "rejected"]
+
+    @field_validator("application_page")
+    @classmethod
+    def _page_belongs_to_url(
+        cls, page: ApplicationPage | None, info: ValidationInfo
+    ) -> ApplicationPage | None:
+        if "application_url" in info.data and (info.data["application_url"] is None) != (
+            page is None
+        ):
+            raise ValueError(
+                "application_url and application_page belong together: say whether the address is "
+                "a form, a portal or information"
+            )
+        return page
 
     @field_validator("eligibility")
     @classmethod

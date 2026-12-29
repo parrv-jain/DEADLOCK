@@ -6,11 +6,12 @@ Run it after changing the API. A test fails if any of these files is out of date
 import asyncio
 import json
 import sys
+from datetime import date
 from typing import Any
 
 from pydantic import BaseModel
 
-from app.api.examples import EXAMPLES_FILE, MODEL_ANSWER, REQUESTS
+from app.api.examples import EVENT_EXAMPLES, EXAMPLES_FILE, MODEL_ANSWER, REQUESTS
 from app.config import BACKEND_DIR
 from app.extraction.limits import Limits
 from app.extraction.provider import Prompt
@@ -21,6 +22,7 @@ from app.services.extraction import Assistant
 from app.services.planning import analyse_case, plan_case, replan_case
 
 OPENAPI_FILE = BACKEND_DIR / "openapi.json"
+EXAMPLE_DAY = date(2026, 1, 31)  # Fixed, so that the examples do not change every day.
 TYPES_FILE = BACKEND_DIR.parent / "frontend" / "lib" / "api" / "schema.ts"
 
 
@@ -43,11 +45,15 @@ def build_examples() -> dict[str, Any]:
     model = RecordedModel(json.dumps(MODEL_ANSWER))
     assistant = Assistant(True, model, Limits(per_minute=1, at_once=1), max_characters=2_000)
     description = ExtractRequest.model_validate(REQUESTS["extract"])
+    started = ReplanRequest.model_validate(EVENT_EXAMPLES["application_started"]["value"])
     responses: dict[str, BaseModel] = {
         "extract": asyncio.run(assistant.extract(description, source)),
         "analyse": analyse_case(AnalyseRequest.model_validate(REQUESTS["analyse"]), source),
-        "plan": plan_case(PlanRequest.model_validate(REQUESTS["plan"]), source),
-        "replan": replan_case(ReplanRequest.model_validate(REQUESTS["replan"]), source),
+        "plan": plan_case(PlanRequest.model_validate(REQUESTS["plan"]), source, EXAMPLE_DAY),
+        "replan": replan_case(
+            ReplanRequest.model_validate(REQUESTS["replan"]), source, EXAMPLE_DAY
+        ),
+        "started": replan_case(started, source, EXAMPLE_DAY),
     }
     return {
         name: _without_timing(response.model_dump(mode="json"))

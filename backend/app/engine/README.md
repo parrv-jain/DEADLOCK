@@ -11,7 +11,7 @@ result = make_plan(
 to_json_dict(analysis)  # plain JSON; FastAPI can also return the dataclasses directly
 ```
 
-A `Case` holds the confirmed facts: items held, goals, answers, jurisdiction, and routes that were refused. Invalid input raises `CaseError` with every problem.
+A `Case` holds the confirmed facts: items held, goals, answers, jurisdiction, routes that were refused, and applications in progress. Invalid input raises `CaseError` with every problem.
 
 ## How it decides
 
@@ -117,6 +117,28 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
 - Costs are official fees only. `estimated` names the totals that include estimates.
 - A route with an unknown fee, duration or number of visits raises an error. It never counts as zero. A verified rule cannot have a time that leaves out the post.
 
+### Applications in progress
+
+An application that was handed in has a route, the days left (or unknown), whether the fee is paid, and the visits made. [progress.py](progress.py) turns what is left of it into a route of its own: it requires nothing, and costs only the remaining days, fee and visits. The planner uses it in place of the original. So nothing is counted twice, and an application in progress is never part of a loop, because nothing leads into it.
+
+| Situation | What happens |
+|---|---|
+| Its document | Never available before the person reports it, whatever the dates say |
+| Another route to the same document | Left out (`other_in_progress`) until the application is stopped, refused or finished |
+| Days left unknown, or the expected day has passed | Counts 0 days, the least it can be. The route is in `Plan.open_ended`, and every step behind it has `dates_open` |
+| Several plans, some with unknown times | Where days count, the solver first uses as few unknown times as possible. An unknown time never wins as "0 days" |
+| Something it required is not held any more | `UNSUPPORTED_APPLICATION`: it stays on record, but no plan relies on it |
+| Its rule is not usable any more | The same, with that reason |
+| The plan does not need it | Allowed. It is not withdrawn, and the result says so |
+
+A plan's totals count what is left. What was already paid is reported beside the plan, never inside it. If an actual fee is given, it is what was spent. It does not change the rule.
+
+Handing in an application checks the rule as well: everything required must be held (`why_not_startable`).
+
+`plan_check.py` works out the remaining days, fee and visits by itself, from the case and the original rule.
+
+The engine has no clock. [services/progress.py](../services/progress.py) turns dates into days left, with the date in India.
+
 ### Solver status
 
 `status` is about the chosen objective; `tie_breaks_proven` covers the later stages. Only `optimal` is proven to be the best. `feasible` is a valid plan that may not be the best, and `unknown` means time ran out, not that no plan exists. The solver uses one worker and a fixed seed, so equal input gives an equal result unless the time limit is reached. The limit (`SOLVER_TIME_LIMIT_SECONDS`, default 10) is shared by all runs for one result.
@@ -127,6 +149,7 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
 |---|---|
 | `case.py` | Input, input checks, verified and demo modes |
 | `eligibility.py` | Which routes apply |
+| `progress.py` | What is left of applications in progress |
 | `reachability.py` | The fixpoint |
 | `graph.py` | The AND/OR graph |
 | `deadlock.py` | Loops, deadlocks, smallest sets that unlock a goal |
@@ -145,7 +168,7 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
 From `backend`:
 
 ```bash
-.venv/Scripts/python.exe -m pytest tests/test_same_day_plans.py tests/test_random_plans.py
+.venv/Scripts/python.exe -m pytest tests/test_same_day_plans.py tests/test_in_progress.py tests/test_random_plans.py
 RANDOM_PLANS=20000 .venv/Scripts/python.exe -m pytest tests/test_random_plans.py   # more random cases
 .venv/Scripts/python.exe -m tests.mutations        # does any test notice a broken line?
 .venv/Scripts/python.exe -m benchmarks.scheduling  # speed, compared with an earlier commit
@@ -164,4 +187,6 @@ RANDOM_PLANS=20000 .venv/Scripts/python.exe -m pytest tests/test_random_plans.py
 - **Alternatives are the best plans for the other objectives**, not every possible plan. At most three plans are returned, so next to a balanced plan the fewest-visits plan can be missing. Plans with equal totals count as the same plan.
 - **Large inputs can hit the time limit.** On a development laptop, 60 heavily linked synthetic routes took 2 to 8 seconds for all four objectives, and with 120 most objectives ended without proof after 10 ([measurements](../../../docs/SCHEDULING_PROPOSAL.md#speed)). The result is then a valid `feasible` plan or `time_limit`.
 - Plans start from day 0 and ignore holidays, office hours and appointments.
-- The planner does not know about applications already in progress (Phase 8).
+- One application per document can be in progress, although a person may hand in two.
+- An unknown remaining time makes the plan's length a minimum. Nothing estimates how likely a delay is.
+- An application whose requirements changed is not relied on, even if the office would still finish it.

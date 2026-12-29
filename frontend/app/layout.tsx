@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>
-        <footer className="mt-16 border-t bg-card">
+        <footer className="mt-16 border-t bg-card print:hidden">
           <div className="mx-auto max-w-7xl space-y-1 px-4 py-6 text-sm text-muted-foreground sm:px-6">
             <p>
               DEADLOCK gives guidance, not legal advice. Offices make the final

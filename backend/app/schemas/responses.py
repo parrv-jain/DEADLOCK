@@ -15,7 +15,9 @@ from app.engine.results import Analysis, BlockReason
 from app.engine.view import GraphView
 from app.rules.models import (
     AnswerType,
+    ApplicationPage,
     ApplyBy,
+    Basis,
     Dataset,
     DocumentForm,
     Duration,
@@ -33,7 +35,9 @@ from app.schemas.case import (
     CaseState,
     Preferences,
     ReplanEvent,
+    TimeLeft,
 )
+from app.schemas.checklist import Checklist
 from app.schemas.extraction import IncidentType
 
 # Errors
@@ -141,6 +145,7 @@ class RuleInfo(BaseModel):
     office: str
     apply_by: list[ApplyBy]
     application_url: HttpUrl | None
+    application_page: ApplicationPage | None  # What is found there. Never assume a form.
     status: RuleStatus
     status_reason: str | None  # Only for a rejected route.
     usable_in_plans: bool
@@ -237,6 +242,7 @@ class Board(BaseModel):
 
     do_now: list[str]
     do_next: list[str]
+    in_progress: list[str] = []
     on_hold: list[OnHoldItem]
 
 
@@ -272,13 +278,43 @@ class HistorySummary(BaseModel):
     includes_rule_values: bool
 
 
+class ProgressSummary(BaseModel):
+    """An application in progress. Its document is not available, whatever the forecast says."""
+
+    route: str
+    title: str
+    office: str
+    obtains: str
+    started_on: date
+    reported_on: date
+    days_so_far: int
+    time_left: TimeLeft  # What the forecast rests on.
+    days_left: int | None  # None: unknown, also once the expected day has passed.
+    expected_on: date | None  # A forecast, never a promise.
+    is_overdue: bool
+    usual_days: int | None  # What the rule says about a whole application.
+    usual_days_basis: Basis | None
+    fee_paid: bool
+    paid_paise: int | None  # None: paid, but the amount is not certain.
+    fee_left_paise: int | None
+    visits_done: int
+    visits_left: int | None
+    relied_on: bool  # Whether the plan waits for it.
+    note: str | None  # Why not, if it does not.
+
+
 class PlanResponse(BaseModel):
+    """The last three have defaults, because older saved plans do not contain them."""
+
     case: CaseState
     preferences: Preferences
     result: PlanResult
     board: Board
     graph: GraphView
     history: HistorySummary
+    progress: list[ProgressSummary] = []
+    checklist: Checklist | None = None
+    counted_from: date | None = None  # The calendar day that is day 0 of the plan.
 
 
 class PreviousPlan(BaseModel):

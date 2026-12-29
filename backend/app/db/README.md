@@ -110,6 +110,8 @@ There are no accounts. The first case that a browser saves gives it an **access 
 
 The cookie belongs to the website, so the browser asks the website for `/api/v1/sessions`, and Next.js passes that on to the backend (`rewrites` in [next.config.ts](../../../frontend/next.config.ts)). It works with different ports and needs no cross-site cookies. In production, a reverse proxy can do the same.
 
+Answers under this address end with `Connection: close`. Next.js otherwise keeps connections to the backend open and sometimes uses one at the moment the backend closes it, which people saw as "Your saved cases cannot be reached".
+
 **Local exception:** if every address in `CORS_ORIGINS` is `http://localhost`, `http://127.0.0.1` or `http://[::1]`, the cookie is called `deadlock_key` and lacks `Secure`, because there is no HTTPS. Any other address switches the protection on. There is no setting to turn it off.
 
 Accounts can follow without changing the plans: add a nullable `account_id` to `session_owners`.
@@ -127,9 +129,9 @@ Nothing runs this by itself. Schedule it once a day, for example with the Window
 
 ## Privacy
 
-Stored: known document, question and route IDs, yes/no answers and numbers up to 999, the kind of incident (one of four), amounts, days, visits, and results calculated from them. Nothing is stored before the person has read this in the app and chosen to save.
+Stored: known document, question and route IDs, yes/no answers and numbers up to 999, the kind of incident (one of four), amounts, days, visits, the day an application was handed in and last reported, and results calculated from them. Nothing is stored before the person has read this in the app and chosen to save.
 
-Never stored: ID numbers, names, contact details, scans, descriptions, AI answers, access keys. There is no column for free text; a test lists every text column. IDs are checked against the rules before anything is written, so something shaped like a PAN is refused. Amounts have at most 9 digits.
+Never stored: ID numbers, application reference numbers, names, contact details, scans, descriptions, AI answers, access keys. There is no column for free text; a test lists every text column. IDs are checked against the rules before anything is written, so something shaped like a PAN is refused. Amounts have at most 9 digits.
 
 A case still says that somebody lost their documents, and in what situation they are. Treat it as personal data.
 
@@ -203,7 +205,8 @@ To change a table, edit `models.py`, then run `alembic revision --autogenerate -
 | `tests/test_recovery_sessions.py` | Service, repository and constraints |
 | `tests/test_sessions_api.py` | Endpoints, cookie, strangers, other websites, two tabs, expiry, clean-up, no database |
 | `tests/test_health.py` | `/health` over HTTP |
-| `frontend/e2e/saved.mjs` | The whole story in real browsers, with restarts and failures. See the [README](../../../README.md#check-before-committing) |
+| `tests/test_progress_api.py` | Applications in progress, checklist and guidance, with and without a database |
+| `frontend/e2e/saved.mjs`, `progress.mjs` | The whole story in real browsers, with restarts and failures. See the [README](../../../README.md#check-before-committing) |
 
 Tests marked `db` use real PostgreSQL, not SQLite or a mock. Each run creates its own database `deadlock_test_<random>` on the server in `DATABASE_URL`, and drops it at the end. They never open the configured database. They refuse any server that is not on this computer, and any database with another name. The role needs the right to create databases.
 
@@ -213,4 +216,4 @@ Tests marked `db` use real PostgreSQL, not SQLite or a mock. Each run creates it
 - Unused copies of rules are not deleted.
 - Each plan stores its complete result: about 40 kB for a demonstration and 160 kB for a case with real rules, before PostgreSQL compresses it.
 - "Never changed" is a property of the code. Somebody with access to the database can change rows.
-- Applications in progress cannot be stored, because the planner does not know them yet.
+- Applications in progress are part of the case, as JSON. There is no index on them, so no query can find, for example, everything that is overdue.

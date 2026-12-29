@@ -9,6 +9,7 @@ rules:
     office: Electoral Registration Officer of your constituency
     apply_by: [online, in_person]
     application_url: https://voters.eci.gov.in/
+    application_page: portal
     eligibility:
       - {fact: REGISTERED_VOTER, equals: true}
     requires:
@@ -62,6 +63,7 @@ rules:
     office: Election Commission of India (online)
     apply_by: [online]
     application_url: https://voters.eci.gov.in/
+    application_page: portal
     eligibility:
       - {fact: REGISTERED_VOTER, equals: true}
     requires:

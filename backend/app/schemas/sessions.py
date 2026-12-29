@@ -31,7 +31,9 @@ class SaveCaseRequest(RequestModel):
 
 
 class UpdateCaseRequest(RequestModel):
-    case: CaseState = Field(description="Complete. `history` changes only through events.")
+    case: CaseState = Field(
+        description="Complete. `history` and `in_progress` change only through events."
+    )
     preferences: Preferences
     incident: IncidentType | None = None
     based_on: Number = Field(description="The `revision` that the user edited.")
@@ -121,8 +123,10 @@ class SavedCaseSummary(BaseModel):
     status: CaseStatus
     goals: list[GoalProgress]
     applications_done: int
+    applications_in_progress: int
     steps_left: int | None  # Null without a current plan.
     days_left: int | None
+    days_are_minimum: bool  # An application in progress has no known end.
 
 
 class SavedCaseList(BaseModel):
@@ -148,6 +152,7 @@ class HistoryEntry(BaseModel):
     outcome: Outcome
     headline: str
     totals: Totals | None
+    days_are_minimum: bool
     steps: int
     goals_planned: list[str]
     goals_blocked: list[str]

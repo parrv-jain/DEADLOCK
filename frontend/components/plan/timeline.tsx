@@ -1,5 +1,5 @@
 import { Panel } from "@/components/ui/basics";
-import type { Plan } from "@/lib/api/schema";
+import type { Plan, PlanStep } from "@/lib/api/schema";
 import { count, list } from "@/lib/format";
 import {
   alongside,
@@ -21,6 +21,15 @@ export function ticks(total: number): number[] {
 /** A result that comes at once has no length, so it gets a mark of its own instead of a bar. */
 const DIAMOND = "size-4 rotate-45 rounded-[3px]";
 
+const RUNNING = "border-2 border-dashed border-amber bg-amber-soft";
+
+function lookOf(step: PlanStep): string {
+  if (step.progress) return RUNNING;
+  return step.bucket === "do_now"
+    ? "bg-teal"
+    : "border-2 border-teal bg-teal-soft";
+}
+
 /** The backend's schedule, drawn to scale. */
 export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
   const elapsed = plan.totals.elapsed_days;
@@ -32,19 +41,29 @@ export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
   const parallel = plan.stages.some((stage) => stage.routes.length > 1);
   const sum = plan.processing_days;
   const immediate = plan.steps.some((step) => step.is_immediate);
+  const running = plan.steps.some((step) => step.progress);
+  const open = plan.open_ended.length > 0;
   return (
     <Panel aria-labelledby="timeline">
       <h2 id="timeline" className="text-2xl font-bold">
-        {elapsed
-          ? `${count(elapsed, "day")} from start to finish`
-          : "All on the same day, from start to finish"}
+        {open
+          ? elapsed
+            ? `At least ${count(elapsed, "day")} from today`
+            : "The end is not known yet"
+          : elapsed
+            ? `${count(elapsed, "day")} from start to finish`
+            : "All on the same day, from start to finish"}
       </h2>
       <p className="mt-1 max-w-3xl text-muted-foreground">
+        {open &&
+          "Nobody knows how much longer an application in progress takes. Every date after it is only the earliest one possible. "}
+        {running && "Of applications in progress, only what is left is shown. "}
         {sum > elapsed
           ? `The applications take ${count(sum, "day")} in total. Some of them run at the same time.`
           : parallel
             ? "Some applications can be done at the same time."
-            : "Each application waits for the one before it."}{" "}
+            : plan.steps.length > 1 &&
+              "Each application waits for the one before it."}{" "}
         {plan.estimated.includes("elapsed_days") &&
           "These are estimates, not promised dates. "}
         Weekends, holidays and appointments are not included.
@@ -59,6 +78,11 @@ export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
           <span className="h-3 w-6 rounded-sm border-2 border-teal bg-teal-soft" />{" "}
           Do next
         </span>
+        {running && (
+          <span className="flex items-center gap-2">
+            <span className={`h-3 w-6 rounded-sm ${RUNNING}`} /> In progress
+          </span>
+        )}
         {immediate && (
           <span className="flex items-center gap-2">
             <span className={`${DIAMOND} border-2 border-teal bg-teal-soft`} />{" "}
@@ -83,12 +107,10 @@ export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
       <ol>
         {plan.steps.map((step) => {
           const after = step.after.flatMap((route) => names.get(route) ?? []);
-          const when = `${startText(step)}${step.is_immediate ? ", " : " "}${endText(step)}`;
+          const plain = !step.progress && !step.dates_open;
+          const when = `${startText(step)}${step.is_immediate || !plain ? ", " : " "}${endText(step)}`;
           const others = alongside(step, plan);
-          const look =
-            step.bucket === "do_now"
-              ? "bg-teal"
-              : "border-2 border-teal bg-teal-soft";
+          const look = lookOf(step);
           return (
             <li
               key={step.route}
@@ -102,6 +124,7 @@ export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
                 <p className="text-sm">
                   {when}
                   {!step.is_immediate &&
+                    plain &&
                     `, ${step.duration_basis === "estimate" ? "about " : ""}${count(step.duration_days, "day")}`}
                 </p>
                 <p className="text-sm text-muted-foreground">
@@ -122,7 +145,12 @@ export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
                     style={{ left: share(day) }}
                   />
                 ))}
-                {step.is_immediate ? (
+                {step.progress?.days_left === null ? (
+                  <span
+                    data-mark="open"
+                    className={`absolute top-1 h-6 w-full rounded-sm [mask-image:linear-gradient(to_right,black,transparent)] ${look}`}
+                  />
+                ) : step.is_immediate ? (
                   <span
                     data-mark="at-once"
                     className={`absolute top-2 ${DIAMOND} ${look}`}

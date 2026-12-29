@@ -1,12 +1,18 @@
 /** Plain words for the API's values. The Record types make a missing value a compile error. */
 import type {
+  ActionStatus,
   Answer,
+  ApplicationPage,
+  ApplicationResult,
   ApplyBy,
   BlockReason,
   CycleStatus,
   Exclusion,
+  GuidanceKind,
   ItemStatus,
+  LinkKind,
   Objective,
+  OptionState,
   Outcome,
   RemovalReason,
   RuleStatus,
@@ -106,6 +112,7 @@ export const EXCLUSIONS: Record<Exclusion, string> = {
   refused: "Refused by the office",
   unverified: "Not verified, so not used in plans",
   eligibility_unknown: "Needs an answer from you",
+  unsupported_application: "Applied for, but something it needs is missing",
 };
 
 export const REMOVALS: Record<RemovalReason, string> = {
@@ -120,6 +127,7 @@ export const REMOVALS: Record<RemovalReason, string> = {
 
 export const ITEM_STATUS: Record<ItemStatus, string> = {
   held: "You have it",
+  in_progress: "Applied for, not here yet",
   recoverable_now: "Can be obtained now",
   recoverable_later: "Can be obtained later",
   blocked: "Blocked",
@@ -144,6 +152,91 @@ export const APPLY_BY: Record<ApplyBy, string> = {
   phone: "by phone",
   post: "by post",
   in_person: "in person",
+};
+
+/** Where an application stands. Only `ready` and `upcoming` are worked out from the plan. */
+export const ACTIONS: Record<
+  ActionStatus,
+  { title: string; text: string; tone: Tone }
+> = {
+  ready: {
+    title: "Ready to do now",
+    text: "Not started. You have everything it needs.",
+    tone: "good",
+  },
+  in_progress: {
+    title: "In progress",
+    text: "You have applied. The document is not here yet.",
+    tone: "pending",
+  },
+  upcoming: {
+    title: "Upcoming",
+    text: "Cannot start yet. It waits for an earlier step.",
+    tone: "neutral",
+  },
+  completed: { title: "Completed", text: "You have the document.", tone: "good" },
+  refused: {
+    title: "Refused",
+    text: "The office said no. The plan does not use this way again.",
+    tone: "blocked",
+  },
+  stopped: {
+    title: "Stopped",
+    text: "You gave this application up. The way is still open.",
+    tone: "neutral",
+  },
+};
+
+export const PAST_RESULTS: Record<ApplicationResult, string> = {
+  recovered: "recovered",
+  refused: "refused",
+  stopped: "stopped by you",
+};
+
+export const OPTION_STATES: Record<OptionState, { title: string; tone: Tone }> = {
+  available: { title: "You have it", tone: "good" },
+  in_progress: { title: "Applied for, not here yet", tone: "pending" },
+  planned: { title: "From an earlier step", tone: "pending" },
+  obtainable: { title: "Could be obtained", tone: "neutral" },
+  unanswered: { title: "Needs an answer from you", tone: "pending" },
+  missing: { title: "Missing", tone: "blocked" },
+};
+
+/** Says what a page is for, so that nobody takes an explanation for a form. */
+export const LINKS: Record<LinkKind, { title: string; text: string }> = {
+  form: {
+    title: "Application page",
+    text: "You can apply there. Opening it hands nothing in.",
+  },
+  portal: {
+    title: "Official website",
+    text: "Its start page. Look for the service from there.",
+  },
+  information: {
+    title: "Official information",
+    text: "Explains the procedure. You cannot apply on this page.",
+  },
+  evidence: {
+    title: "Source of the rule",
+    text: "What the requirements above rest on.",
+  },
+};
+
+export const PAGE_LINKS: Record<ApplicationPage, string> = {
+  form: "Open the application page",
+  portal: "Open the official website",
+  information: "Read the official information",
+};
+
+export const GUIDANCE: Record<GuidanceKind, { title: string; tone: Tone }> = {
+  deadlock: { title: "Genuine deadlock", tone: "deadlock" },
+  missing_prerequisite: { title: "Something is missing", tone: "blocked" },
+  eligibility_unknown: { title: "A question is open", tone: "pending" },
+  unverified_rules: { title: "No verified rule yet", tone: "pending" },
+  no_known_route: { title: "No rule in our data", tone: "pending" },
+  refused: { title: "Every route was refused", tone: "blocked" },
+  not_eligible: { title: "No route applies to you", tone: "blocked" },
+  planner_limit: { title: "The planner did not finish", tone: "pending" },
 };
 
 /** What a source is evidence for. */

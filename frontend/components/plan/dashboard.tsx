@@ -11,6 +11,7 @@ import { ModeBanner } from "@/components/mode-banner";
 import { Alternatives } from "@/components/plan/alternatives";
 import { Board } from "@/components/plan/board";
 import { ChangeSummary } from "@/components/plan/change-summary";
+import { ChecklistView } from "@/components/plan/checklist";
 import { History } from "@/components/plan/history";
 import { Overview } from "@/components/plan/overview";
 import {
@@ -20,7 +21,7 @@ import {
   SaveOffer,
 } from "@/components/plan/save-case";
 import { SavedHistory } from "@/components/plan/saved-history";
-import { StepDialog, type OpenStep } from "@/components/plan/step-dialogs";
+import { StepDialog } from "@/components/plan/step-dialogs";
 import { Timeline } from "@/components/plan/timeline";
 import {
   Simulation,
@@ -31,8 +32,10 @@ import {
 import { Loading, Notice, PageTitle, Problem } from "@/components/ui/basics";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import type { OnAction, OpenStep } from "@/lib/actions";
 import { paths } from "@/lib/api/client";
-import { useApi, useSession } from "@/lib/hooks";
+import { date } from "@/lib/format";
+import { useApi, useSession, useToday } from "@/lib/hooks";
 import { INCIDENTS, OBJECTIVES } from "@/lib/labels";
 import { titleFor } from "@/lib/saved";
 import { sessionStore, type ReplanEvent, type Session } from "@/lib/session";
@@ -46,6 +49,7 @@ const GraphPanel = dynamic(
 
 const TABS = [
   ["actions", "Actions"],
+  ["checklist", "Checklist"],
   ["timeline", "Timeline"],
   ["graph", "Graph"],
   ["alternatives", "Alternatives"],
@@ -55,33 +59,34 @@ const TABS = [
 export function Dashboard() {
   const { ready, session } = useSession();
   if (!ready) return <Loading>Opening your plan…</Loading>;
-  if (!session) {
-    return (
-      <div className="py-8">
-        <PageTitle title="You have no plan yet">
-          Answer a few questions, or load a demonstration to see how it works.
-        </PageTitle>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/start" className={buttonVariants({ size: "lg" })}>
-            Start My Recovery
-          </Link>
-          <Link
-            href="/demo"
-            className={buttonVariants({ size: "lg", variant: "outline" })}
-          >
-            Try Interactive Demo
-          </Link>
-          <Link
-            href="/cases"
-            className={buttonVariants({ size: "lg", variant: "outline" })}
-          >
-            Open a saved case
-          </Link>
-        </div>
+  return session ? <Plan session={session} /> : <NoPlan />;
+}
+
+export function NoPlan() {
+  return (
+    <div className="py-8">
+      <PageTitle title="You have no plan yet">
+        Answer a few questions, or load a demonstration to see how it works.
+      </PageTitle>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/start" className={buttonVariants({ size: "lg" })}>
+          Start My Recovery
+        </Link>
+        <Link
+          href="/demo"
+          className={buttonVariants({ size: "lg", variant: "outline" })}
+        >
+          Try Interactive Demo
+        </Link>
+        <Link
+          href="/cases"
+          className={buttonVariants({ size: "lg", variant: "outline" })}
+        >
+          Open a saved case
+        </Link>
       </div>
-    );
-  }
-  return <Plan session={session} />;
+    </div>
+  );
 }
 
 function Plan({ session }: { session: Session }) {
@@ -98,6 +103,7 @@ function Plan({ session }: { session: Session }) {
   const [asking, setAsking] = useState<"reset" | "save" | "delete" | null>(
     null,
   );
+  const today = useToday();
   const changes = useRef<HTMLElement>(null);
   const seen = useRef(log.length);
   const busy = pending !== null;
@@ -106,9 +112,18 @@ function Plan({ session }: { session: Session }) {
   const dialogOpen = step !== null || update !== null || asking !== null;
   const outdated = saved !== null && !saved.gone && !saved.check.is_current;
   const unfinished =
-    saved?.check.is_current &&
-    !saved.gone &&
+    !outdated &&
+    !saved?.gone &&
     ["time_limit", "failed"].includes(result.outcome);
+  // With nothing in progress, day 0 is whenever the person starts.
+  const { counted_from } = response;
+  const isOld =
+    today !== null &&
+    counted_from !== null &&
+    counted_from < today &&
+    response.progress.length > 0 &&
+    !outdated &&
+    !saved?.gone;
   // Nothing can be reported while it could not be saved, or would refer to a wrong plan.
   const locked = busy || outdated || Boolean(saved?.gone);
 
@@ -151,6 +166,12 @@ function Plan({ session }: { session: Session }) {
       setUpdate(null);
     }
   }
+
+  const act: OnAction = (action, route) => {
+    sessionStore.dismissProblem();
+    setStep({ action, route });
+  };
+  const remake = () => void sessionStore.remakePlan();
 
   function ask(question: "reset" | "save" | "delete") {
     sessionStore.dismissProblem();
@@ -197,6 +218,12 @@ function Plan({ session }: { session: Session }) {
           >
             Check my answers
           </Button>
+          <Link
+            href="/plan/print"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Print or save as PDF
+          </Link>
           <Button variant="ghost" onClick={startAnother} disabled={busy}>
             {saved && !saved.gone ? "Start another case" : "Start over"}
           </Button>
@@ -224,7 +251,7 @@ function Plan({ session }: { session: Session }) {
               .find((entry) => entry.route === route)?.title ?? route
           }
           busy={busy}
-          onRemake={() => void sessionStore.remakePlan()}
+          onRemake={remake}
         />
       )}
       {unfinished && (
@@ -232,15 +259,25 @@ function Plan({ session }: { session: Session }) {
           tone="pending"
           title="The planner did not finish"
           action={
-            <Button
-              disabled={busy}
-              onClick={() => void sessionStore.remakePlan()}
-            >
+            <Button disabled={busy} onClick={remake}>
               Plan again
             </Button>
           }
         >
-          Your answers are saved. You can try to plan them again.
+          Your answers are kept. You can try to plan them again.
+        </Notice>
+      )}
+      {isOld && (
+        <Notice
+          tone="pending"
+          title={`The days in this plan count from ${date(counted_from)}`}
+          action={
+            <Button disabled={busy} onClick={remake}>
+              Count from today
+            </Button>
+          }
+        >
+          You have applications in progress, so less of them is left by now.
         </Notice>
       )}
 
@@ -310,10 +347,7 @@ function Plan({ session }: { session: Session }) {
               rules={rules.data?.rules ?? []}
               nameOf={nameOf}
               busy={locked}
-              onAction={(action, chosen) => {
-                sessionStore.dismissProblem();
-                setStep({ action, step: chosen });
-              }}
+              onAction={act}
               onHave={(item) =>
                 send(
                   { type: "item_found", item },
@@ -321,6 +355,16 @@ function Plan({ session }: { session: Session }) {
                 )
               }
               onAnswer={() => setUpdate("answer")}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value="checklist">
+            <ChecklistView
+              response={response}
+              nameOf={nameOf}
+              busy={locked}
+              onAction={act}
+              onAnswer={() => setUpdate("answer")}
+              onPlanAgain={remake}
             />
           </Tabs.Panel>
           <Tabs.Panel value="timeline">

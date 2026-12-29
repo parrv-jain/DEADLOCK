@@ -110,7 +110,7 @@ test("running out of time is not reported as impossible", () => {
   const response = planReply();
   response.result.outcome = "time_limit";
   response.result.plan = null;
-  response.board = { do_now: [], do_next: [], on_hold: [] };
+  response.board = { do_now: [], do_next: [], in_progress: [], on_hold: [] };
   assert.match(board(response), /does not mean that recovery is impossible/);
   assert.match(
     text(

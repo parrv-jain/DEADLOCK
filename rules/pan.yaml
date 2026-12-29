@@ -9,6 +9,7 @@ rules:
     office: Protean PAN services (online), for the Income Tax Department
     apply_by: [online]
     application_url: https://onlineservices.proteantech.in/paam/ReprintEPan.html
+    application_page: form
     eligibility:
       - {fact: PAN_FROM_PROTEAN, equals: true}
     requires:
@@ -61,6 +62,7 @@ rules:
     office: UTIITSL PAN services (online), for the Income Tax Department
     apply_by: [online]
     application_url: https://www.pan.utiitsl.com/PAN_ONLINE/reprintHome
+    application_page: form
     eligibility:
       - {fact: PAN_FROM_UTIITSL, equals: true}
     requires:
@@ -100,6 +102,7 @@ rules:
     office: UTIITSL PAN services (online), for the Income Tax Department
     apply_by: [online]
     application_url: https://www.pan.utiitsl.com/PAN_ONLINE/ePANCardHome
+    application_page: form
     eligibility:
       - {fact: PAN_FROM_UTIITSL, equals: true}
     requires:
@@ -149,6 +152,7 @@ rules:
     office: Protean or UTIITSL PAN services, for the Income Tax Department
     apply_by: [post, in_person]
     application_url: https://tinpan.proteantech.in/services/pan/instructionscorr.html
+    application_page: information
     eligibility:
       - {fact: HAS_PAN, equals: true}
     requires:

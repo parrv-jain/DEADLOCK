@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Not started: deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. Not started: a dedicated security review and deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
 
 **Priority now:** a complete, fully working application. Optional refinements come after that.
 
@@ -182,7 +182,12 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md). Database: [bac
 - [x] Completed work preserved, and kept apart from remaining cost and time
 - [x] Refused routes are never used again
 - [x] Comparison of both plans with a plain summary of what changed and why
-- [ ] Applications in progress stay fixed
+- [x] Applications in progress: handed in, progress, stopped, result. Planned with the time, fee and visits that are left
+- [x] Unknown and overdue times stay unknown, and dates that rest on them are marked as a minimum
+- [x] Personal checklist, with what to bring for each step, official pages and what to confirm first
+- [x] Guidance for goals that are blocked, with unverified leads kept apart from instructions
+- [x] Plan on paper or as a PDF, through the browser
+- [x] Walkthrough in real browsers: applications, checklist, PDF, two tabs, second browser, no database
 - [ ] Extra requirements reported by a user
 - [x] Replanning in the UI
 - [x] Stored event log and plan versions, in the backend

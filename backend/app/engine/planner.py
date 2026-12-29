@@ -13,6 +13,7 @@ from app.engine.objectives import (
     SINGLE_OBJECTIVES,
     BalanceScale,
     Objective,
+    Totals,
     Weights,
 )
 from app.engine.optimizer import SolverReport, SolverStatus, select_routes
@@ -24,8 +25,10 @@ from app.engine.plan_results import (
     PlanResult,
     PlanStep,
     Stage,
+    StepProgress,
     Use,
 )
+from app.engine.progress import open_ended, what_is_left
 from app.engine.results import Analysis, GoalStatus, RouteStatus
 from app.engine.schedule import build_schedule, items_used, totals, without_unneeded
 from app.rules.models import Rule, RuleSet, effective_status
@@ -40,6 +43,15 @@ ASSUMPTIONS = (
     "Costs are official fees only, without travel, copies or taxes charged on top.",
     "Where a fee varies, the plan counts the highest one.",
     "Offices make the final decision. A plan is based on verified requirements, not a promise.",
+)
+ASSUMPTIONS_UNDER_WAY = (
+    "For an application under way, only the fee, visits and days that are left are counted.",
+    "An application under way stays with its office. The plan never assumes that it is withdrawn "
+    "or that a fee comes back.",
+)
+ASSUMPTION_OPEN_ENDED = (
+    "Nobody knows how long an application under way still takes, so the days of this plan are the "
+    "least it can take."
 )
 
 
@@ -96,6 +108,14 @@ class _Planner:
             for route in analysis.routes
             if route.status in (RouteStatus.READY, RouteStatus.LATER)
         }
+        # What is left of an application takes the place of every way to get that document.
+        under_way = {r.id for r in analysis.routes if r.status is RouteStatus.IN_PROGRESS}
+        self.ongoing = {o.route: o for o in case.in_progress if o.route in under_way}
+        self.candidates |= {
+            route: what_is_left(rule_set.rules[route], ongoing)
+            for route, ongoing in self.ongoing.items()
+        }
+        self.unknown_times = open_ended(self.ongoing, case)
         self.reports: dict[Objective, SolverReport] = {}
         self.scale: BalanceScale | None = None
         self.problems: list[str] = []
@@ -113,13 +133,21 @@ class _Planner:
 
         distinct: list[Plan] = []
         for plan in (main, *(plans[key] for key in Objective if key in plans)):
-            if all(plan.totals != other.totals for other in distinct):
+            if all(_measured(plan) != _measured(other) for other in distinct):
                 distinct.append(plan)
         labelled = [
             replace(plan, best_for=self._best_for(plan, plans)) for plan in distinct[:MAX_PLANS]
         ]
         alternatives = tuple(
-            replace(plan, trade_off=self.explain.trade_off(plan.totals, main.totals))
+            replace(
+                plan,
+                trade_off=self.explain.trade_off(
+                    plan.totals,
+                    main.totals,
+                    open_ended=bool(plan.open_ended),
+                    main_open=bool(main.open_ended),
+                ),
+            )
             for plan in labelled[1:]
         )
         outcome = Outcome.PARTIAL if self.goals_blocked else Outcome.COMPLETE
@@ -150,6 +178,7 @@ class _Planner:
                 current,
                 time_limit_seconds=time_limit,
                 scale=self.scale,
+                unknown_times=self.unknown_times,
             )
             self.reports[current] = selection.report
             if selection.route_ids is None:
@@ -170,8 +199,11 @@ class _Planner:
             if best.solver.status is not SolverStatus.OPTIMAL:
                 return False
             if objective is Objective.BALANCED:
-                return self.scale.score(plan.totals) == self.scale.score(best.totals)
+                same_score = self.scale.score(plan.totals) == self.scale.score(best.totals)
+                return same_score and len(plan.open_ended) == len(best.open_ended)
             measure = PRIORITIES[objective][0]
+            if measure == "elapsed_days" and len(plan.open_ended) != len(best.open_ended):
+                return False
             return getattr(plan.totals, measure) == getattr(best.totals, measure)
 
         return tuple(key for key in Objective if key in plans and is_best(key, plans[key]))
@@ -183,7 +215,7 @@ class _Planner:
     ) -> Plan | None:
         """None if the plan does not pass every check. The reasons are kept in `problems`."""
         chosen = {rule_id: self.candidates[rule_id] for rule_id in route_ids}
-        chosen = without_unneeded(chosen, self.held, self.targets)
+        chosen = without_unneeded(chosen, self.held, self.targets, self.unknown_times)
         schedule = build_schedule(chosen.values(), self.held)
         if schedule is None:
             self.problems.append(f"{objective}: the chosen routes wait for each other")
@@ -195,10 +227,23 @@ class _Planner:
         )
         made_by = {rule.obtains: rule.id for rule in order}
         steps = []
+        dates_open: set[str] = set()  # Routes that wait for an unknown time, however far back.
         for number, rule in enumerate(order, start=1):
             start, order_in_day = schedule.starts[rule.id]
             used = items_used(rule, schedule)
             waited_for = sorted({item for items in used for item in items} - self.held)
+            after = tuple(made_by[item] for item in waited_for)
+            if (dates_open | self.unknown_times) & set(after):
+                dates_open.add(rule.id)
+            ongoing = self.ongoing.get(rule.id)
+            if ongoing:
+                bucket = Bucket.IN_PROGRESS
+                explanation = self.explain.ongoing_step(ongoing.days_left)
+            else:
+                bucket = Bucket.DO_NEXT if waited_for else Bucket.DO_NOW
+                explanation = self.explain.step(
+                    rule, start, waited_for, dates_open=rule.id in dates_open
+                )
             steps.append(
                 PlanStep(
                     number=number,
@@ -206,7 +251,7 @@ class _Planner:
                     title=rule.title,
                     office=rule.office,
                     obtains=rule.obtains,
-                    bucket=Bucket.DO_NEXT if waited_for else Bucket.DO_NOW,
+                    bucket=bucket,
                     start_day=start,
                     order_in_day=order_in_day,
                     finish_day=start + rule.duration.days,
@@ -222,16 +267,21 @@ class _Planner:
                         Use(group.purpose, items)
                         for group, items in zip(rule.requires, used, strict=True)
                     ),
-                    after=tuple(made_by[item] for item in waited_for),
+                    after=after,
                     is_goal=rule.obtains in self.targets,
                     instructions=rule.instructions,
                     limitations=rule.limitations,
                     sources=rule.sources,
                     rule_status=effective_status(rule, self.analysis.as_of, self.max_age_days),
-                    explanation=self.explain.step(rule, start, waited_for),
+                    explanation=explanation,
+                    progress=StepProgress(ongoing.days_left, ongoing.fee_paid, ongoing.visits_done)
+                    if ongoing
+                    else None,
+                    dates_open=rule.id in dates_open,
                 )
             )
         plan_totals = totals(order, schedule)
+        unknown = tuple(step.route for step in steps if step.route in self.unknown_times)
         plan = Plan(
             objective=objective,
             best_for=(),
@@ -248,8 +298,15 @@ class _Planner:
             processing_days=sum(step.duration_days for step in steps),
             estimated=_estimated(order),
             solver=report,
-            summary=self.explain.plan(plan_totals, len(steps), self.targets),
+            summary=self.explain.plan(
+                plan_totals,
+                len(steps),
+                self.targets,
+                under_way=sum(step.progress is not None for step in steps),
+                open_ended=bool(unknown),
+            ),
             trade_off=None,
+            open_ended=unknown,
         )
         problems = check_plan(
             plan,
@@ -291,11 +348,23 @@ class _Planner:
             alternatives=alternatives,
             solver_runs=tuple(self.reports.items()),
             balance=self.scale,
-            assumptions=ASSUMPTIONS if plan is not None else (),
+            assumptions=_assumptions(plan) if plan is not None else (),
             notices=tuple(notices),
             problems=tuple(self.problems),
             analysis=self.analysis,
         )
+
+
+def _measured(plan: Plan) -> tuple[Totals, int]:
+    """Plans that are equal in this are not worth showing next to each other."""
+    return plan.totals, len(plan.open_ended)
+
+
+def _assumptions(plan: Plan) -> tuple[str, ...]:
+    assumptions = ASSUMPTIONS
+    if any(step.progress for step in plan.steps):
+        assumptions += ASSUMPTIONS_UNDER_WAY
+    return (*assumptions, ASSUMPTION_OPEN_ENDED) if plan.open_ended else assumptions
 
 
 def _require_known_values(rules: Mapping[str, Rule]) -> None:

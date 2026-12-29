@@ -25,6 +25,7 @@ from app.schemas.sessions import (
     SavedPlanInfo,
 )
 from app.services.catalogue import RuleCatalogue
+from app.services.checklist import make_checklist
 from app.services.errors import UnknownScenario
 from app.services.recovery_sessions import (
     UNFINISHED,
@@ -51,7 +52,7 @@ def describe_case(current: CurrentSession, catalogue: RuleCatalogue) -> SavedCas
         revision=revision.number,
         case=revision.case,
         preferences=revision.preferences,
-        plan=_plan_info(current.plan) if current.plan else None,
+        plan=_newest_plan(current.plan, catalogue) if current.plan else None,
     )
 
 
@@ -97,6 +98,7 @@ def describe_history(
                 outcome=plan.outcome,
                 headline=plan.headline,
                 totals=recommended.totals if recommended else None,
+                days_are_minimum=bool(plan.open_ended),
                 steps=len(recommended.actions) if recommended else 0,
                 goals_planned=list(plan.goals_planned),
                 goals_blocked=list(plan.goals_blocked),
@@ -131,6 +133,16 @@ def describe_old_plan(
 
 
 # Details
+
+
+def _newest_plan(checked: CheckedPlan, catalogue: RuleCatalogue) -> SavedPlanInfo:
+    """Adds the checklist to a plan from before there was one, if its rules are still the same."""
+    info, response = _plan_info(checked), checked.plan.response
+    if response.checklist is None and checked.check.is_current:
+        rules = catalogue.load(response.case.mode, response.case.scenario_id)
+        checklist = make_checklist(response.case, response.result, rules)
+        info.response = response.model_copy(update={"checklist": checklist})
+    return info
 
 
 def _plan_info(checked: CheckedPlan) -> SavedPlanInfo:
@@ -184,8 +196,10 @@ def _summary(entry: SessionSummary, is_current: bool, catalogue: RuleCatalogue) 
         status=_status({goal.state for goal in goals}),
         goals=goals,
         applications_done=len(case.history),
+        applications_in_progress=len(case.in_progress),
         steps_left=len(recommended.actions) if recommended else (0 if usable else None),
         days_left=recommended.totals.elapsed_days if recommended else None,
+        days_are_minimum=bool(usable and usable.open_ended),
     )
 
 

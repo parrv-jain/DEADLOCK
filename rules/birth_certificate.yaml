@@ -9,6 +9,7 @@ rules:
     office: Municipal Corporation of Delhi, Registration of Birth and Death (online)
     apply_by: [online]
     application_url: https://mcdonline.nic.in/
+    application_page: portal
     eligibility:
       - {fact: BIRTH_REGISTERED, equals: true}
       - {fact: BORN_IN_NDMC_AREA, equals: false}
@@ -100,6 +101,7 @@ rules:
     office: Municipal Corporation of Delhi, Registration of Birth and Death (online)
     apply_by: [online]
     application_url: https://mcdonline.nic.in/
+    application_page: portal
     eligibility:
       - {fact: BIRTH_REGISTERED, equals: true}
       - {fact: BORN_IN_NDMC_AREA, equals: false}
@@ -222,6 +224,7 @@ rules:
     office: Municipal Corporation of Delhi, Registrar of Births and Deaths (online)
     apply_by: [online]
     application_url: https://mcdonline.nic.in/
+    application_page: portal
     eligibility:
       - {fact: BIRTH_REGISTERED, equals: false}
       - {fact: BORN_IN_NDMC_AREA, equals: false}

@@ -9,6 +9,7 @@ rules:
     office: Delhi Food and Supplies Department (online)
     apply_by: [online]
     application_url: https://edistrict.delhigovt.nic.in/
+    application_page: portal
     eligibility:
       - {fact: HAS_DELHI_RATION_CARD, equals: true}
     requires: []
@@ -45,6 +46,7 @@ rules:
     office: Delhi Food and Supplies Department, circle office
     apply_by: [online, in_person]
     application_url: https://edistrict.delhigovt.nic.in/
+    application_page: portal
     eligibility:
       - {fact: HAS_DELHI_RATION_CARD, equals: false}
     requires:

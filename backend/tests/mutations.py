@@ -17,7 +17,13 @@ from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
 # The one test left out compares the source with this file, so it would "notice" anything.
-TESTS = ("tests/test_same_day_plans.py", "tests/test_random_plans.py", "-k", "not still_applies")
+TESTS = (
+    "tests/test_same_day_plans.py",
+    "tests/test_in_progress.py",
+    "tests/test_random_plans.py",
+    "-k",
+    "not still_applies",
+)
 
 
 @dataclass(frozen=True)
@@ -72,7 +78,29 @@ MUTATIONS = [
         ),
     ),
     *_in(
+        "optimizer.py",
+        ("unknown times do not come first", "        if self.unknown_times:", "        if False:"),
+        (
+            "unknown times come last",
+            "ordered.insert(time_first, ",
+            "ordered.insert(len(ordered), ",
+        ),
+    ),
+    *_in(
+        "analysis.py",
+        (
+            "a second application may be started",
+            "RouteStatus.IN_PROGRESS if is_this else RouteStatus.OTHER_IN_PROGRESS",
+            "RouteStatus.IN_PROGRESS if is_this else RouteStatus.READY",
+        ),
+    ),
+    *_in(
         "schedule.py",
+        (
+            "an unknown time seems to save time",
+            "rule_id not in unknown_times and rest",
+            "rest",
+        ),
         ("same-day results can be used at once", "else (day, order + 1)", "else (day, order)"),
         ("an immediate result takes a day", "else (day, order + 1)", "else (day + 1, 1)"),
         (
@@ -113,8 +141,8 @@ MUTATIONS = [
         ),
         (
             "a wrong do now is accepted",
-            "    if (step.bucket is Bucket.DO_NOW) !=",
-            "    if False and True !=",
+            "    if step.bucket is not expected:",
+            "    if False:",
         ),
         (
             "extra actions are accepted",
@@ -123,9 +151,40 @@ MUTATIONS = [
         ),
         (
             "an immediate result takes a day",
-            "(day, order + 1) if rule.duration.immediate",
-            "(day + 1, 1) if rule.duration.immediate",
+            "(day, order + 1) if rule.ends_same_day",
+            "(day + 1, 1) if rule.ends_same_day",
         ),
+        ("a paid fee counts again", "0 if ongoing.fee_paid else rule.fee.paise", "rule.fee.paise"),
+        (
+            "a second application is accepted",
+            "!= rule.id:\n            problems",
+            "is None:\n            problems",
+        ),
+        (
+            "any progress is accepted",
+            "    if (shown.days_left, shown.fee_paid",
+            "    if False and (shown.days_left, shown.fee_paid",
+        ),
+        ("missing support is accepted", "if rule.id in ongoing and not", "if False and not"),
+        (
+            "unnamed unknown times are accepted",
+            "    if set(plan.open_ended) != unknown:",
+            "    if False:",
+        ),
+        (
+            "open dates need no label",
+            "        if step.dates_open != waits(step.route)",
+            "        if False",
+        ),
+    ),
+    *_in(
+        "progress.py",
+        ("a paid fee is asked for again", "ongoing.fee_paid:", "False:"),
+        ("visits already made count again", "visits.count - ongoing.visits_done", "visits.count"),
+        ("the full time counts again", "days=ongoing.days_left or 0", "days=rule.duration.days"),
+        ("what is handed in still needs papers", 'update={"requires": (), ', "update={"),
+        ("an unknown time counts as known", "if o.days_left is None)", "if False)"),
+        ("missing papers do not matter", "if not requirements_met(rule, held))", "if False)"),
     ),
     *_in(
         "planner.py",

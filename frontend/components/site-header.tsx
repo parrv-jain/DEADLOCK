@@ -23,7 +23,7 @@ export function SiteHeader() {
     ...LINKS,
   ];
   return (
-    <header className="border-b bg-card">
+    <header className="border-b bg-card print:hidden">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 sm:px-6">
         <Link
           href="/"
