@@ -1,7 +1,9 @@
 """Short ways to build synthetic rules and cases. Nothing here describes a real procedure."""
 
+import random
 from collections.abc import Iterable, Mapping
 from datetime import date
+from itertools import combinations
 from typing import Any
 
 from app.engine.analysis import analyse
@@ -83,3 +85,40 @@ def run(
         today=TODAY,
         max_age_days=90,
     )
+
+
+def allows(rule: Rule, available: frozenset[str]) -> bool:
+    """Try every way of handing over items, instead of matching or counting shortcuts."""
+    picks = [
+        [set(pick) for pick in combinations(group.items, group.at_least) if available >= set(pick)]
+        for group in rule.requires
+    ]
+    if not rule.one_item_per_group:
+        return all(picks)
+
+    def assign(index: int, used: set[str]) -> bool:
+        if index == len(picks):
+            return True
+        return any(not pick & used and assign(index + 1, used | pick) for pick in picks[index])
+
+    return assign(0, set())
+
+
+def random_problem(seed: int) -> tuple[list[Rule], list[str], frozenset[str]]:
+    rng = random.Random(seed)
+    items = [f"DOC_{letter}" for letter in "ABCDEF"[: rng.randint(3, 6)]]
+    rules = []
+    for number in range(rng.randint(2, 9)):
+        target = rng.choice(items)
+        others = [name for name in items if name != target]
+        groups = []
+        for _ in range(rng.choice([0, 1, 1, 1, 2, 2])):
+            options = rng.sample(others, rng.randint(1, min(3, len(others))))
+            groups.append((rng.randint(1, len(options)), " ".join(options)))
+        distinct = rng.random() < 0.3
+        try:
+            rule = make_rule(f"r{number}", target, groups, one_item_per_group=distinct)
+        except ValueError:  # Too few different items: not a valid rule.
+            rule = make_rule(f"r{number}", target, groups)
+        rules.append(rule)
+    return rules, items, frozenset(rng.sample(items, rng.choice([0, 0, 1])))

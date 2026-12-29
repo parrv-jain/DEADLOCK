@@ -1,0 +1,105 @@
+# Synthetic test data, not a real rule. DOC_C has a fast, a cheap, a no-visit and a balanced route.
+dataset: synthetic
+items:
+  - {id: DOC_A, name: DOC_A, kind: document, form: original}
+  - {id: DOC_B, name: DOC_B, kind: document, form: original}
+  - {id: DOC_C, name: DOC_C, kind: document, form: original}
+  - {id: DOC_D, name: DOC_D, kind: document, form: original}
+rules:
+  - id: a
+    title: Synthetic a
+    obtains: DOC_A
+    jurisdiction: national
+    office: Office A
+    requires: []
+    sources: &sources
+      - url: https://example.invalid/synthetic
+        title: Synthetic source
+        wording: Synthetic wording for tests
+        checked_on: 2026-01-01
+    fee: {paise: 10000, basis: estimate}
+    duration: {days: 3, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: b
+    title: Synthetic b
+    obtains: DOC_B
+    jurisdiction: national
+    office: Office A
+    requires: []
+    sources: *sources
+    fee: {paise: 5000, basis: estimate}
+    duration: {days: 5, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: c_balanced
+    title: Synthetic c_balanced
+    obtains: DOC_C
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A]
+      - items: [DOC_B]
+    sources: *sources
+    fee: {paise: 50000, basis: estimate}
+    duration: {days: 8, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: c_cheap
+    title: Synthetic c_cheap
+    obtains: DOC_C
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A]
+      - items: [DOC_B]
+    sources: *sources
+    fee: {paise: 0, basis: estimate}
+    duration: {days: 30, basis: estimate}
+    visits: {count: 2, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: c_fast
+    title: Synthetic c_fast
+    obtains: DOC_C
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A]
+      - items: [DOC_B]
+    sources: *sources
+    fee: {paise: 200000, basis: estimate}
+    duration: {days: 2, basis: estimate}
+    visits: {count: 3, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: c_no_visit
+    title: Synthetic c_no_visit
+    obtains: DOC_C
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A]
+      - items: [DOC_B]
+    sources: *sources
+    fee: {paise: 150000, basis: estimate}
+    duration: {days: 20, basis: estimate}
+    visits: {count: 0, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: d
+    title: Synthetic d
+    obtains: DOC_D
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A]
+    sources: *sources
+    fee: {paise: 2000, basis: estimate}
+    duration: {days: 4, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified

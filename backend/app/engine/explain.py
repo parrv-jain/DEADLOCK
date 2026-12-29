@@ -3,6 +3,8 @@
 from collections.abc import Iterable, Mapping, Sequence
 
 from app.engine.deadlock import UnlockOptions
+from app.engine.objectives import Totals
+from app.engine.plan_results import Outcome
 from app.engine.results import BlockReason, CycleStatus
 from app.rules.models import EligibilityCondition, Item, ItemKind, Rule
 
@@ -142,6 +144,64 @@ class Explainer:
         more = "" if len(options.sets) <= 3 and options.complete else " There may be other ways."
         separator = "; or " if any(len(option) > 1 for option in options.sets) else " or "
         return f" It would open up if you had {separator.join(choices)}.{more}"
+
+    # Plans
+
+    def headline(self, outcome: Outcome, planned: Sequence[str], blocked: Sequence[str]) -> str:
+        match outcome:
+            case Outcome.COMPLETE:
+                return f"Complete plan for {self.names(planned)}."
+            case Outcome.PARTIAL:
+                return (
+                    f"Partial plan. It covers {self.names(planned)}, "
+                    f"but not {self.names(blocked)}, which cannot be recovered yet."
+                )
+            case Outcome.BLOCKED:
+                return f"No plan is possible yet for {self.names(blocked)}."
+            case Outcome.NOTHING_TO_DO:
+                return "You already have everything you asked for."
+            case Outcome.TIME_LIMIT:
+                return "A plan exists, but it was not found in time. Try again with more time."
+            case Outcome.FAILED:
+                return "Something went wrong while planning, so no plan is shown."
+
+    def step(self, rule: Rule, start_day: int, waited_for: Sequence[str]) -> str:
+        begin = (
+            f"Start on day {start_day}, once you have {self.names(waited_for)}."
+            if waited_for
+            else "Start right away."
+        )
+        about = "about " if rule.duration.basis == "estimate" else ""
+        return f"{begin} Takes {about}{_count(rule.duration.days, 'day')}."
+
+    def plan(self, totals: Totals, actions: int, goals: Sequence[str]) -> str:
+        return (
+            f"{_count(actions, 'application')} to get {self.names(goals)}: "
+            f"{_count(totals.elapsed_days, 'day')}, {rupees(totals.cost_paise)}, "
+            f"{_count(totals.visits, 'office visit')}."
+        )
+
+    def trade_off(self, totals: Totals, main: Totals) -> str:
+        days = totals.elapsed_days - main.elapsed_days
+        cost = totals.cost_paise - main.cost_paise
+        visits = totals.visits - main.visits
+        parts = []
+        if days:
+            parts.append(f"{_count(abs(days), 'day')} {'slower' if days > 0 else 'faster'}")
+        if cost:
+            parts.append(f"{rupees(abs(cost))} {'more expensive' if cost > 0 else 'cheaper'}")
+        if visits:
+            parts.append(f"{_count(abs(visits), 'visit')} {'more' if visits > 0 else 'fewer'}")
+        return f"Compared with the main plan: {_join(parts, 'and')}."
+
+
+def rupees(paise: int) -> str:
+    whole, rest = divmod(paise, 100)
+    return f"Rs {whole:,}" + (f".{rest:02}" if rest else "")
+
+
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}" + ("" if number == 1 else "s")
 
 
 def _join(parts: Sequence[str], joiner: str) -> str:

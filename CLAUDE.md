@@ -96,7 +96,8 @@ Fees and durations carry their own provenance, `official` or `estimate`. Sources
 - **Blocked reasons are distinct**, never merged: `circular` (in or behind a deadlock), `missing_prerequisite` (needs something the person does not have), `eligibility_unknown`, `not_eligible`, `route_refused`, and `no_verified_route` or `no_known_route` (our data has a gap, which does not mean recovery is impossible).
 - **Modes**: `verified` accepts only official rules, `demo` only synthetic ones.
 - **Optimiser** receives only reachable targets. Applications may run in parallel; finish-to-start constraints with durations of at least 1 rule out circular support.
-- **Objective** is lexicographic in the user's preferred order of time, cost and visits. Do not add days to rupees with arbitrary weights.
+- **Objective** is lexicographic in the user's preferred order of time, cost and visits. Do not add days to rupees with arbitrary weights. The balanced objective first normalises each measure against the three single-objective plans.
+- **Every plan is checked** against the rules by `plan_check.py` before it is returned. A plan that fails is never shown.
 - **Minimum missing prerequisites**: the smallest set of items which, if held, makes the target reachable. Never offer the target itself as the answer.
 - **Determinism**: fixed CP-SAT seed, one worker, stable ordering of inputs, explicit time limit. Report whether a result is `OPTIMAL` or only `FEASIBLE`.
 - **Replanning**: append an event, rebuild state from the log, re-solve. Recovered items and applications in progress stay fixed. A refusal affects this case only and never edits a shared rule. An extra requirement reported by a user is labelled user-reported.
@@ -148,7 +149,7 @@ Commands, run from the project root (`C:\dev\deadlock`):
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1   # one-time setup
 powershell -ExecutionPolicy Bypass -File scripts\dev.ps1     # database, backend :8000, frontend :3000
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, tests, build
-cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine finds
+cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine finds (--plan-tour for plans)
 ```
 
 - Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.

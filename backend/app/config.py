@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     database_url: str
     rule_max_age_days: int = Field(default=90, ge=0)
+    solver_time_limit_seconds: float = Field(default=10, gt=0)
 
 
 @lru_cache

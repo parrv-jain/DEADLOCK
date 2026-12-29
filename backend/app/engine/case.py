@@ -24,6 +24,11 @@ class Case:
     jurisdiction: Jurisdiction = Jurisdiction.DELHI
     unavailable_rules: frozenset[str] = frozenset()  # Refused or rejected for this person.
 
+    @property
+    def available_at_start(self) -> frozenset[str]:
+        """Items held, plus yes/no facts with a confirmed yes, since those may be requirements."""
+        return self.held | {fact for fact, value in self.facts.items() if value is True}
+
 
 class CaseError(ValueError):
     def __init__(self, problems: list[str]) -> None:

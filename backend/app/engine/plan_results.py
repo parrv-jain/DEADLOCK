@@ -1,0 +1,103 @@
+"""Recovery plans as plain frozen dataclasses, ready for FastAPI and the frontend."""
+
+from dataclasses import dataclass
+from datetime import date
+from enum import StrEnum
+
+from app.engine.case import Mode
+from app.engine.objectives import BalanceScale, Objective, Totals
+from app.engine.optimizer import SolverReport
+from app.engine.results import Analysis
+from app.rules.models import Basis, Dataset, RuleStatus, Source
+
+
+class Outcome(StrEnum):
+    COMPLETE = "complete"  # The plan reaches every goal.
+    PARTIAL = "partial"  # The plan reaches some goals. The others are blocked.
+    BLOCKED = "blocked"  # No goal can be reached.
+    NOTHING_TO_DO = "nothing_to_do"  # Every goal is already held.
+    TIME_LIMIT = "time_limit"  # Goals can be reached, but no plan was found in time.
+    FAILED = "failed"  # An internal check failed, so no plan is shown.
+
+
+class Bucket(StrEnum):
+    DO_NOW = "do_now"
+    DO_NEXT = "do_next"
+
+
+@dataclass(frozen=True)
+class Use:
+    purpose: str | None
+    items: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PlanStep:
+    number: int
+    route: str
+    title: str
+    office: str
+    obtains: str
+    bucket: Bucket
+    start_day: int  # Day 0 is the day the plan begins.
+    finish_day: int
+    duration_days: int
+    duration_basis: Basis
+    fee_paise: int
+    fee_basis: Basis
+    visits: int
+    visits_basis: Basis
+    uses: tuple[Use, ...]  # What to hand over, one entry per requirement.
+    after: tuple[str, ...]  # Routes in this plan that must finish first.
+    is_goal: bool
+    instructions: tuple[str, ...]
+    limitations: tuple[str, ...]
+    sources: tuple[Source, ...]
+    rule_status: RuleStatus
+    explanation: str
+
+
+@dataclass(frozen=True)
+class Stage:
+    """Actions that can begin on the same day, independently of each other."""
+
+    start_day: int
+    routes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Plan:
+    objective: Objective
+    best_for: tuple[Objective, ...]  # Only objectives for which this is proven.
+    is_complete: bool  # False if some goal is blocked. Never present it as a full solution.
+    goals: tuple[str, ...]  # The goals this plan obtains.
+    steps: tuple[PlanStep, ...]
+    stages: tuple[Stage, ...]
+    totals: Totals
+    processing_days: int  # All durations added up. More than elapsed_days when work overlaps.
+    estimated: tuple[str, ...]  # Totals that include at least one estimate.
+    solver: SolverReport
+    summary: str
+    trade_off: str | None  # For an alternative: how it differs from the main plan.
+
+
+@dataclass(frozen=True)
+class PlanResult:
+    outcome: Outcome
+    headline: str
+    objective: Objective
+    mode: Mode
+    dataset: Dataset
+    as_of: date
+    held: tuple[str, ...]
+    goals: tuple[str, ...]
+    goals_already_held: tuple[str, ...]
+    goals_blocked: tuple[str, ...]  # Reasons and ways to unlock are in `analysis.goals`.
+    plan: Plan | None
+    alternatives: tuple[Plan, ...]
+    solver_runs: tuple[tuple[Objective, SolverReport], ...]
+    balance: BalanceScale | None
+    assumptions: tuple[str, ...]
+    notices: tuple[str, ...]
+    problems: tuple[str, ...]  # Why a plan was rejected. Empty unless something went wrong.
+    analysis: Analysis

@@ -1,0 +1,231 @@
+"""Chooses routes with CP-SAT.
+
+For every candidate route r and every item i it could deliver:
+
+    use[r]            the route is used; at most one route per item
+    pick[r, g, i]     item i fills a place in requirement group g of route r
+    start[r], finish[i], elapsed
+
+Constraints:
+
+    use[r]        =>  each group g of r has exactly `at_least` picks
+    pick[r, g, i] =>  i is delivered by a used route, and finish[i] <= start[r]
+    use[r]        =>  finish[item of r] = start[r] + duration[r] <= elapsed
+    one item per group: an item is picked at most once within r
+    every goal is delivered
+
+Every duration is at least one day, so an item always finishes later than everything it was made
+from. Two items can therefore never support each other, and no route can use its own result.
+"""
+
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from ortools.sat.python import cp_model
+
+from app.engine.objectives import PRIORITIES, BalanceScale, Objective
+from app.rules.models import Rule
+
+SAFE_OBJECTIVE = 2**60  # CP-SAT works with 64-bit integers.
+
+
+class SolverStatus(StrEnum):
+    OPTIMAL = "optimal"
+    FEASIBLE = "feasible"  # A valid plan, but a better one may exist.
+    INFEASIBLE = "infeasible"
+    UNKNOWN = "unknown"  # Out of time without a plan. Says nothing about whether one exists.
+    MODEL_INVALID = "model_invalid"
+
+
+STATUS = {
+    cp_model.OPTIMAL: SolverStatus.OPTIMAL,
+    cp_model.FEASIBLE: SolverStatus.FEASIBLE,
+    cp_model.INFEASIBLE: SolverStatus.INFEASIBLE,
+    cp_model.UNKNOWN: SolverStatus.UNKNOWN,
+    cp_model.MODEL_INVALID: SolverStatus.MODEL_INVALID,
+}
+
+
+@dataclass(frozen=True)
+class SolverReport:
+    status: SolverStatus  # For the objective itself, not for the tie-breaks.
+    tie_breaks_proven: bool
+    objective_value: int | None
+    objective_bound: int | None  # No plan can be better than this.
+    time_limit_seconds: float
+    wall_seconds: float = field(compare=False)  # Differs between otherwise identical runs.
+
+
+@dataclass(frozen=True)
+class Selection:
+    route_ids: frozenset[str] | None
+    report: SolverReport
+
+
+def select_routes(
+    rules: Collection[Rule],
+    held: Collection[str],
+    goals: Collection[str],
+    objective: Objective,
+    *,
+    time_limit_seconds: float,
+    scale: BalanceScale | None = None,
+) -> Selection:
+    """`rules` must be usable routes. `scale` is required for a balanced plan."""
+    problem = _Problem(rules, held, goals)
+    status = SolverStatus.UNKNOWN
+    value = bound = chosen = None
+    all_proven = True
+    used_seconds = 0.0
+    for number, expression in enumerate(problem.stages(objective, scale)):
+        remaining = time_limit_seconds - used_seconds
+        if remaining <= 0:
+            all_proven = False
+            break
+        problem.model.minimize(expression)
+        solver = _solver(remaining)
+        stage_status = STATUS[solver.solve(problem.model)]
+        used_seconds += solver.wall_time
+        solved = stage_status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE)
+        if number == 0:
+            status = stage_status
+            if solved:
+                value = round(solver.objective_value)
+                bound = round(solver.best_objective_bound)
+        all_proven &= stage_status is SolverStatus.OPTIMAL
+        if not solved:
+            break  # Keep the plan from the previous stage, if there is one.
+        chosen = problem.keep(solver, expression)
+    report = SolverReport(
+        status=status,
+        tie_breaks_proven=all_proven and chosen is not None,
+        objective_value=value,
+        objective_bound=bound,
+        time_limit_seconds=time_limit_seconds,
+        wall_seconds=round(used_seconds, 3),
+    )
+    return Selection(chosen, report)
+
+
+def _solver(time_limit_seconds: float) -> cp_model.CpSolver:
+    """One worker and a fixed seed, so equal input gives an equal answer unless time runs out."""
+    solver = cp_model.CpSolver()
+    solver.parameters.num_workers = 1
+    solver.parameters.random_seed = 0
+    solver.parameters.max_time_in_seconds = time_limit_seconds
+    return solver
+
+
+class _Problem:
+    def __init__(
+        self, rules: Collection[Rule], held: Collection[str], goals: Collection[str]
+    ) -> None:
+        self.model = cp_model.CpModel()
+        self.rules = _relevant(rules, held, goals)
+        self.held = frozenset(held)
+        routes_to: dict[str, list[Rule]] = {}
+        for rule in self.rules:
+            routes_to.setdefault(rule.obtains, []).append(rule)
+        # Doing everything one after another always fits, so no useful plan is cut off.
+        self.horizon = sum(
+            max(rule.duration.days for rule in options) for options in routes_to.values()
+        )
+
+        self.elapsed = self._time("elapsed")
+        self.use = {rule.id: self.model.new_bool_var(f"use:{rule.id}") for rule in self.rules}
+        self.finish = {item: self._time(f"finish:{item}") for item in routes_to}
+        self.delivered = {
+            item: sum(self.use[rule.id] for rule in options) for item, options in routes_to.items()
+        }
+        for delivered in self.delivered.values():
+            self.model.add(delivered <= 1)
+        for rule in self.rules:
+            self._add_route(rule)
+        for goal in sorted(set(goals) - self.held):
+            # A goal without any route makes the model infeasible, which is the honest answer.
+            self.model.add(self.delivered.get(goal, 0) == 1)
+
+    def stages(self, objective: Objective, scale: BalanceScale | None) -> list[cp_model.LinearExpr]:
+        """Minimised in this order. Each stage may not worsen the ones before it."""
+        measures = {
+            "elapsed_days": self.elapsed,
+            "cost_paise": sum(self.use[rule.id] * rule.fee.paise for rule in self.rules),
+            "visits": sum(self.use[rule.id] * rule.visits.count for rule in self.rules),
+        }
+        if objective is Objective.BALANCED:
+            if scale is None:
+                raise ValueError("a balanced plan needs a scale")
+            coefficients = self._safe(scale.coefficients())
+            weighted = zip(coefficients, measures.values(), strict=True)
+            score = sum(coefficient * measure for coefficient, measure in weighted)
+            ordered = [score, *measures.values()]
+        else:
+            ordered = [measures[name] for name in PRIORITIES[objective]]
+        actions = sum(self.use.values())
+        # Among equal plans, prefer routes whose IDs come first in the alphabet.
+        alphabetical = sum(rank * use for rank, use in enumerate(self.use.values()))
+        return [*ordered, actions, alphabetical]
+
+    def keep(self, solver: cp_model.CpSolver, expression: cp_model.LinearExpr) -> frozenset[str]:
+        """Record the plan found, and stop later stages from making this stage worse."""
+        self.model.add(expression <= solver.value(expression))
+        self.model.clear_hints()
+        for variable in (self.elapsed, *self.use.values(), *self.finish.values()):
+            self.model.add_hint(variable, solver.value(variable))
+        return frozenset(rule_id for rule_id, use in self.use.items() if solver.value(use))
+
+    def _add_route(self, rule: Rule) -> None:
+        use = self.use[rule.id]
+        start = self._time(f"start:{rule.id}")
+        end = start + rule.duration.days
+        self.model.add(self.finish[rule.obtains] == end).only_enforce_if(use)
+        self.model.add(end <= self.elapsed).only_enforce_if(use)
+
+        picks_of: dict[str, list[cp_model.IntVar]] = {}
+        for index, group in enumerate(rule.requires):
+            picks = []
+            for item in sorted(group.items):
+                if item not in self.held and item not in self.delivered:
+                    continue
+                pick = self.model.new_bool_var(f"pick:{rule.id}:{index}:{item}")
+                picks.append(pick)
+                picks_of.setdefault(item, []).append(pick)
+                if item not in self.held:
+                    self.model.add(self.delivered[item] == 1).only_enforce_if(pick)
+                    self.model.add(self.finish[item] <= start).only_enforce_if(pick)
+            self.model.add(sum(picks) == group.at_least * use)
+        if rule.one_item_per_group:
+            for picks in picks_of.values():
+                self.model.add(sum(picks) <= 1)
+
+    def _time(self, name: str) -> cp_model.IntVar:
+        return self.model.new_int_var(0, self.horizon, name)
+
+    def _safe(self, coefficients: tuple[int, ...]) -> tuple[int, ...]:
+        """Scale down if the score could overflow. Only happens with extreme fees."""
+        largest = (
+            self.horizon,
+            sum(rule.fee.paise for rule in self.rules),
+            sum(rule.visits.count for rule in self.rules),
+        )
+        top = sum(c * value for c, value in zip(coefficients, largest, strict=True))
+        divisor = top // SAFE_OBJECTIVE + 1
+        return tuple(max(1, c // divisor) if c else 0 for c in coefficients)
+
+
+def _relevant(
+    rules: Collection[Rule], held: Collection[str], goals: Collection[str]
+) -> Sequence[Rule]:
+    """Only routes that could lead to a goal, in a fixed order."""
+    routes_to: dict[str, list[Rule]] = {}
+    for rule in rules:
+        routes_to.setdefault(rule.obtains, []).append(rule)
+    wanted = set(goals) - set(held)
+    to_visit = list(wanted)
+    while to_visit:
+        for rule in routes_to.get(to_visit.pop(), []):
+            new = {i for group in rule.requires for i in group.items} - wanted - set(held)
+            wanted |= new
+            to_visit += new
+    return sorted((rule for rule in rules if rule.obtains in wanted), key=lambda rule: rule.id)

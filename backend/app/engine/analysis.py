@@ -81,9 +81,7 @@ class _Run:
         for rule_id in sorted(rule_set.rules):
             self.routes_to[rule_set.rules[rule_id].obtains].append(rule_set.rules[rule_id])
 
-        # A yes/no fact may be a requirement. Only a confirmed "yes" can satisfy it.
-        true_facts = {fact for fact, value in case.facts.items() if value is True}
-        self.held = case.held | true_facts
+        self.held = case.available_at_start
         reachability = reach(self.usable, self.held)
         self.rounds = reachability.item_rounds
         self.route_rounds = reachability.route_rounds

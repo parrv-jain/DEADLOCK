@@ -2,7 +2,9 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 2 complete. Phase 3 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
+**Status:** Phases 0 to 3 complete. Phase 4 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
+
+**Priority now:** a fully working end-to-end application before the deadline.
 
 **Deadline: 29 December 2026.** The submission needs a GitHub repository, a live demo link and a demonstration video.
 
@@ -71,11 +73,17 @@ Required tests: chain; alternative routes; *k*-of-*n*; pure two-item deadlock; c
 
 ## Phase 3: Optimiser
 
-- [ ] CP-SAT model: route choice, requirement satisfaction, start and finish times
-- [ ] Lexicographic objective over time, cost and visits
-- [ ] Deterministic settings, time limit, `OPTIMAL`/`FEASIBLE` status
-- [ ] Do Now, Do Next, On Hold assignment
-- [ ] Per-step explanation built from rule data, not from an LLM
+- [x] CP-SAT model: route choice, requirement satisfaction, start and finish times
+- [x] Lexicographic objective over time, cost and visits, plus a balanced one with normalised weights
+- [x] Deterministic settings, time limit, `OPTIMAL`/`FEASIBLE` status
+- [x] Do Now, Do Next, On Hold assignment
+- [x] Per-step explanation built from rule data, not from an LLM
+- [x] Up to three different plans with calculated trade-offs
+- [x] Labelled partial plans, with the reasons for blocked goals
+- [x] Independent check of every plan before it is returned
+- [x] Demo command: `python -m app.demo --plan-tour`
+
+How it works: [backend/app/engine/README.md](backend/app/engine/README.md#plans).
 
 First version counts visits per application. Combining errands at one office is a later improvement.
 
@@ -111,7 +119,7 @@ For each rule:
 
 - [ ] Manual checklist: lost, still held, copies available, documents needed
 - [ ] Confirmation screen
-- [ ] Preference: fastest, cheapest or fewest visits
+- [ ] Preference: fastest, cheapest, fewest visits or balanced
 - [ ] Do Now / Do Next / On Hold dashboard with office, fee, sources and dates
 - [ ] Deadlock panel: the loop, the reason, and what would break it
 - [ ] Loading, empty and error states; mobile layout
