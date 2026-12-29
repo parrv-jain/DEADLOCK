@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 [ "${CI:-}" = "true" ] || { echo "Only for CI: it uses ports 80 and 443 and makes commits."; exit 1; }
-[ ! -e .env ] && [ ! -e .releases ] || { echo "There is an installation here. Refused."; exit 1; }
+if [ -e .env ] || [ -e .releases ]; then echo "There is an installation here. Refused."; exit 1; fi
 if docker volume inspect deadlock_database > /dev/null 2>&1; then
   echo "There is a database here. Refused."; exit 1
 fi

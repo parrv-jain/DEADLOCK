@@ -31,7 +31,10 @@ settings_exist() {
 }
 
 version_of_files() { git rev-parse --short=12 HEAD; }
-running_version() { [ -s "$HISTORY" ] && tail -n 1 "$HISTORY" || fail "nothing was started yet"; }
+running_version() {
+  [ -s "$HISTORY" ] || fail "nothing was started yet"
+  tail -n 1 "$HISTORY"
+}
 use_running() { settings_exist; RELEASE=$(running_version); export RELEASE; }
 
 init() {
@@ -71,7 +74,11 @@ bring_up() {
   compose up --detach --wait --remove-orphans
 }
 
-remember() { [ -s "$HISTORY" ] && [ "$(tail -n 1 "$HISTORY")" = "$1" ] || echo "$1" >> "$HISTORY"; }
+remember() {
+  if [ ! -s "$HISTORY" ] || [ "$(tail -n 1 "$HISTORY")" != "$1" ]; then
+    echo "$1" >> "$HISTORY"
+  fi
+}
 
 start() {
   settings_exist
