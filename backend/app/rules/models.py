@@ -1,5 +1,7 @@
 """The rule file format. Field order matters: a validator can only see the fields above it."""
 
+from collections.abc import Container
+from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal, Self
@@ -207,7 +209,7 @@ class Rule(_Model):
         obtains = info.data.get("obtains")
         if any(obtains in group.items for group in groups):
             raise ValueError(f"{obtains} cannot be required to obtain itself")
-        if info.data.get("one_item_per_group") and not _can_fill_with_distinct_items(groups):
+        if info.data.get("one_item_per_group") and not can_fill_with_distinct_items(groups):
             raise ValueError("too few different items to fill every group using each item once")
         return groups
 
@@ -252,9 +254,34 @@ def effective_status(rule: Rule, today: date, max_age_days: int) -> RuleStatus:
     return RuleStatus.STALE if (today - oldest).days > max_age_days else RuleStatus.VERIFIED
 
 
-def _can_fill_with_distinct_items(groups: tuple[RequirementGroup, ...]) -> bool:
-    """Bipartite matching between the slots to fill and the items that can fill them."""
-    slots = [group.items for group in groups for _ in range(group.at_least)]
+@dataclass(frozen=True)
+class RuleSet:
+    dataset: Dataset
+    items: dict[str, Item]
+    rules: dict[str, Rule]
+
+
+def verified_rules(rule_set: RuleSet, today: date, max_age_days: int) -> dict[str, Rule]:
+    """The only rules a guaranteed plan may use. Planning must get its rules from here."""
+    return {
+        rule_id: rule
+        for rule_id, rule in rule_set.rules.items()
+        if effective_status(rule, today, max_age_days) is RuleStatus.VERIFIED
+    }
+
+
+def can_fill_with_distinct_items(
+    groups: tuple[RequirementGroup, ...], available: Container[str] | None = None
+) -> bool:
+    """Bipartite matching between the slots to fill and the items that can fill them.
+
+    `available` limits which items may be used. None means every listed item.
+    """
+    slots = [
+        [item for item in group.items if available is None or item in available]
+        for group in groups
+        for _ in range(group.at_least)
+    ]
     slot_of: dict[str, int] = {}
 
     def place(slot: int, tried: set[str]) -> bool:

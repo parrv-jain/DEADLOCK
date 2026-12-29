@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 and 1 complete. Phase 2 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
+**Status:** Phases 0 to 2 complete. Phase 3 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
 
 **Deadline: 29 December 2026.** The submission needs a GitHub repository, a live demo link and a demonstration video.
 
@@ -55,11 +55,15 @@ Format and verification steps: [rules/README.md](rules/README.md). Scenarios: [b
 
 ## Phase 2: Graph and deadlock detection
 
-- [ ] Build the AND/OR graph for a case, filtering by jurisdiction and status
-- [ ] Reachability fixpoint, including *k*-of-*n* groups
-- [ ] Blocked reasons: `circular`, `missing_prerequisite`, `no_verified_route`
-- [ ] Cycle explanation using SCCs
-- [ ] Minimum missing prerequisites using CP-SAT
+- [x] Build the AND/OR graph for a case, filtering by jurisdiction, eligibility and status
+- [x] Reachability fixpoint, including *k*-of-*n* groups
+- [x] Seven distinct blocked reasons
+- [x] Cycle explanation using SCCs, with genuine deadlocks decided by reachability
+- [x] Minimum missing prerequisites, by exact search limited to 3 items and 2,000 combinations; a goal that needs more is reported as "not found within the limit"
+- [x] Serialisable analysis and graph, ready for the API and React Flow
+- [x] Demo command: `python -m app.demo --tour`
+
+How it works: [backend/app/engine/README.md](backend/app/engine/README.md).
 
 Required tests: chain; alternative routes; *k*-of-*n*; pure two-item deadlock; cycle broken by another route; nested cycles; missing prerequisite; draft rule ignored; one item barred from filling two groups; several equally small prerequisite sets.
 

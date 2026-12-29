@@ -5,8 +5,8 @@ from datetime import date
 import pytest
 
 from app.config import BACKEND_DIR
-from app.rules.loader import RuleSet, load_rules
-from app.rules.models import Dataset, ItemKind
+from app.rules.loader import load_rules
+from app.rules.models import Dataset, ItemKind, RuleSet
 
 OFFICIAL_HOSTS = (
     ".gov.in",

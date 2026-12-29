@@ -16,20 +16,12 @@ from app.rules.models import (
     Item,
     ItemKind,
     Rule,
-    RuleStatus,
-    effective_status,
+    RuleSet,
 )
 
 SECTIONS = ("dataset", "items", "rules")
 # Reserved by RFC 2606, so it can never be a real government site.
 SYNTHETIC_HOST_SUFFIX = ".invalid"
-
-
-@dataclass(frozen=True)
-class RuleSet:
-    dataset: Dataset
-    items: dict[str, Item]
-    rules: dict[str, Rule]
 
 
 @dataclass(frozen=True)
@@ -116,15 +108,6 @@ def load_rules(path: Path, today: date) -> RuleSet:
         items=known,
         rules={entry.value.id: entry.value for entry in rules},
     )
-
-
-def verified_rules(rule_set: RuleSet, today: date, max_age_days: int) -> dict[str, Rule]:
-    """The only rules a guaranteed plan may use. Planning must get its rules from here."""
-    return {
-        rule_id: rule
-        for rule_id, rule in rule_set.rules.items()
-        if effective_status(rule, today, max_age_days) is RuleStatus.VERIFIED
-    }
 
 
 def _read(file: Path, name: str, problems: list[Problem]) -> dict[str, Any] | None:

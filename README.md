@@ -4,7 +4,7 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** setup and the [rule format](rules/README.md) are done. Planning features are not built yet, and no real rule has been verified yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [deadlock engine](backend/app/engine/README.md) work. Route optimisation, the API and the UI are not built yet, and no real rule has been verified yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
@@ -32,6 +32,20 @@ powershell -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
 App: http://localhost:3000. API docs: http://localhost:8000/docs.
+
+## Try the engine
+
+From `backend`, in Git Bash. The data is synthetic.
+
+```bash
+.venv/Scripts/python.exe -m app.demo --tour                               # guided selection
+.venv/Scripts/python.exe -m app.demo                                      # list scenarios
+.venv/Scripts/python.exe -m app.demo cycle_with_exit --have EVIDENCE_A    # what if I still have this?
+.venv/Scripts/python.exe -m app.demo refusal_with_alternative --refuse c_fast
+.venv/Scripts/python.exe -m app.demo --official --goal PAN_CARD           # real rules, all still drafts
+```
+
+Add `--json` for the full analysis and graph.
 
 ## Check before committing
 
