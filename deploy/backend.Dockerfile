@@ -27,8 +27,9 @@ RUN python -m compileall -q app
 ENV PYTHONDONTWRITEBYTECODE=1
 USER 10001
 EXPOSE 8000
-HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=4 \
-  CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+# Without the database, the answer takes some seconds longer, and planning still works.
+HEALTHCHECK --interval=15s --timeout=12s --start-period=40s --retries=4 \
+  CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health/ready', timeout=11)"]
 # One process: the limits are counted in its memory. The access log would contain addresses.
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
 

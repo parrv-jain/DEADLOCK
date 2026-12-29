@@ -23,9 +23,10 @@ is() { [ "$2" = "$3" ] || wrong "$1: $2 instead of $3"; echo "ok      $1"; }
 owner() { compose run --rm --no-TTY tools psql --tuples-only --no-align --command "$1"; }
 ended() {
   local result=$?
-  if [ $result -ne 0 ] && [ -s .releases ]; then
-    compose ps --all || true
-    compose logs --tail 60 || true
+  if [ $result -ne 0 ] && [ -s .env ]; then
+    docker compose --env-file .env --file compose.yml ps --all || true
+    docker compose --env-file .env --file compose.yml logs --no-color --tail 60 || true
+    docker inspect --format '{{.Name}} {{json .State.Health.Log}}' deadlock-backend-1 || true
   fi
   exit $result
 }

@@ -67,11 +67,11 @@ prepare_backup_folder() {
 
 bring_up() {
   say "Database"
-  compose up --detach --wait database
+  compose up --detach --wait --quiet-pull database
   tools python -m alembic upgrade head
   tools psql --quiet --file ops/app_role.sql
   say "Everything else"
-  compose up --detach --wait --remove-orphans
+  compose up --detach --wait --quiet-pull --remove-orphans
 }
 
 remember() {
