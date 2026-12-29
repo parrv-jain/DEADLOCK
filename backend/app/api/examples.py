@@ -15,7 +15,39 @@ FLOOD_CASE = {
 }
 AFTER_REFUSAL = FLOOD_CASE | {"refused_routes": ["citizen_card_interview"]}
 PREFERENCES = {"objective": "fastest"}
+DESCRIPTION = (
+    "A flood destroyed my citizen card and my birth record. My neighbour signed a statement for "
+    "me. I need a new citizen card as soon as possible."
+)
+# What a model answers to it, so that the example needs no real one.
+MODEL_ANSWER = {
+    "language": "en",
+    "incident": {"value": "flood", "quote": "A flood destroyed"},
+    "place": {"value": "not_stated", "quote": ""},
+    "preference": {"value": "fastest", "quote": "as soon as possible"},
+    "items": [
+        {"id": "EX_CITIZEN_CARD", "status": "lost", "quote": "destroyed my citizen card"},
+        {
+            "id": "EX_BIRTH_RECORD",
+            "status": "lost",
+            "quote": "destroyed my citizen card and my birth record",
+        },
+        {
+            "id": "EX_NEIGHBOUR_STATEMENT",
+            "status": "have",
+            "quote": "My neighbour signed a statement for me",
+        },
+    ],
+    "answers": [],
+    "goals": [{"id": "EX_CITIZEN_CARD", "quote": "I need a new citizen card"}],
+    "unclear": [],
+    "not_listed": [],
+}
 REQUESTS = {
+    "extract": {
+        "description": DESCRIPTION,
+        "case": {"mode": "demo", "scenario_id": "flood"},
+    },
     "analyse": {"case": FLOOD_CASE},
     "plan": {"case": FLOOD_CASE, "preferences": PREFERENCES},
     "replan": {

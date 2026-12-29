@@ -34,8 +34,8 @@ def install_error_handlers(app: FastAPI) -> None:
     def service_error(_: Request, error: ServiceError) -> JSONResponse:
         details = [ErrorDetail(field=d.field, message=d.message) for d in error.details]
         response = error_response(error.status, error.code, error.message, details)
-        if error.status == 503:
-            response.headers["Retry-After"] = "5"
+        if error.retry_after is not None:
+            response.headers["Retry-After"] = str(error.retry_after)
         return response
 
     @app.exception_handler(RequestValidationError)

@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "DEADLOCK API",
-  "description": "\nPlans the recovery of lost documents. A deterministic graph and solver decide every plan.\n\nThe API is stateless: each request carries the whole case, and nothing is stored.\n**Never send ID numbers, biometrics or document scans.** Record only that a number is known.\n\nDemo mode uses synthetic data, which describes no real procedure.\n",
+  "description": "\nPlans the recovery of lost documents. A deterministic graph and solver decide every plan.\n\nThe API is stateless: each request carries the whole case, and nothing is stored.\n**Never send ID numbers, biometrics or document scans.** Record only that a number is known.\n\nDemo mode uses synthetic data, which describes no real procedure.\n\n`/extract` sends a description to an external AI service and returns suggestions to confirm. AI\nnever plans, and everything else works without it.\n",
   "version": "0.2.0"
  },
  "paths": {
@@ -347,6 +347,251 @@
      },
      "404": {
       "description": "Unknown scenario",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ai/status": {
+   "get": {
+    "tags": [
+     "Description"
+    ],
+    "summary": "Ai Status",
+    "description": "Whether a description can be read. Entering everything manually always works.",
+    "operationId": "getAiStatus",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AiStatus"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/extract": {
+   "post": {
+    "tags": [
+     "Description"
+    ],
+    "summary": "Extract",
+    "description": "Suggestions from a description in English, Hindi or Hinglish. **Nothing is planned.**\n\nThe description goes to an external AI service. Numbers that look like IDs are removed first,\nbut that cannot catch everything. Neither the text nor the answer is stored or logged here.\nUnless `/ai/status` says `real_cases`, only a demonstration with an invented story is accepted.\nShow every suggestion to the user, and put only what they confirm into the `case`.",
+    "operationId": "extractDescription",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExtractRequest"
+       },
+       "examples": {
+        "flood": {
+         "summary": "Synthetic flood scenario",
+         "value": {
+          "description": "A flood destroyed my citizen card and my birth record. My neighbour signed a statement for me. I need a new citizen card as soon as possible.",
+          "case": {
+           "mode": "demo",
+           "scenario_id": "flood"
+          }
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExtractResponse"
+        },
+        "example": {
+         "mode": "demo",
+         "scenario_id": "flood",
+         "language": "en",
+         "incident": {
+          "value": "flood",
+          "excerpt": "A flood destroyed"
+         },
+         "preference": {
+          "value": "fastest",
+          "excerpt": "as soon as possible"
+         },
+         "items": [
+          {
+           "id": "EX_BIRTH_RECORD",
+           "name": "Examplia birth record",
+           "kind": "document",
+           "form": "original",
+           "status": "lost",
+           "excerpt": "destroyed my citizen card and my birth record",
+           "already_confirmed": false
+          },
+          {
+           "id": "EX_CITIZEN_CARD",
+           "name": "Examplia citizen card",
+           "kind": "document",
+           "form": "original",
+           "status": "lost",
+           "excerpt": "destroyed my citizen card",
+           "already_confirmed": false
+          },
+          {
+           "id": "EX_NEIGHBOUR_STATEMENT",
+           "name": "Signed statement from a neighbour",
+           "kind": "evidence",
+           "status": "have",
+           "excerpt": "My neighbour signed a statement for me",
+           "already_confirmed": false
+          }
+         ],
+         "facts": [],
+         "goals": [
+          {
+           "id": "EX_BIRTH_RECORD",
+           "name": "Examplia birth record",
+           "basis": "lost",
+           "excerpt": "destroyed my citizen card and my birth record",
+           "already_confirmed": false
+          },
+          {
+           "id": "EX_CITIZEN_CARD",
+           "name": "Examplia citizen card",
+           "basis": "stated",
+           "excerpt": "I need a new citizen card",
+           "already_confirmed": false
+          }
+         ],
+         "questions": [
+          {
+           "id": "EX_BIRTH_REGISTERED",
+           "question": "Was your birth registered in Examplia?",
+           "description": "Decides whether the registry has a record.",
+           "answer": "yes_no",
+           "for_goals": [
+            "Examplia birth record"
+           ]
+          },
+          {
+           "id": "EX_AGE_YEARS",
+           "question": "Age in completed years",
+           "description": "The travel permit is for adults.",
+           "answer": "number",
+           "for_goals": []
+          }
+         ],
+         "ambiguities": [],
+         "contradictions": [],
+         "warnings": []
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Only demonstrations may be described",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown scenario",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Request too large",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many descriptions, or quota reached",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "502": {
+      "description": "The AI service gave an unusable answer",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "AI help is busy, down or not set up",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "504": {
+      "description": "The AI service took too long",
       "content": {
        "application/json": {
         "schema": {
@@ -4886,6 +5131,120 @@
     ],
     "title": "ActionChange"
    },
+   "AiStatus": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "False if the operator switched AI help off."
+     },
+     "configured": {
+      "type": "boolean",
+      "title": "Configured"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available",
+      "description": "Offer the description only if this is true."
+     },
+     "real_cases": {
+      "type": "boolean",
+      "title": "Real Cases",
+      "description": "False: only demonstrations may be described, with invented stories."
+     },
+     "manual_entry": {
+      "type": "boolean",
+      "const": true,
+      "title": "Manual Entry",
+      "default": true
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider",
+      "description": "Who receives the description. Show it to the user."
+     },
+     "max_description_characters": {
+      "type": "integer",
+      "title": "Max Description Characters"
+     },
+     "languages": {
+      "items": {
+       "$ref": "#/components/schemas/Language"
+      },
+      "type": "array",
+      "title": "Languages",
+      "description": "Languages that were tested."
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled",
+     "configured",
+     "available",
+     "real_cases",
+     "provider",
+     "max_description_characters",
+     "languages"
+    ],
+    "title": "AiStatus",
+    "description": "Whether a description can be read right now. Never says why in technical terms."
+   },
+   "Ambiguity": {
+    "properties": {
+     "reason": {
+      "$ref": "#/components/schemas/AmbiguityReason"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "excerpt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Excerpt"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "facts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Facts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason",
+     "message",
+     "excerpt",
+     "items",
+     "facts"
+    ],
+    "title": "Ambiguity",
+    "description": "Not used as an answer. The user decides."
+   },
+   "AmbiguityReason": {
+    "type": "string",
+    "enum": [
+     "unclear",
+     "unsure",
+     "no_excerpt",
+     "number_differs"
+    ],
+    "title": "AmbiguityReason"
+   },
    "AnalyseRequest": {
     "properties": {
      "case": {
@@ -5479,6 +5838,62 @@
     ],
     "title": "CatalogueItem"
    },
+   "ClarificationQuestion": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "question": {
+      "type": "string",
+      "title": "Question"
+     },
+     "question_translated": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question Translated"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "answer": {
+      "$ref": "#/components/schemas/AnswerType"
+     },
+     "for_goals": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "For Goals",
+      "description": "Names of chosen goals that directly depend on the answer. These come first."
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "question",
+     "question_translated",
+     "description",
+     "answer",
+     "for_goals"
+    ],
+    "title": "ClarificationQuestion",
+    "description": "An open question from the catalogue. The answer goes into `case.facts`."
+   },
    "ConditionResult": {
     "properties": {
      "fact": {
@@ -5500,6 +5915,91 @@
      "answer"
     ],
     "title": "ConditionResult"
+   },
+   "Contradiction": {
+    "properties": {
+     "subject": {
+      "type": "string",
+      "enum": [
+       "item",
+       "fact"
+      ],
+      "title": "Subject"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "reason": {
+      "$ref": "#/components/schemas/ContradictionReason"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "excerpts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Excerpts"
+     },
+     "confirmed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed"
+     },
+     "stated": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "subject",
+     "id",
+     "name",
+     "reason",
+     "message",
+     "excerpts",
+     "confirmed",
+     "stated"
+    ],
+    "title": "Contradiction",
+    "description": "Left out of the suggestions until the user has chosen. For an item, true means having it."
+   },
+   "ContradictionReason": {
+    "type": "string",
+    "enum": [
+     "said_both",
+     "differs_from_confirmed",
+     "goal_already_held",
+     "does_not_fit"
+    ],
+    "title": "ContradictionReason"
    },
    "CycleResult": {
     "properties": {
@@ -5784,6 +6284,14 @@
        "method_not_allowed",
        "request_too_large",
        "busy",
+       "ai_not_available",
+       "ai_demonstration_only",
+       "ai_unavailable",
+       "ai_timeout",
+       "ai_rate_limited",
+       "ai_quota_reached",
+       "ai_refused",
+       "ai_invalid_answer",
        "internal_error"
       ],
       "title": "Code"
@@ -5856,6 +6364,176 @@
     ],
     "title": "Exclusion"
    },
+   "ExtractRequest": {
+    "properties": {
+     "description": {
+      "type": "string",
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Description",
+      "description": "Plain text. The server may set a lower limit, see `/ai/status`."
+     },
+     "case": {
+      "$ref": "#/components/schemas/CaseState",
+      "description": "What the user has confirmed so far. It stays on this server, is compared with the description, and is never changed."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "description",
+     "case"
+    ],
+    "title": "ExtractRequest"
+   },
+   "ExtractResponse": {
+    "properties": {
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "scenario_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Id"
+     },
+     "language": {
+      "$ref": "#/components/schemas/Language"
+     },
+     "incident": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IncidentSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "jurisdiction": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/JurisdictionSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "preference": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PreferenceSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ItemSuggestion"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/FactSuggestion"
+      },
+      "type": "array",
+      "title": "Facts"
+     },
+     "goals": {
+      "items": {
+       "$ref": "#/components/schemas/GoalSuggestion"
+      },
+      "type": "array",
+      "title": "Goals"
+     },
+     "questions": {
+      "items": {
+       "$ref": "#/components/schemas/ClarificationQuestion"
+      },
+      "type": "array",
+      "title": "Questions"
+     },
+     "ambiguities": {
+      "items": {
+       "$ref": "#/components/schemas/Ambiguity"
+      },
+      "type": "array",
+      "title": "Ambiguities"
+     },
+     "contradictions": {
+      "items": {
+       "$ref": "#/components/schemas/Contradiction"
+      },
+      "type": "array",
+      "title": "Contradictions"
+     },
+     "warnings": {
+      "items": {
+       "$ref": "#/components/schemas/ExtractionWarning"
+      },
+      "type": "array",
+      "title": "Warnings"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mode",
+     "scenario_id",
+     "language",
+     "incident",
+     "jurisdiction",
+     "preference",
+     "items",
+     "facts",
+     "goals",
+     "questions",
+     "ambiguities",
+     "contradictions",
+     "warnings"
+    ],
+    "title": "ExtractResponse",
+    "description": "Suggestions only. Nothing here was stored, planned with, or added to the case."
+   },
+   "ExtractionWarning": {
+    "properties": {
+     "code": {
+      "$ref": "#/components/schemas/ExtractionWarningCode"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "ExtractionWarning"
+   },
+   "ExtractionWarningCode": {
+    "type": "string",
+    "enum": [
+     "removed_before_sending",
+     "language_not_tested",
+     "nothing_found",
+     "not_covered",
+     "no_route",
+     "outside_coverage",
+     "left_out"
+    ],
+    "title": "ExtractionWarningCode"
+   },
    "FactCorrected": {
     "properties": {
      "type": {
@@ -5896,6 +6574,50 @@
     ],
     "title": "FactCorrected"
    },
+   "FactSuggestion": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "question": {
+      "type": "string",
+      "title": "Question"
+     },
+     "answer": {
+      "$ref": "#/components/schemas/AnswerType"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "title": "Value"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt"
+     },
+     "already_confirmed": {
+      "type": "boolean",
+      "title": "Already Confirmed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "question",
+     "answer",
+     "value",
+     "excerpt",
+     "already_confirmed"
+    ],
+    "title": "FactSuggestion"
+   },
    "Fee": {
     "properties": {
      "paise": {
@@ -5919,6 +6641,14 @@
      "basis"
     ],
     "title": "Fee"
+   },
+   "GoalBasis": {
+    "type": "string",
+    "enum": [
+     "stated",
+     "lost"
+    ],
+    "title": "GoalBasis"
    },
    "GoalResult": {
     "properties": {
@@ -5980,6 +6710,38 @@
      "blocked"
     ],
     "title": "GoalStatus"
+   },
+   "GoalSuggestion": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "basis": {
+      "$ref": "#/components/schemas/GoalBasis"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt"
+     },
+     "already_confirmed": {
+      "type": "boolean",
+      "title": "Already Confirmed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "basis",
+     "excerpt",
+     "already_confirmed"
+    ],
+    "title": "GoalSuggestion"
    },
    "GoalsChanged": {
     "properties": {
@@ -6274,6 +7036,33 @@
     "title": "HistorySummary",
     "description": "Work already done. Separate from every total in the plan."
    },
+   "IncidentSuggestion": {
+    "properties": {
+     "value": {
+      "$ref": "#/components/schemas/IncidentType"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "excerpt"
+    ],
+    "title": "IncidentSuggestion"
+   },
+   "IncidentType": {
+    "type": "string",
+    "enum": [
+     "flood",
+     "fire",
+     "theft",
+     "other"
+    ],
+    "title": "IncidentType"
+   },
    "ItemFound": {
     "properties": {
      "type": {
@@ -6306,6 +7095,15 @@
      "benefit"
     ],
     "title": "ItemKind"
+   },
+   "ItemMention": {
+    "type": "string",
+    "enum": [
+     "have",
+     "lost",
+     "do_not_have"
+    ],
+    "title": "ItemMention"
    },
    "ItemRecovered": {
     "properties": {
@@ -6479,6 +7277,53 @@
     ],
     "title": "ItemStatus"
    },
+   "ItemSuggestion": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/ItemKind"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentForm"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "$ref": "#/components/schemas/ItemMention"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt"
+     },
+     "already_confirmed": {
+      "type": "boolean",
+      "title": "Already Confirmed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "form",
+     "status",
+     "excerpt",
+     "already_confirmed"
+    ],
+    "title": "ItemSuggestion"
+   },
    "Jurisdiction": {
     "type": "string",
     "enum": [
@@ -6486,6 +7331,33 @@
      "delhi"
     ],
     "title": "Jurisdiction"
+   },
+   "JurisdictionSuggestion": {
+    "properties": {
+     "value": {
+      "$ref": "#/components/schemas/Jurisdiction"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "excerpt"
+    ],
+    "title": "JurisdictionSuggestion"
+   },
+   "Language": {
+    "type": "string",
+    "enum": [
+     "en",
+     "hi",
+     "hinglish",
+     "other"
+    ],
+    "title": "Language"
    },
    "Logic": {
     "type": "string",
@@ -7344,6 +8216,23 @@
      "explanation"
     ],
     "title": "PlanStep"
+   },
+   "PreferenceSuggestion": {
+    "properties": {
+     "value": {
+      "$ref": "#/components/schemas/Objective"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "excerpt"
+    ],
+    "title": "PreferenceSuggestion"
    },
    "Preferences": {
     "properties": {

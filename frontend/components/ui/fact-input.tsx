@@ -1,80 +1,57 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
+import { Segmented } from "@/components/ui/segmented";
 import type { CatalogueItem } from "@/lib/api/schema";
 import { parseNumberAnswer } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 type Answer = boolean | number | null;
-
-/** One question from the catalogue. Leaving it open is always allowed. */
-export function FactInput({
-  question,
-  value,
-  onChange,
-}: {
+type Props = {
   question: Pick<CatalogueItem, "id" | "name" | "description" | "answer">;
   value: boolean | number | undefined;
   onChange: (value: Answer) => void;
-}) {
-  return question.answer === "number" ? (
-    <NumberFact question={question} value={value} onChange={onChange} />
+  /** Shown below the question, for example where a suggested answer comes from. */
+  note?: ReactNode;
+};
+
+const YES_NO: { label: string; value: boolean | null }[] = [
+  { label: "Yes", value: true },
+  { label: "No", value: false },
+  { label: "Not sure", value: null },
+];
+
+/** One question from the catalogue. Leaving it open is always allowed. */
+export function FactInput(props: Props) {
+  return props.question.answer === "number" ? (
+    <NumberFact {...props} />
   ) : (
-    <YesNoFact question={question} value={value} onChange={onChange} />
+    <YesNoFact {...props} />
   );
 }
 
-function YesNoFact({
-  question,
-  value,
-  onChange,
-}: Parameters<typeof FactInput>[0]) {
-  const name = useId();
-  const options: [string, Answer][] = [
-    ["Yes", true],
-    ["No", false],
-    ["Not sure", null],
-  ];
+function YesNoFact({ question, value, onChange, note }: Props) {
   return (
-    <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <legend className="float-left min-w-0 flex-1 basis-72">
-        <span className="font-bold">{question.name}</span>
-        {question.description && (
-          <span className="block text-sm text-muted-foreground">
-            {question.description}
-          </span>
-        )}
-      </legend>
-      <div className="flex overflow-hidden rounded-lg border border-input">
-        {options.map(([label, option]) => (
-          <label
-            key={label}
-            className={cn(
-              "flex min-h-11 cursor-pointer items-center border-l border-input px-4 font-semibold first:border-l-0 hover:bg-muted has-checked:bg-teal has-checked:text-white",
-              "has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-amber",
-            )}
-          >
-            <input
-              type="radio"
-              name={name}
-              className="sr-only"
-              checked={(value ?? null) === option}
-              onChange={() => onChange(option)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <Segmented<Answer>
+      legend={
+        <>
+          <span className="font-bold">{question.name}</span>
+          {question.description && (
+            <span className="block text-sm text-muted-foreground">
+              {question.description}
+            </span>
+          )}
+          {note}
+        </>
+      }
+      options={YES_NO}
+      value={value ?? null}
+      onChange={onChange}
+    />
   );
 }
 
-function NumberFact({
-  question,
-  value,
-  onChange,
-}: Parameters<typeof FactInput>[0]) {
+function NumberFact({ question, value, onChange, note }: Props) {
   const id = useId();
   const [text, setText] = useState(value === undefined ? "" : String(value));
   const invalid = text.trim() !== "" && parseNumberAnswer(text) === null;
@@ -87,6 +64,7 @@ function NumberFact({
         <p id={`${id}-note`} className="text-sm text-muted-foreground">
           {question.description} Leave empty if you are not sure.
         </p>
+        {note}
         {invalid && (
           <p role="alert" className="text-sm font-semibold text-red">
             Enter a whole number from 0 to 999.

@@ -3,7 +3,6 @@ import { test } from "node:test";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { DescribeInput } from "@/components/describe-input";
 import { ModeBanner } from "@/components/mode-banner";
 import { Alternatives } from "@/components/plan/alternatives";
 import { Board } from "@/components/plan/board";
@@ -185,15 +184,5 @@ test("fiction and real rules carry different banners, and fiction has no links",
   assert.doesNotMatch(
     renderToStaticMarkup(<Sources sources={sources} dataset="synthetic" />),
     /href/,
-  );
-});
-
-test("free text stays off until something can read it", () => {
-  const off = renderToStaticMarkup(<DescribeInput />);
-  assert.match(off, /Not available yet/);
-  assert.match(off, /<textarea[^>]*disabled/);
-  assert.doesNotMatch(
-    renderToStaticMarkup(<DescribeInput onSubmit={async () => {}} />),
-    /Not available yet/,
   );
 });

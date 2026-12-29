@@ -9,6 +9,7 @@ from app.api.examples import EVENT_EXAMPLES, request_examples, response_example
 from app.engine.case import Mode
 from app.rules.models import RuleStatus
 from app.schemas.case import AnalyseRequest, ItemId, PlanRequest, ReplanRequest, ScenarioId
+from app.schemas.extraction import AiStatus, ExtractRequest, ExtractResponse
 from app.schemas.responses import (
     AnalyseResponse,
     ApiHealth,
@@ -22,6 +23,7 @@ from app.schemas.responses import (
     ScenarioSummary,
 )
 from app.services.catalogue import NOTICES, LoadedRules, RuleCatalogue, get_catalogue
+from app.services.extraction import Assistant, get_assistant
 from app.services.information import (
     count_rules,
     describe_catalogue,
@@ -34,12 +36,22 @@ INVALID = {422: {"model": ErrorResponse, "description": "Invalid request or case
 UNKNOWN = {404: {"model": ErrorResponse, "description": "Unknown scenario"}}
 TOO_LARGE = {413: {"model": ErrorResponse, "description": "Request too large"}}
 BUSY = {503: {"model": ErrorResponse, "description": "Too many plans at once. Try again."}}
+AI_DEMO_ONLY = {
+    403: {"model": ErrorResponse, "description": "Only demonstrations may be described"}
+}
+AI_LIMIT = {429: {"model": ErrorResponse, "description": "Too many descriptions, or quota reached"}}
+AI_DOWN = {
+    502: {"model": ErrorResponse, "description": "The AI service gave an unusable answer"},
+    503: {"model": ErrorResponse, "description": "AI help is busy, down or not set up"},
+    504: {"model": ErrorResponse, "description": "The AI service took too long"},
+}
 
 router = APIRouter(
     prefix="/api/v1",
     responses={500: {"model": ErrorResponse, "description": "Unexpected error"}},
 )
 RulesSource = Annotated[RuleCatalogue, Depends(get_catalogue)]
+AiAssistant = Annotated[Assistant, Depends(get_assistant)]
 
 
 def _selected_rules(
@@ -117,6 +129,33 @@ def scenarios(source: RulesSource) -> ScenarioList:
 def scenario(scenario_id: ScenarioId, source: RulesSource) -> ScenarioDetail:
     """One demonstration, with a `case` that is ready for the planning endpoints."""
     return describe_scenario(scenario_id, source)
+
+
+@router.get("/ai/status", tags=["Description"], operation_id="getAiStatus")
+def ai_status(assistant: AiAssistant) -> AiStatus:
+    """Whether a description can be read. Entering everything manually always works."""
+    return assistant.status()
+
+
+@router.post(
+    "/extract",
+    tags=["Description"],
+    operation_id="extractDescription",
+    responses=_ok("extract") | AI_DEMO_ONLY | INVALID | UNKNOWN | TOO_LARGE | AI_LIMIT | AI_DOWN,
+)
+async def extract(
+    request: Annotated[ExtractRequest, Body(openapi_examples=request_examples("extract"))],
+    source: RulesSource,
+    assistant: AiAssistant,
+) -> ExtractResponse:
+    """Suggestions from a description in English, Hindi or Hinglish. **Nothing is planned.**
+
+    The description goes to an external AI service. Numbers that look like IDs are removed first,
+    but that cannot catch everything. Neither the text nor the answer is stored or logged here.
+    Unless `/ai/status` says `real_cases`, only a demonstration with an invented story is accepted.
+    Show every suggestion to the user, and put only what they confirm into the `case`.
+    """
+    return await assistant.extract(request, source)
 
 
 @router.post(

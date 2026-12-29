@@ -7,7 +7,7 @@ import { Panel, Problem } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FactInput } from "@/components/ui/fact-input";
-import { GoalChoices } from "@/components/wizard/steps";
+import { GoalChoices } from "@/components/wizard/goal-choices";
 import type { ApiProblem } from "@/lib/api/client";
 import type { Catalogue, PlanResponse, SuggestedEvent } from "@/lib/api/schema";
 import { answerText } from "@/lib/format";

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 import type {
   BlockReason,
+  ExtractResponse,
   PlanResponse,
   ReplanResponse,
 } from "@/lib/api/schema";
@@ -37,3 +38,6 @@ export function onHold(reason: BlockReason): PlanResponse {
   ];
   return reply;
 }
+
+export const extractReply = (): ExtractResponse =>
+  structuredClone(examples.extract);

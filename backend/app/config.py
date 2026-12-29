@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import AnyHttpUrl, Field, TypeAdapter, field_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, TypeAdapter, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -19,6 +19,17 @@ class Settings(BaseSettings):
     solver_time_limit_seconds: float = Field(default=10, gt=0)
     max_concurrent_plans: int = Field(default=2, ge=1)
     max_request_bytes: int = Field(default=65_536, ge=1_024)
+    # AI help. Everything else works without it. SecretStr keeps the key out of logs and errors.
+    ai_enabled: bool = True
+    # Real people may only be described once the provider's terms and billing have been reviewed.
+    ai_real_cases: bool = False
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = ""
+    ai_timeout_seconds: float = Field(default=30, gt=0, le=120)
+    ai_max_attempts: int = Field(default=3, ge=1, le=4)
+    ai_max_description_characters: int = Field(default=2_000, ge=100, le=10_000)
+    ai_requests_per_minute: int = Field(default=10, ge=1)
+    ai_max_concurrent: int = Field(default=2, ge=1)
     # NoDecode: a comma-separated list instead of JSON.
     cors_origins: Annotated[tuple[str, ...], NoDecode] = (
         "http://localhost:3000",

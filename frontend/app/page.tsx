@@ -142,7 +142,10 @@ export default function Home() {
           <p className="mt-2 text-muted-foreground">
             There is no account. The planning service receives your ticked
             answers to work out a plan, and does not store them. A copy stays in
-            this browser tab until you close it or start over.
+            this browser tab until you close it or start over. Entering
+            your details manually sends nothing to an AI service. Descriptions
+            in your own words do go to an external one, so they are only open
+            for the demonstration, with invented stories.
           </p>
         </div>
         <div className="rounded-xl border bg-card p-6 shadow-card">

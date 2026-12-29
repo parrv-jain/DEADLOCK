@@ -2,11 +2,13 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7) and replanning (Phase 8) work and are merged into `develop`. Not started: verified rules (Phase 4; all 19 real rules are drafts awaiting verification by a person), AI extraction (Phase 9), persistence and deployment. Next: AI extraction and rule verification on `feature/ai-rules`, once instructed.
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Not started: verified rules (Phase 4; all 19 real rules are drafts awaiting verification by a person), persistence and deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: rule verification, once instructed.
 
 **Priority now:** a fully working end-to-end application before the deadline.
 
 **Deadline: 29 December 2026.** The submission needs a GitHub repository, a live demo link and a demonstration video.
+
+**Phase numbers:** the numbers in this file count. The Gemini integration was requested as "Phase 6" in conversation; it is Phase 9 here. Phase 6 is still the core UI.
 
 ## Order of work
 
@@ -164,13 +166,16 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md).
 
 ## Phase 9: AI extraction
 
-- [ ] Redaction of ID-like numbers, tested with spaced and hyphenated forms
-- [ ] LLM adapter configured by environment variables
-- [ ] Structured extraction with schema validation
-- [ ] Extracted facts pre-fill the existing checklist, with uncertain ones flagged
-- [ ] Connect `components/describe-input.tsx`, which is switched off until then
-- [ ] Fallback to the manual checklist on failure, timeout or missing key
-- [ ] Sample descriptions: vague, contradictory, containing numbers, containing instructions to the model
+- [x] Redaction of ID-like numbers, tested with spaced and hyphenated forms
+- [x] LLM adapter configured by environment variables
+- [x] Structured extraction with schema validation, and a quote from the text for every finding
+- [x] Extracted facts pre-fill the existing checklist, with uncertain ones flagged
+- [x] Description as a second way through the wizard, with a review before the usual confirmation
+- [x] Fallback to the manual checklist on failure, timeout or missing key
+- [x] Sample descriptions: vague, contradictory, containing numbers, containing instructions to the model
+- [x] Same facts from English, Hindi and Hinglish, checked with the real model
+- [x] Real cases are kept away from the AI service: enforced by the server, off by default
+- [ ] Open, before `AI_REAL_CASES=true`: a key with billing, and Google's terms on age and consumer use settled (see [extraction/README.md](backend/app/extraction/README.md#privacy))
 
 **Done when:** no unconfirmed fact can reach the engine and no test number appears in LLM requests, logs or the database.
 
@@ -208,7 +213,7 @@ The graph, optimiser, deadlock detection and replanning come first. With this de
 ## Decisions
 
 - Region: Delhi (NCT), plus national rules.
-- LLM: Gemini Flash family with structured JSON output; exact model chosen in Phase 9.
+- LLM: Gemini Flash family with structured JSON output; `gemini-3.5-flash-lite`, chosen in Phase 9.
 - GitHub: private repository `DEADLOCK`, made public before submission.
 - Deployment: after the app works locally, on the user's instruction. It is needed for the live demo link, so leave time for it and the video.
 

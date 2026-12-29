@@ -12,6 +12,7 @@ class FieldProblem:
 class ServiceError(Exception):
     status = 400
     code = "bad_request"
+    retry_after: int | None = None  # Seconds.
 
     def __init__(self, message: str, details: list[FieldProblem] | None = None) -> None:
         super().__init__(message)
@@ -35,3 +36,4 @@ class UnknownScenario(ServiceError):
 class Busy(ServiceError):
     status = 503
     code = "busy"
+    retry_after = 5

@@ -1,6 +1,9 @@
 import type {
+  AiStatus,
   Catalogue,
   ErrorResponse,
+  ExtractRequest,
+  ExtractResponse,
   PlanRequest,
   PlanResponse,
   ReplanRequest,
@@ -17,6 +20,8 @@ export const API_URL = (
 const READ_TIMEOUT_MS = 15_000;
 // Replanning may solve twice, for up to 10 seconds each, after waiting for a free slot.
 const PLAN_TIMEOUT_MS = 60_000;
+// The backend gives the AI service 30 seconds by default.
+const EXTRACT_TIMEOUT_MS = 45_000;
 
 export type ApiProblem = {
   kind: "unreachable" | "timeout" | "rejected" | "busy" | "server";
@@ -57,13 +62,18 @@ export const paths = {
   scenarios: (): Path<ScenarioList> => "scenarios",
   scenario: (id: string): Path<ScenarioDetail> =>
     `scenarios/${encodeURIComponent(id)}`,
+  aiStatus: (): Path<AiStatus> => "ai/status",
 };
 
 export function get<T>(path: Path<T>, signal?: AbortSignal): Promise<T> {
   return request<T>(path, { signal }, READ_TIMEOUT_MS);
 }
 
-function post<T>(path: string, body: unknown): Promise<T> {
+function post<T>(
+  path: string,
+  body: unknown,
+  timeoutMs = PLAN_TIMEOUT_MS,
+): Promise<T> {
   return request<T>(
     path,
     {
@@ -71,7 +81,7 @@ function post<T>(path: string, body: unknown): Promise<T> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     },
-    PLAN_TIMEOUT_MS,
+    timeoutMs,
   );
 }
 
@@ -79,6 +89,9 @@ export const api = {
   get,
   plan: (body: PlanRequest) => post<PlanResponse>("plan", body),
   replan: (body: ReplanRequest) => post<ReplanResponse>("replan", body),
+  /** Returns suggestions only. The description must not be kept anywhere else. */
+  extract: (body: ExtractRequest) =>
+    post<ExtractResponse>("extract", body, EXTRACT_TIMEOUT_MS),
 };
 export type Api = typeof api;
 
@@ -125,7 +138,10 @@ function describe(status: number, body: unknown): ApiProblem {
   const details = (error?.details ?? []).map((detail) =>
     detail.field ? `${detail.field}: ${detail.message}` : detail.message,
   );
-  if (status === 503) {
+  if (error?.code === "ai_timeout") {
+    return { kind: "timeout", message: error.message, details };
+  }
+  if (status === 503 || status === 429) {
     return {
       kind: "busy",
       message: error?.message ?? "The planning service is busy.",
@@ -141,7 +157,10 @@ function describe(status: number, body: unknown): ApiProblem {
   }
   return {
     kind: "server",
-    message: "Something went wrong in the planning service.",
+    message:
+      error?.code === "ai_invalid_answer"
+        ? error.message
+        : "Something went wrong in the planning service.",
     details,
   };
 }

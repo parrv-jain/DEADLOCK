@@ -4,11 +4,11 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. AI extraction is not built; the checklist does not need it. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
-AI only turns a description into facts, which the user confirms. A deterministic AND/OR graph and the OR-Tools CP-SAT solver decide the plan, using only rules with an official source and a verification date.
+AI helps understand your situation. Recovery plans are generated using the deterministic recovery engine, not invented by AI. The user checks every suggestion, then confirms the whole case before anything is planned. A deterministic AND/OR graph and the OR-Tools CP-SAT solver decide the plan, using only rules with an official source and a verification date.
 
 **Never enter Aadhaar numbers, other ID numbers, biometrics or document scans.**
 
@@ -35,7 +35,7 @@ App: http://localhost:3000. API docs: http://localhost:8000/docs.
 
 ## Run without a database (Git Bash)
 
-Neither a database nor an API key is needed. After setup, use two terminals.
+Neither a database nor an API key is needed. After setup, use two terminals, for example in VS Code: Terminal > New Terminal, then choose Git Bash.
 
 Terminal 1, backend:
 
@@ -58,11 +58,26 @@ Open http://localhost:3000. For the faster production version, replace the last 
 |---|---|
 | `/` | What DEADLOCK does |
 | `/demo` | Fictional cases to load with one click |
-| `/start` | The checklist, ending in a confirmation |
+| `/start` | The checklist or, in a demonstration, a description. Both end in a confirmation |
 | `/plan` | Actions, timeline, graph, alternatives, history, replanning |
 | `/rules` | Every rule with its source and verification status |
 
 The browser calls the API directly. If the backend is not at `http://127.0.0.1:8000`, copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local`, set `NEXT_PUBLIC_API_URL`, and restart or rebuild. The backend must list the address of the frontend in `CORS_ORIGINS`; ports 3000 on `localhost` and `127.0.0.1` are allowed by default.
+
+## AI help (optional)
+
+1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. In `backend/.env`, set `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite`. The file is ignored by Git. Never put the key into a `NEXT_PUBLIC_` variable or into chat.
+3. Restart the backend. On `/demo`, **Describe it in your own words** now appears.
+
+Check the key and the model with invented stories. This sends 8 requests to Google:
+
+```bash
+cd /c/dev/deadlock/backend
+.venv/Scripts/python.exe -m live.check_gemini
+```
+
+Descriptions go to Google. Without billing on the key's project, Google may use them to improve its products and asks not to submit personal information. Therefore only the fictional demonstrations can be described, with invented stories, until the terms and billing have been reviewed (`AI_REAL_CASES=false`). See [Privacy](backend/app/extraction/README.md#privacy).
 
 ## Demonstration
 
@@ -72,6 +87,8 @@ The browser calls the API directly. If the backend is not at `http://127.0.0.1:8
 4. Refuse the citizen card interview. Four goals are on hold because something is missing. This is not a deadlock.
 5. Under "What if", let the town hall refuse statements from neighbours. Now three documents are in a genuine deadlock.
 6. Choose **I have this** beside the bank booklet. Everything can be recovered again.
+
+To start from a description instead, choose **Describe it in your own words** on `/demo`, pick an example text, and select **Analyse My Situation**. Correct the suggestions, use them, and confirm the case.
 
 ## API example
 
@@ -106,11 +123,17 @@ Add `--json` for the full result.
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
-The browser test walks through the demonstration above with the Chrome or Edge already installed. Start backend and frontend first, then:
+The browser tests walk through both demonstrations above with the Chrome or Edge already installed. Start backend and frontend first, then:
 
 ```bash
 cd /c/dev/deadlock/frontend
 npm run test:e2e     # screenshots in e2e/screenshots
+```
+
+They use a recorded AI answer. To ask the real service, which sends one request and can answer differently each time:
+
+```bash
+AI_LIVE=1 node e2e/describe.mjs
 ```
 
 ## Limitations
@@ -119,6 +142,7 @@ npm run test:e2e     # screenshots in e2e/screenshots
 - Times are calendar days and mostly estimates. Weekends, holidays and appointments are not modelled.
 - Answers stay in the browser tab until it is closed. There are no accounts and nothing is stored on the server.
 - An application cannot be marked as in progress yet.
+- AI can misunderstand a text, and removing ID numbers before sending does not catch everything. Languages other than English, Hindi and Hinglish are not tested.
 
 ## Branches
 

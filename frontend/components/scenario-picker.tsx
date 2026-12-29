@@ -24,8 +24,10 @@ export function ScenarioPicker() {
   const { data, problem, retry } = useApi(paths.scenarios());
   const { pending, problem: loadProblem } = useSession();
 
-  async function open(id: string) {
-    if (await sessionStore.loadScenario(id)) router.push("/start");
+  const ai = useApi(paths.aiStatus());
+
+  async function open(id: string, describe = false) {
+    if (await sessionStore.loadScenario(id, describe)) router.push("/start");
   }
 
   if (problem) {
@@ -48,6 +50,9 @@ export function ScenarioPicker() {
         scenarios={data.scenarios}
         busy={pending !== null}
         onOpen={open}
+        onDescribe={
+          ai.data?.available ? (id) => void open(id, true) : undefined
+        }
       />
     </div>
   );
@@ -57,16 +62,19 @@ export function ScenarioCards({
   scenarios,
   busy,
   onOpen,
+  onDescribe,
 }: {
   scenarios: ScenarioSummary[];
   busy: boolean;
   onOpen: (id: string) => void;
+  /** Only while AI help is available. */
+  onDescribe?: (id: string) => void;
 }) {
   if (scenarios.length === 0) {
     return (
       <Notice title="There are no demonstrations right now">
-        The planning service did not offer any. You can still start with your own
-        case.
+        The planning service did not offer any. You can still start with your
+        own case.
       </Notice>
     );
   }
@@ -85,14 +93,21 @@ export function ScenarioCards({
           <h2 className="text-2xl font-bold">{main.title}</h2>
           <p className="mt-2 max-w-3xl text-lg">{main.description}</p>
           <p className="mt-2 text-muted-foreground">{facts(main)}</p>
-          <Button
-            size="lg"
-            className="mt-5"
-            disabled={busy}
-            onClick={() => onOpen(main.id)}
-          >
-            Load this case
-          </Button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button size="lg" disabled={busy} onClick={() => onOpen(main.id)}>
+              Load this case
+            </Button>
+            {onDescribe && (
+              <Button
+                size="lg"
+                variant="outline"
+                disabled={busy}
+                onClick={() => onDescribe(main.id)}
+              >
+                Describe it in your own words
+              </Button>
+            )}
+          </div>
         </Panel>
       )}
       {others.length > 0 && (

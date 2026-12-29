@@ -3,17 +3,17 @@
 import { Pencil } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
-import { DescribeInput } from "@/components/describe-input";
 import { PreferencePicker } from "@/components/preference-picker";
 import { Notice, Panel } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
 import { FactInput } from "@/components/ui/fact-input";
+import { GoalChoices } from "@/components/wizard/goal-choices";
 import type { Catalogue, CatalogueItem } from "@/lib/api/schema";
 import { answerText } from "@/lib/format";
 import { INCIDENTS, OBJECTIVES } from "@/lib/labels";
 import type { Draft, Incident } from "@/lib/session";
-import { setFact, setHeld, toggle } from "@/lib/wizard";
+import { choose, setFact, setHeld, toggle } from "@/lib/wizard";
 
 export type StepProps = {
   draft: Draft;
@@ -64,6 +64,7 @@ export function HappenedStep({ draft, update }: StepProps) {
               update((d) => ({
                 ...d,
                 case: { ...d.case, jurisdiction: "delhi" },
+                chosen: choose(d, "area"),
               }))
             }
             title="Delhi"
@@ -77,6 +78,7 @@ export function HappenedStep({ draft, update }: StepProps) {
               update((d) => ({
                 ...d,
                 case: { ...d.case, jurisdiction: "national" },
+                chosen: choose(d, "area"),
               }))
             }
             title="Elsewhere in India"
@@ -84,7 +86,6 @@ export function HappenedStep({ draft, update }: StepProps) {
           />
         </div>
       </fieldset>
-      <DescribeInput />
     </div>
   );
 }
@@ -195,52 +196,17 @@ export function GoalsStep({ draft, catalogue, update }: StepProps) {
   );
 }
 
-export function GoalChoices({
-  goals,
-  held,
-  chosen,
-  onPick,
-}: {
-  goals: CatalogueItem[];
-  held: string[];
-  chosen: string[];
-  onPick: (item: string) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-3 text-lg text-muted-foreground">
-        Choose all that you need. Anything required along the way is added to the
-        plan by itself.
-      </legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {goals.map((item) => (
-          <Choice
-            key={item.id}
-            type="checkbox"
-            checked={chosen.includes(item.id)}
-            disabled={held.includes(item.id)}
-            onChange={() => onPick(item.id)}
-            title={item.name}
-            text={held.includes(item.id) ? "You have this." : item.description}
-            aside={
-              item.verified_routes === 0 && (
-                <span className="mt-1 block text-sm font-semibold text-amber">
-                  Unverified leads only, no plan yet
-                </span>
-              )
-            }
-          />
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 export function MattersStep({ draft, update }: StepProps) {
   return (
     <PreferencePicker
       value={draft.preferences}
-      onChange={(preferences) => update((d) => ({ ...d, preferences }))}
+      onChange={(preferences) =>
+        update((d) => ({
+          ...d,
+          preferences,
+          chosen: choose(d, "objective"),
+        }))
+      }
     />
   );
 }

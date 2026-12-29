@@ -2,26 +2,41 @@
  * Everything the app remembers, in one store outside React so that it can be tested alone.
  * The API is stateless: this store holds the case and swaps it for the one each reply returns.
  */
-import { ApiError, api, paths, type Api, type ApiProblem } from "@/lib/api/client";
+import {
+  ApiError,
+  api,
+  paths,
+  type Api,
+  type ApiProblem,
+} from "@/lib/api/client";
 import type {
   CaseState,
+  ExtractResponse,
   PlanResponse,
   Preferences,
   ReplanRequest,
   ReplanResponse,
 } from "@/lib/api/schema";
+import { applyReview, startReview, type Review } from "@/lib/review";
+import { firstOpenStep } from "@/lib/wizard";
 
 export type ReplanEvent = ReplanRequest["event"];
 export type Incident = "flood" | "fire" | "theft" | "other";
 export type ScenarioRef = { id: string; title: string };
 
+export type Method = "describe" | "manual";
+export type Chosen = "area" | "objective";
+
 /** Answers in the wizard, before anything is confirmed. */
 export type Draft = {
   step: number;
+  method: Method | null;
   incident: Incident | null;
   scenario: ScenarioRef | null;
   case: CaseState;
   preferences: Preferences;
+  /** Answers that have a default value, once the user has really chosen them. */
+  chosen: Chosen[];
 };
 
 export type LogEntry = { label: string; headline: string; notes: string[] };
@@ -31,7 +46,8 @@ export type Session = {
   scenario: ScenarioRef | null;
   response: PlanResponse;
   /** The last replanning, until dismissed. */
-  latest: (Pick<ReplanResponse, "changes" | "previous"> & { label: string }) | null;
+  latest:
+    (Pick<ReplanResponse, "changes" | "previous"> & { label: string }) | null;
   log: LogEntry[];
 };
 
@@ -43,7 +59,15 @@ export type State = {
   /** What is being worked on. While set, no other request is started. */
   pending: string | null;
   problem: ApiProblem | null;
+  /** The user's own words and what was read from them. Only in memory, never in storage. */
+  description: string;
+  reading: Reading | null;
 };
+
+/** Suggestions, and what the user has made of them so far. */
+export type Reading = { extraction: ExtractResponse; review: Review };
+
+const NOTHING_DESCRIBED = { description: "", reading: null };
 
 export const CONFIRM_STEP = 4;
 export const STORAGE_KEY = "deadlock.session.v1";
@@ -51,6 +75,7 @@ export const STORAGE_KEY = "deadlock.session.v1";
 export function emptyDraft(): Draft {
   return {
     step: 0,
+    method: null,
     incident: null,
     scenario: null,
     case: {
@@ -67,6 +92,7 @@ export function emptyDraft(): Draft {
       objective: "fastest",
       weights: { time: 1, cost: 1, visits: 1 },
     },
+    chosen: [],
   };
 }
 
@@ -76,14 +102,12 @@ const INITIAL: State = {
   session: null,
   pending: null,
   problem: null,
+  ...NOTHING_DESCRIBED,
 };
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 
-export function createSessionStore(
-  client: Api,
-  storage: () => Storage | null,
-) {
+export function createSessionStore(client: Api, storage: () => Storage | null) {
   let state = INITIAL;
   /** Changes on reset, so that a late reply cannot bring an old session back. */
   let generation = 0;
@@ -108,7 +132,8 @@ export function createSessionStore(
     try {
       const saved = JSON.parse(storage()?.getItem(STORAGE_KEY) ?? "null");
       if (saved?.draft?.case && saved.draft.preferences) {
-        return { draft: saved.draft, session: saved.session ?? null };
+        const draft = { ...emptyDraft(), ...saved.draft };
+        return { draft, session: saved.session ?? null };
       }
     } catch {
       // Unreadable: start fresh.
@@ -155,19 +180,90 @@ export function createSessionStore(
       set({ draft: change(state.draft), problem: null });
     },
 
-    /** Fills the wizard with a demonstration and opens the confirmation step. */
-    loadScenario(id: string) {
+    /** Leaves a demonstration. Nothing of it may stay. */
+    startOwnCase() {
+      set({ draft: emptyDraft(), problem: null, ...NOTHING_DESCRIBED });
+    },
+
+    setDescription(description: string) {
+      set({ description, problem: null });
+    },
+
+    /** Asks for suggestions. The draft stays as it is until the user accepts them. */
+    readDescription() {
+      const { description, draft } = state;
+      if (!description.trim()) return Promise.resolve(false);
+      return run(
+        "Reading your description",
+        () => client.extract({ description, case: draft.case }),
+        (extraction) => ({
+          reading: {
+            extraction,
+            review: startReview(state.draft, extraction),
+          },
+        }),
+      );
+    },
+
+    /** Stops waiting. A late reply is ignored. The text stays. */
+    stopReading() {
+      if (!state.pending) return;
+      generation += 1;
+      set({ pending: null });
+    },
+
+    changeReview(change: (review: Review) => Review) {
+      const { reading } = state;
+      if (reading) {
+        set({ reading: { ...reading, review: change(reading.review) } });
+      }
+    },
+
+    discardReading() {
+      set({ reading: null, problem: null });
+    },
+
+    /** The user has checked the suggestions. They become answers, which are still to confirm. */
+    acceptReading() {
+      const { reading, draft } = state;
+      if (!reading) return;
+      const { extraction, review } = reading;
+      if (
+        extraction.mode !== draft.case.mode ||
+        extraction.scenario_id !== draft.case.scenario_id
+      ) {
+        set({ reading: null });
+        return;
+      }
+      const next = applyReview(draft, review);
+      set({
+        draft: { ...next, step: firstOpenStep(next) ?? CONFIRM_STEP },
+        problem: null,
+        ...NOTHING_DESCRIBED,
+      });
+    },
+
+    /**
+     * Fills the wizard with a demonstration and opens the confirmation step. To describe it
+     * instead, the wizard starts with an empty case under the same invented rules.
+     */
+    loadScenario(id: string, describe = false) {
       return run(
         "Loading the demonstration",
         () => client.get(paths.scenario(id)),
         (scenario) => ({
           draft: {
-            step: CONFIRM_STEP,
+            step: describe ? 0 : CONFIRM_STEP,
+            method: describe ? "describe" : "manual",
             incident: null,
             scenario: { id: scenario.id, title: scenario.title },
-            case: scenario.case,
+            case: describe
+              ? { ...scenario.case, held: [], facts: {}, goals: [] }
+              : scenario.case,
             preferences: scenario.preferences,
+            chosen: [],
           },
+          ...NOTHING_DESCRIBED,
         }),
       );
     },
@@ -177,8 +273,7 @@ export function createSessionStore(
       const { draft } = state;
       return run(
         "Working out your recovery plan",
-        () =>
-          client.plan({ case: draft.case, preferences: draft.preferences }),
+        () => client.plan({ case: draft.case, preferences: draft.preferences }),
         (response) => ({
           session: {
             incident: draft.incident,
@@ -229,12 +324,15 @@ export function createSessionStore(
       set({
         draft: {
           step: CONFIRM_STEP,
+          method: "manual",
           incident: session.incident,
           scenario: session.scenario,
           case: session.response.case,
           preferences: session.response.preferences,
+          chosen: ["area", "objective"],
         },
         problem: null,
+        ...NOTHING_DESCRIBED,
       });
     },
 

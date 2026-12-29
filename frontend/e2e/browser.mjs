@@ -42,6 +42,10 @@ export async function openBrowser(shots) {
   let next = 0;
   const waiting = new Map();
   const errors = [];
+  /** Prepared answers by the end of the address. See `answer`. */
+  const answers = new Map();
+  // The page may give up a request before it is answered.
+  const cancelled = () => {};
   socket.addEventListener("message", ({ data }) => {
     const message = JSON.parse(data);
     if (message.id) {
@@ -49,6 +53,23 @@ export async function openBrowser(shots) {
       waiting.delete(message.id);
       if (message.error) reject(new Error(message.error.message));
       else resolve(message.result);
+    } else if (message.method === "Fetch.requestPaused") {
+      const { requestId, request } = message.params;
+      const path = [...answers.keys()].find((end) => request.url.endsWith(end));
+      if (!path || request.method === "OPTIONS") {
+        send("Fetch.continueRequest", { requestId }).catch(cancelled);
+        return;
+      }
+      const { status, body } = answers.get(path);
+      send("Fetch.fulfillRequest", {
+        requestId,
+        responseCode: status,
+        responseHeaders: [
+          { name: "Access-Control-Allow-Origin", value: "*" },
+          { name: "Content-Type", value: "application/json" },
+        ],
+        body: Buffer.from(JSON.stringify(body)).toString("base64"),
+      }).catch(cancelled);
     } else if (message.method === "Runtime.exceptionThrown") {
       const details = message.params.exceptionDetails;
       errors.push(details.exception?.description ?? details.text);
@@ -91,8 +112,8 @@ export async function openBrowser(shots) {
     return result.value;
   }
 
-  async function until(expression, what) {
-    for (let i = 0; i < 150; i += 1) {
+  async function until(expression, what, seconds = 15) {
+    for (let i = 0; i < seconds * 10; i += 1) {
       const value = await evaluate(expression).catch(() => null);
       if (value) return value;
       await sleep(100);
@@ -123,10 +144,47 @@ export async function openBrowser(shots) {
         url,
       );
     },
-    see: (text) =>
+    /** Replaces the server's answer to one address. Null lets requests through again. */
+    answer: async (path, body, status = 200) => {
+      if (body === null) answers.delete(path);
+      else answers.set(path, { status, body });
+      if (answers.size) {
+        await send("Fetch.enable", {
+          patterns: [...answers.keys()].map((end) => ({ urlPattern: `*${end}` })),
+        });
+      } else {
+        await send("Fetch.disable");
+      }
+    },
+    /** Types into the visible field with this label. */
+    type: async (label, text) => {
+      const field = `(() => {
+        const label = [...document.querySelectorAll("label")].find((e) => e.checkVisibility() && e.innerText.startsWith(${JSON.stringify(label)}));
+        return label && document.getElementById(label.htmlFor);
+      })()`;
+      await until(`Boolean(${field})`, `field “${label}”`);
+      await evaluate(`(() => { const e = ${field}; e.focus(); e.select?.(); })()`);
+      if (text) await send("Input.insertText", { text });
+      else await evaluate(`document.execCommand("delete")`);
+    },
+    /** Picks an option of the visible list with this label, by its text. */
+    choose: async (label, option) => {
+      const done = await evaluate(`(() => {
+        const label = [...document.querySelectorAll("label")].find((e) => e.checkVisibility() && e.innerText.startsWith(${JSON.stringify(label)}));
+        const select = label && document.getElementById(label.htmlFor);
+        const wanted = select && [...select.options].find((o) => o.text === ${JSON.stringify(option)});
+        if (!wanted) return false;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(select, wanted.value);
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      })()`);
+      if (!done) throw new Error(`No option “${option}” in “${label}”`);
+    },
+    see: (text, seconds) =>
       until(
         `document.body.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())})`,
         `text “${text}”`,
+        seconds,
       ),
     has: (text) =>
       evaluate(

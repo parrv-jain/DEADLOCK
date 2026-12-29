@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { openBrowser } from "./browser.mjs";
 
-const SITE = process.env.SITE_URL ?? "http://127.0.0.1:3000";
+const SITE = process.env.SITE_URL ?? "http://localhost:3000";
 const shots = fileURLToPath(new URL("screenshots", import.meta.url));
 mkdirSync(shots, { recursive: true });
 
@@ -234,6 +234,8 @@ try {
   await page.click("Delete and start over");
   await page.see("What happened?");
   assert.equal(await page.has("Demonstration:"), false);
+  // Already chosen where only demonstrations may be described, or without AI.
+  await page.click("Enter Details Manually");
   await page.click("Continue");
   await page.see("Choose what happened");
   await page.click("Theft");
