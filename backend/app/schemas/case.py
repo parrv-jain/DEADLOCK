@@ -1,5 +1,6 @@
 """What a client sends. The API keeps nothing, so every request carries the whole case."""
 
+from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
@@ -41,9 +42,14 @@ class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# Old enough for any application that is still open.
+ReportedDate = Annotated[date, Field(ge=date(2000, 1, 1))]
+
+
 class ApplicationResult(StrEnum):
     RECOVERED = "recovered"
     REFUSED = "refused"
+    STOPPED = "stopped"  # Given up by the person. The route can be started again.
 
 
 class PastApplication(RequestModel):
@@ -54,6 +60,42 @@ class PastApplication(RequestModel):
     paid_paise: Paise | None = Field(default=None, description="What was really paid, if known.")
     visits: Count | None = None
     days: Count | None = None
+
+
+class TimeLeft(StrEnum):
+    FROM_RULE = "from_rule"  # Nobody said anything, so the usual time counts from the start.
+    REPORTED = "reported"  # The person was told, or knows, how many days are left.
+    UNKNOWN = "unknown"  # Nobody can say. Never replaced by a number.
+
+
+class ProgressReport(RequestModel):
+    """How an application stands. No reference number, no name and no notes: none are needed."""
+
+    started_on: ReportedDate = Field(description="The day it was handed in.")
+    fee_paid: bool = Field(default=False, strict=True)
+    paid_paise: Paise | None = Field(
+        default=None, description="What was really paid so far. Only if `fee_paid`."
+    )
+    visits_done: Count = Field(default=0, description="Office visits already made for it.")
+    time_left: TimeLeft = TimeLeft.FROM_RULE
+    days_left: Count | None = Field(
+        default=None, description="Only for `reported`: days left on the day of the report."
+    )
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.paid_paise is not None and not self.fee_paid:
+            raise ValueError("paid_paise needs fee_paid")
+        if (self.days_left is not None) != (self.time_left is TimeLeft.REPORTED):
+            raise ValueError("days_left belongs to time_left 'reported', which must have it")
+        return self
+
+
+class ApplicationInProgress(ProgressReport):
+    """Handed in and without a result. Its document is not in `held` until the person has it."""
+
+    route: RouteId
+    reported_on: ReportedDate = Field(description="The day of the newest report.")
 
 
 class CaseState(RequestModel):
@@ -75,6 +117,11 @@ class CaseState(RequestModel):
     goals: ItemIds = Field(default=[], description="What the person wants to recover.")
     refused_routes: RouteIds = Field(default=[], description="Routes an office refused.")
     history: list[PastApplication] = Field(default=[], max_length=MAX_ENTRIES)
+    in_progress: list[ApplicationInProgress] = Field(
+        default=[],
+        max_length=MAX_ENTRIES,
+        description="Applications without a result yet. Changes only through events.",
+    )
 
     @model_validator(mode="after")
     def _one_dataset(self) -> Self:
@@ -105,6 +152,30 @@ class Preferences(RequestModel):
 
 
 # Events
+
+
+class ApplicationStarted(ProgressReport):
+    """An application was handed in. Everything it requires must be held."""
+
+    type: Literal["application_started"]
+    route: RouteId
+
+
+class ProgressUpdated(ProgressReport):
+    """The complete new state of an application in progress. It replaces the earlier report."""
+
+    type: Literal["progress_updated"]
+    route: RouteId
+
+
+class ApplicationStopped(RequestModel):
+    """The person gave up an application in progress. No refund is assumed."""
+
+    type: Literal["application_stopped"]
+    route: RouteId
+    by_mistake: bool = Field(
+        default=False, strict=True, description="It was never handed in, so nothing is recorded."
+    )
 
 
 class RouteRefused(RequestModel):
@@ -156,7 +227,15 @@ class PreferencesChanged(RequestModel):
 
 
 ReplanEvent = Annotated[
-    RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged,
+    ApplicationStarted
+    | ProgressUpdated
+    | ApplicationStopped
+    | RouteRefused
+    | ItemRecovered
+    | ItemFound
+    | FactCorrected
+    | GoalsChanged
+    | PreferencesChanged,
     Field(discriminator="type"),
 ]
 

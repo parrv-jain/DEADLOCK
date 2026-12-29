@@ -9,6 +9,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, Path, Request, Response, status
 from fastapi.responses import JSONResponse
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_response
 from app.config import Settings, get_settings
@@ -44,6 +46,7 @@ from app.services.saved_cases import (
     describe_old_plan,
 )
 
+PREFIX = "/api/v1/sessions"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 LONGEST_KEY = 100
 SECONDS_TO_WAIT_FOR_THE_DATABASE = 5
@@ -113,6 +116,26 @@ def install_session_errors(app: FastAPI) -> None:
 
     for kind in ERRORS:
         app.add_exception_handler(kind, answer)
+
+
+class CloseConnections:
+    """Ends the connection after every answer about saved cases.
+
+    The website passes these requests on and keeps the connection for the next one. The server
+    closes it after some idle seconds, and a request sent at that moment would be lost.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        async def closing_send(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)["Connection"] = "close"
+            await send(message)
+
+        concerned = scope["type"] == "http" and scope["path"].startswith(PREFIX)
+        await self.app(scope, receive, closing_send if concerned else send)
 
 
 # The cookie
@@ -204,7 +227,7 @@ NOT_YOURS = INVALID | _errors(
 CONFLICT = _errors(e409="Changed elsewhere, or the plan is out of date. Nothing was saved")
 
 router = APIRouter(
-    prefix="/api/v1/sessions",
+    prefix=PREFIX,
     tags=["Saved cases"],
     dependencies=[Depends(_own_website_only)],
     responses=_errors(

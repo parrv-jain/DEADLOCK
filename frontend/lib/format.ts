@@ -46,7 +46,7 @@ export function isAnswered(
 
 /** The API joins a question and its answer with a colon, as in "Registered?: yes". */
 export function question(text: string): string {
-  return text.replace("?:", "?");
+  return text.replaceAll("?:", "?");
 }
 
 export function list(names: string[], joiner = "and"): string {
@@ -62,4 +62,9 @@ export function date(iso: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+/** Today's date at the offices, as the backend counts it. */
+export function today(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }

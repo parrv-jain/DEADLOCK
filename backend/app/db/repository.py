@@ -448,6 +448,7 @@ def _plan_summaries(
             result["headline"].label("headline"),
             result["goals_blocked"].label("goals_blocked"),
             result["plan"]["goals"].label("goals_planned"),
+            result["plan"]["open_ended"].label("open_ended"),
         )
         .where(*conditions)
         .order_by(PlanRow.session_id, PlanRow.version)
@@ -490,6 +491,7 @@ def _plan_summaries(
                 headline=plan.headline,
                 goals_planned=tuple(plan.goals_planned or ()),
                 goals_blocked=tuple(plan.goals_blocked),
+                open_ended=tuple(plan.open_ended or ()),
                 options=options_of.get(plan.id, ()),
                 created_at=plan.created_at,
             )

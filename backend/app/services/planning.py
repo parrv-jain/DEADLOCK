@@ -2,12 +2,13 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 from functools import lru_cache
 from threading import BoundedSemaphore
 
 from app.config import get_settings
 from app.engine.analysis import analyse
-from app.engine.case import Case, CaseError
+from app.engine.case import CaseError
 from app.engine.case import check_case as check_engine_case
 from app.engine.compare import compare_plans
 from app.engine.objectives import Weights
@@ -35,7 +36,9 @@ from app.schemas.responses import (
     ReplanResponse,
     ValueBasis,
 )
+from app.services import progress
 from app.services.catalogue import LoadedRules, RuleCatalogue
+from app.services.checklist import make_checklist
 from app.services.errors import Busy, FieldProblem, InvalidCase
 from app.services.events import apply_event
 
@@ -44,51 +47,65 @@ SECONDS_TO_WAIT_FOR_A_SLOT = 5
 
 def check_case(case: CaseState, rules: LoadedRules) -> None:
     """Whether every ID in the case exists in these rules. Raises InvalidCase."""
-    _check_history(case, rules)
+    day = progress.current_day()
+    _check_records(case, rules, day)
     with _readable_errors():
-        check_engine_case(_engine_case(case), rules.rule_set, rules.mode)
+        engine_case = progress.engine_case(case, rules.rule_set, day)
+        check_engine_case(engine_case, rules.rule_set, rules.mode)
 
 
 def analyse_case(request: AnalyseRequest, catalogue: RuleCatalogue) -> AnalyseResponse:
     rules = _load(request.case, catalogue)
-    _check_history(request.case, rules)
+    day = progress.current_day()
+    _check_records(request.case, rules, day)
     with _readable_errors():
-        analysis = analyse(rules.rule_set, _engine_case(request.case), **_context(rules))
+        engine_case = progress.engine_case(request.case, rules.rule_set, day)
+        analysis = analyse(rules.rule_set, engine_case, **_context(rules))
     graph = graph_view(rules.rule_set, analysis, whole_dataset=request.whole_graph)
     return AnalyseResponse(case=request.case, analysis=analysis, graph=graph)
 
 
-def plan_case(request: PlanRequest, catalogue: RuleCatalogue) -> PlanResponse:
-    return plan_with_rules(request, _load(request.case, catalogue))
+def plan_case(
+    request: PlanRequest, catalogue: RuleCatalogue, day: date | None = None
+) -> PlanResponse:
+    return plan_with_rules(request, _load(request.case, catalogue), day)
 
 
-def plan_with_rules(request: PlanRequest, rules: LoadedRules) -> PlanResponse:
+def plan_with_rules(
+    request: PlanRequest, rules: LoadedRules, day: date | None = None
+) -> PlanResponse:
+    """Day 0 of the plan is `day`, normally today."""
+    day = day or progress.current_day()
     with _solver_slot():
-        result = _plan(request.case, request.preferences, request.time_limit_seconds, rules)
-    return PlanResponse(**_plan_parts(request.case, request.preferences, result, rules))
+        result = _plan(request.case, request.preferences, request.time_limit_seconds, rules, day)
+    return PlanResponse(**_plan_parts(request.case, request.preferences, result, rules, day))
 
 
-def replan_case(request: ReplanRequest, catalogue: RuleCatalogue) -> ReplanResponse:
+def replan_case(
+    request: ReplanRequest, catalogue: RuleCatalogue, day: date | None = None
+) -> ReplanResponse:
     """The previous plan is worked out again, so a client cannot send a made-up one."""
     rules = _load(request.case, catalogue)
+    day = day or progress.current_day()
     with _solver_slot():
-        before = _plan(request.case, request.preferences, request.time_limit_seconds, rules)
-        return _replan(request, before, rules)
+        before = _plan(request.case, request.preferences, request.time_limit_seconds, rules, day)
+        return _replan(request, before, rules, day)
 
 
 def replan_from(request: ReplanRequest, before: PlanResult, rules: LoadedRules) -> ReplanResponse:
     """For a previous plan that this server saved itself. Never pass one from a client."""
     with _solver_slot():
-        return _replan(request, before, rules)
+        return _replan(request, before, rules, progress.current_day())
 
 
-def _replan(request: ReplanRequest, before: PlanResult, rules: LoadedRules) -> ReplanResponse:
-    case, preferences = apply_event(
-        request.case, request.preferences, request.event, rules.rule_set
-    )
-    after = _plan(case, preferences, request.time_limit_seconds, rules)
+def _replan(
+    request: ReplanRequest, before: PlanResult, rules: LoadedRules, day: date
+) -> ReplanResponse:
+    _check_records(request.case, rules, day)
+    case, preferences = apply_event(request.case, request.preferences, request.event, rules, day)
+    after = _plan(case, preferences, request.time_limit_seconds, rules, day)
     return ReplanResponse(
-        **_plan_parts(case, preferences, after, rules),
+        **_plan_parts(case, preferences, after, rules, day),
         event=request.event,
         previous=PreviousPlan(outcome=before.outcome, headline=before.headline, plan=before.plan),
         changes=compare_plans(before, after),
@@ -107,27 +124,21 @@ def _context(rules: LoadedRules) -> dict:
     return {"mode": rules.mode, "today": rules.today, "max_age_days": max_age_days}
 
 
-def _engine_case(case: CaseState) -> Case:
-    return Case(
-        held=frozenset(case.held),
-        goals=frozenset(case.goals),
-        facts=dict(case.facts),
-        jurisdiction=case.jurisdiction,
-        unavailable_rules=frozenset(case.refused_routes),
-    )
-
-
 def _plan(
-    case: CaseState, preferences: Preferences, time_limit: float | None, rules: LoadedRules
+    case: CaseState,
+    preferences: Preferences,
+    time_limit: float | None,
+    rules: LoadedRules,
+    day: date,
 ) -> PlanResult:
-    _check_history(case, rules)
+    _check_records(case, rules, day)
     most = get_settings().solver_time_limit_seconds
     weights = Weights(**preferences.weights.model_dump())
     options = PlanOptions(time_limit_seconds=min(time_limit or most, most), weights=weights)
     with _readable_errors():
         return make_plan(
             rules.rule_set,
-            _engine_case(case),
+            progress.engine_case(case, rules.rule_set, day),
             preferences.objective,
             options=options,
             **_context(rules),
@@ -158,6 +169,7 @@ def _readable_errors() -> Iterator[None]:
         "goals": "case.goals",
         "facts": "case.facts",
         "unavailable_rules": "case.refused_routes",
+        "in_progress": "case.in_progress",
     }
     try:
         yield
@@ -171,8 +183,9 @@ def _readable_errors() -> Iterator[None]:
         raise InvalidCase(details) from None
 
 
-def _check_history(case: CaseState, rules: LoadedRules) -> None:
-    problems = []
+def _check_records(case: CaseState, rules: LoadedRules, day: date) -> None:
+    """Whether finished work and applications in progress agree with the rest of the case."""
+    problems = list(progress.progress_problems(case, rules.rule_set, day))
     for index, entry in enumerate(case.history):
         field = f"case.history[{index}].route"
         rule = rules.rule_set.rules.get(entry.route)
@@ -192,7 +205,7 @@ def _check_history(case: CaseState, rules: LoadedRules) -> None:
 
 
 def _plan_parts(
-    case: CaseState, preferences: Preferences, result: PlanResult, rules: LoadedRules
+    case: CaseState, preferences: Preferences, result: PlanResult, rules: LoadedRules, day: date
 ) -> dict:
     return {
         "case": case,
@@ -201,6 +214,9 @@ def _plan_parts(
         "board": _board(result),
         "graph": graph_view(rules.rule_set, result.analysis),
         "history": _history(case, rules),
+        "progress": progress.summaries(case, result, rules.rule_set, day),
+        "checklist": make_checklist(case, result, rules),
+        "counted_from": day,
     }
 
 
@@ -208,6 +224,7 @@ def _board(result: PlanResult) -> Board:
     steps = result.plan.steps if result.plan else ()
     items = {item.id: item for item in result.analysis.items}
     return Board(
+        in_progress=[step.route for step in steps if step.bucket is Bucket.IN_PROGRESS],
         do_now=[step.route for step in steps if step.bucket is Bucket.DO_NOW],
         do_next=[step.route for step in steps if step.bucket is Bucket.DO_NEXT],
         on_hold=[

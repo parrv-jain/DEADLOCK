@@ -1,5 +1,6 @@
 import { CircleHelp, CircleSlash, LockKeyhole, Repeat } from "lucide-react";
 
+import { NextSteps } from "@/components/plan/guidance";
 import { RuleDetails } from "@/components/rules/rule-details";
 import { Status } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export function DeadlockNotice({
 /** Blocked goals with the backend's reasons. Only `circular` is called a deadlock. */
 export function OnHoldCard({
   hold,
+  nextSteps,
   response,
   rules,
   nameOf,
@@ -55,6 +57,7 @@ export function OnHoldCard({
   onAnswer,
 }: {
   hold: OnHoldItem;
+  nextSteps: string[];
   response: PlanResponse;
   rules: RuleInfo[];
   nameOf: NameOf;
@@ -109,6 +112,8 @@ export function OnHoldCard({
           {list(causes.map(nameOf))}
         </p>
       )}
+
+      <NextSteps steps={nextSteps} />
 
       {open.length > 0 && (
         <div className="mt-4">
@@ -200,6 +205,10 @@ export function OnHoldCard({
 
 export function routeText(route: RouteResult, nameOf: NameOf): string {
   if (route.excluded_because) return EXCLUSIONS[route.excluded_because];
+  if (route.status === "in_progress") return "You have applied. No result yet";
+  if (route.status === "other_in_progress") {
+    return "Another application for the same document is in progress";
+  }
   if (route.status === "needs_own_result") {
     return "Asks for the very document it would give you";
   }

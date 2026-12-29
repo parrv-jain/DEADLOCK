@@ -91,7 +91,7 @@ docs/             Research report, scheduling design, and the generated lists of
 - **Requirement group**: "at least *k* of these items". A route needs **all** its groups (**AND**). Some offices do not accept one item for two groups; this is stated per route.
 - **Eligibility**: conditions on facts that decide whether a route applies to a person. They filter routes before planning; they are not steps.
 - **Rule**: a route plus its eligibility, groups, office, fee, visits, duration, jurisdiction, source and status.
-- **Case**: confirmed facts, target items, preference and event log.
+- **Case**: confirmed facts, target items, applications in progress, preference and event log.
 - **Plan**: an immutable, versioned result. Replanning creates a new version.
 
 Rule status: `draft` (something is unknown), `review_ready` (complete, awaiting a person), `verified` (a person compared it with the source), `stale` (verification older than the configured limit), `rejected` (not a route, kept as a record).
@@ -114,9 +114,15 @@ Fees and durations carry their own provenance, `official` or `estimate`. Sources
 - **Every plan is checked** against the rules by `plan_check.py` before it is returned. A plan that fails is never shown.
 - **Minimum missing prerequisites**: the smallest set of items which, if held, makes the target reachable. Never offer the target itself as the answer.
 - **Determinism**: fixed CP-SAT seed, one worker, stable ordering of inputs, explicit time limit. Report whether a result is `OPTIMAL` or only `FEASIBLE`.
-- **Replanning**: apply one event to the case, re-solve, compare. Recovered items stay fixed, and past work never counts as remaining cost or time. Applications in progress should stay fixed too, but are not supported yet. A refusal affects this case only and never edits a shared rule. An extra requirement reported by a user is labelled user-reported.
+- **Replanning**: apply one event to the case, re-solve, compare. Recovered items stay fixed, and past work never counts as remaining cost or time. Applications in progress are planned with what is left of them (below). A refusal affects this case only and never edits a shared rule. An extra requirement reported by a user is labelled user-reported.
 
-Dashboard buckets: **Do Now** = in the plan and all requirements held (including in progress), so not every step of day 0; **Do Next** = in the plan, waiting on an earlier step; **On Hold** = blocked, with the reason.
+- **Applications in progress** ([semantics](backend/app/engine/README.md#applications-in-progress)): what is left of one is a route that needs nothing more. Its document is never available before the person reports it. Time that has passed is never a result: an overdue application has an unknown end. Unknown remaining time counts 0 days as a minimum, and every date that rests on it is marked as one. One application per document at a time.
+
+Dashboard buckets: **In progress** = handed in, no result yet; **Do Now** = in the plan, not started, all requirements held, so not every step of day 0; **Do Next** = in the plan, waiting on an earlier step; **On Hold** = blocked, with the reason.
+
+**Status:** `in_progress`, `completed`, `refused` and `stopped` are reported by the person and stored. Ready, upcoming and blocked are worked out from the plan each time and never stored.
+
+**Checklist and guidance** (`services/checklist.py`) restate the plan and the rules. They add no step, requirement or address. Links come from rule files only, and `application_page` says what is behind one. Next steps for a blocked goal are fixed sentences about what to ask.
 
 ## Extraction rules
 
@@ -177,7 +183,8 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 - After changing `optimizer.py`, `schedule.py` or `plan_check.py`, run `python -m tests.mutations` (minutes) and, if speed may change, `python -m benchmarks.scheduling`, both from `backend`.
 - After changing a table, add an Alembic migration. Never call `create_all` in the app. Tests marked `db` create and drop their own database; never point them at another one.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
-- Saved cases in real browsers: `python -m tests.saved_cases_stack` and `npm run test:e2e:saved`, see the README. It has its own database.
+- Saved cases and applications in progress in real browsers: `python -m tests.saved_cases_stack` and `npm run test:e2e:saved`, see the README. It has its own database.
+- "Today" is the date in India (`current_day`). Pass a day in tests and examples; never let a committed file depend on the current date.
 - Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.
 - Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.

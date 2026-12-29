@@ -97,7 +97,8 @@
     "EX_CITIZEN_CARD"
    ],
    "refused_routes": [],
-   "history": []
+   "history": [],
+   "in_progress": []
   },
   "analysis": {
    "mode": "demo",
@@ -1213,7 +1214,8 @@
     "EX_CITIZEN_CARD"
    ],
    "refused_routes": [],
-   "history": []
+   "history": [],
+   "in_progress": []
   },
   "preferences": {
    "objective": "fastest",
@@ -1287,7 +1289,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start right away. Takes about 1 day."
+      "explanation": "Start right away. Takes about 1 day.",
+      "progress": null,
+      "dates_open": false
      },
      {
       "number": 2,
@@ -1335,7 +1339,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days."
+      "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days.",
+      "progress": null,
+      "dates_open": false
      },
      {
       "number": 3,
@@ -1390,7 +1396,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+      "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+      "progress": null,
+      "dates_open": false
      }
     ],
     "stages": [
@@ -1436,7 +1444,8 @@
      "wall_seconds": 0.01
     },
     "summary": "3 applications to get Examplia birth record and Examplia citizen card: 13 days, Rs 800, 3 office visits.",
-    "trade_off": null
+    "trade_off": null,
+    "open_ended": []
    },
    "alternatives": [
     {
@@ -1490,7 +1499,9 @@
         }
        ],
        "rule_status": "verified",
-       "explanation": "Start right away. Takes about 1 day."
+       "explanation": "Start right away. Takes about 1 day.",
+       "progress": null,
+       "dates_open": false
       },
       {
        "number": 2,
@@ -1538,7 +1549,9 @@
         }
        ],
        "rule_status": "verified",
-       "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days."
+       "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days.",
+       "progress": null,
+       "dates_open": false
       },
       {
        "number": 3,
@@ -1593,7 +1606,9 @@
         }
        ],
        "rule_status": "verified",
-       "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+       "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+       "progress": null,
+       "dates_open": false
       }
      ],
      "stages": [
@@ -1639,7 +1654,8 @@
       "wall_seconds": 0.01
      },
      "summary": "3 applications to get Examplia birth record and Examplia citizen card: 26 days, Rs 350, 2 office visits.",
-     "trade_off": "Compared with the main plan: 13 days slower, Rs 450 cheaper and 1 visit fewer."
+     "trade_off": "Compared with the main plan: 13 days slower, Rs 450 cheaper and 1 visit fewer.",
+     "open_ended": []
     }
    ],
    "solver_runs": [
@@ -2204,6 +2220,7 @@
     "birth_record_express",
     "citizen_card_interview"
    ],
+   "in_progress": [],
    "on_hold": []
   },
   "graph": {
@@ -2807,7 +2824,187 @@
    "processing_days": 0,
    "has_unknown_values": false,
    "includes_rule_values": false
-  }
+  },
+  "progress": [],
+  "checklist": {
+   "entries": [
+    {
+     "status": "ready",
+     "route": "loss_report_online",
+     "title": "Report the loss online",
+     "office": "Examplia Help Desk (online)",
+     "apply_by": [],
+     "item": "EX_LOSS_REPORT",
+     "item_name": "Examplia loss report",
+     "step": 1,
+     "preparation": {
+      "groups": [],
+      "one_item_per_group": false,
+      "conditions": [],
+      "is_ready": true
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    },
+    {
+     "status": "upcoming",
+     "route": "birth_record_express",
+     "title": "Collect a birth record at the express counter",
+     "office": "Examplia Registry",
+     "apply_by": [],
+     "item": "EX_BIRTH_RECORD",
+     "item_name": "Examplia birth record",
+     "step": 2,
+     "preparation": {
+      "groups": [
+       {
+        "purpose": "Proof of loss",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_LOSS_REPORT",
+          "name": "Examplia loss report",
+          "description": "Lists what was lost in the flood.",
+          "kind": "document",
+          "form": "digital_copy",
+          "state": "planned",
+          "step": 1,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       }
+      ],
+      "one_item_per_group": false,
+      "conditions": [
+       {
+        "fact": "EX_BIRTH_REGISTERED",
+        "description": "Was your birth registered in Examplia?: yes",
+        "answer": "met"
+       }
+      ],
+      "is_ready": false
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [
+      {
+       "route": "birth_record_by_post",
+       "title": "Order a birth record by post",
+       "office": "Examplia Registry (by post)",
+       "status": "later",
+       "rule_status": "verified",
+       "why_not": null
+      }
+     ],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    },
+    {
+     "status": "upcoming",
+     "route": "citizen_card_interview",
+     "title": "Replace the citizen card after an interview",
+     "office": "Examplia Citizen Office",
+     "apply_by": [],
+     "item": "EX_CITIZEN_CARD",
+     "item_name": "Examplia citizen card",
+     "step": 3,
+     "preparation": {
+      "groups": [
+       {
+        "purpose": "Proof of birth",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_BIRTH_RECORD",
+          "name": "Examplia birth record",
+          "description": "Copy from the invented registry.",
+          "kind": "document",
+          "form": "original",
+          "state": "planned",
+          "step": 2,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       },
+       {
+        "purpose": "Proof of loss",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_LOSS_REPORT",
+          "name": "Examplia loss report",
+          "description": "Lists what was lost in the flood.",
+          "kind": "document",
+          "form": "digital_copy",
+          "state": "planned",
+          "step": 1,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       }
+      ],
+      "one_item_per_group": false,
+      "conditions": [],
+      "is_ready": false
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [
+      {
+       "route": "citizen_card_standard",
+       "title": "Replace the citizen card with proof of address",
+       "office": "Examplia Citizen Office",
+       "status": "needs_own_result",
+       "rule_status": "verified",
+       "why_not": "It needs the document that it is meant to replace."
+      }
+     ],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    }
+   ],
+   "blocked": []
+  },
+  "counted_from": "2026-01-31"
  },
  "replan": {
   "case": {
@@ -2834,7 +3031,8 @@
      "visits": null,
      "days": null
     }
-   ]
+   ],
+   "in_progress": []
   },
   "preferences": {
    "objective": "fastest",
@@ -2910,7 +3108,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start right away. Takes about 1 day."
+      "explanation": "Start right away. Takes about 1 day.",
+      "progress": null,
+      "dates_open": false
      },
      {
       "number": 2,
@@ -2958,7 +3158,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days."
+      "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days.",
+      "progress": null,
+      "dates_open": false
      },
      {
       "number": 3,
@@ -3013,7 +3215,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+      "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+      "progress": null,
+      "dates_open": false
      }
     ],
     "stages": [
@@ -3059,7 +3263,8 @@
      "wall_seconds": 0.01
     },
     "summary": "3 applications to get Examplia birth record and Examplia citizen card: 26 days, Rs 350, 2 office visits.",
-    "trade_off": null
+    "trade_off": null,
+    "open_ended": []
    },
    "alternatives": [],
    "solver_runs": [
@@ -3622,6 +3827,7 @@
     "birth_record_by_post",
     "citizen_card_interview"
    ],
+   "in_progress": [],
    "on_hold": []
   },
   "graph": {
@@ -4245,6 +4451,209 @@
    "has_unknown_values": true,
    "includes_rule_values": false
   },
+  "progress": [],
+  "checklist": {
+   "entries": [
+    {
+     "status": "ready",
+     "route": "loss_report_online",
+     "title": "Report the loss online",
+     "office": "Examplia Help Desk (online)",
+     "apply_by": [],
+     "item": "EX_LOSS_REPORT",
+     "item_name": "Examplia loss report",
+     "step": 1,
+     "preparation": {
+      "groups": [],
+      "one_item_per_group": false,
+      "conditions": [],
+      "is_ready": true
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    },
+    {
+     "status": "upcoming",
+     "route": "birth_record_by_post",
+     "title": "Order a birth record by post",
+     "office": "Examplia Registry (by post)",
+     "apply_by": [],
+     "item": "EX_BIRTH_RECORD",
+     "item_name": "Examplia birth record",
+     "step": 2,
+     "preparation": {
+      "groups": [
+       {
+        "purpose": "Proof of loss",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_LOSS_REPORT",
+          "name": "Examplia loss report",
+          "description": "Lists what was lost in the flood.",
+          "kind": "document",
+          "form": "digital_copy",
+          "state": "planned",
+          "step": 1,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       }
+      ],
+      "one_item_per_group": false,
+      "conditions": [
+       {
+        "fact": "EX_BIRTH_REGISTERED",
+        "description": "Was your birth registered in Examplia?: yes",
+        "answer": "met"
+       }
+      ],
+      "is_ready": false
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [
+      {
+       "route": "birth_record_express",
+       "title": "Collect a birth record at the express counter",
+       "office": "Examplia Registry",
+       "status": "excluded",
+       "rule_status": "verified",
+       "why_not": "The office refused it."
+      }
+     ],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    },
+    {
+     "status": "upcoming",
+     "route": "citizen_card_interview",
+     "title": "Replace the citizen card after an interview",
+     "office": "Examplia Citizen Office",
+     "apply_by": [],
+     "item": "EX_CITIZEN_CARD",
+     "item_name": "Examplia citizen card",
+     "step": 3,
+     "preparation": {
+      "groups": [
+       {
+        "purpose": "Proof of birth",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_BIRTH_RECORD",
+          "name": "Examplia birth record",
+          "description": "Copy from the invented registry.",
+          "kind": "document",
+          "form": "original",
+          "state": "planned",
+          "step": 2,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       },
+       {
+        "purpose": "Proof of loss",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_LOSS_REPORT",
+          "name": "Examplia loss report",
+          "description": "Lists what was lost in the flood.",
+          "kind": "document",
+          "form": "digital_copy",
+          "state": "planned",
+          "step": 1,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       }
+      ],
+      "one_item_per_group": false,
+      "conditions": [],
+      "is_ready": false
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [
+      {
+       "route": "citizen_card_standard",
+       "title": "Replace the citizen card with proof of address",
+       "office": "Examplia Citizen Office",
+       "status": "needs_own_result",
+       "rule_status": "verified",
+       "why_not": "It needs the document that it is meant to replace."
+      }
+     ],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    },
+    {
+     "status": "refused",
+     "route": "birth_record_express",
+     "title": "Collect a birth record at the express counter",
+     "office": "Examplia Registry",
+     "apply_by": [],
+     "item": "EX_BIRTH_RECORD",
+     "item_name": "Examplia birth record",
+     "step": null,
+     "preparation": null,
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [],
+     "to_confirm": []
+    }
+   ],
+   "blocked": []
+  },
+  "counted_from": "2026-01-31",
   "event": {
    "type": "route_refused",
    "route": "birth_record_express",
@@ -4305,7 +4714,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start right away. Takes about 1 day."
+      "explanation": "Start right away. Takes about 1 day.",
+      "progress": null,
+      "dates_open": false
      },
      {
       "number": 2,
@@ -4353,7 +4764,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days."
+      "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days.",
+      "progress": null,
+      "dates_open": false
      },
      {
       "number": 3,
@@ -4408,7 +4821,9 @@
        }
       ],
       "rule_status": "verified",
-      "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+      "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+      "progress": null,
+      "dates_open": false
      }
     ],
     "stages": [
@@ -4454,7 +4869,8 @@
      "wall_seconds": 0.01
     },
     "summary": "3 applications to get Examplia birth record and Examplia citizen card: 13 days, Rs 800, 3 office visits.",
-    "trade_off": null
+    "trade_off": null,
+    "open_ended": []
    }
   },
   "changes": {
@@ -4496,17 +4912,23 @@
    "remaining_days": {
     "before": 13,
     "after": 26,
-    "change": 13
+    "change": 13,
+    "before_is_minimum": false,
+    "after_is_minimum": false
    },
    "remaining_cost_paise": {
     "before": 80000,
     "after": 35000,
-    "change": -45000
+    "change": -45000,
+    "before_is_minimum": false,
+    "after_is_minimum": false
    },
    "remaining_visits": {
     "before": 3,
     "after": 2,
-    "change": -1
+    "change": -1,
+    "before_is_minimum": false,
+    "after_is_minimum": false
    },
    "same_goals_planned": true,
    "goals_reached": [],
@@ -4527,6 +4949,2161 @@
      "kind": "estimate_changed",
      "text": "Still to do: 26 days (was 13), Rs 350 (was Rs 800), office visits: 2 (was 3)."
     }
+   ],
+   "progress_changed": []
+  }
+ },
+ "started": {
+  "case": {
+   "mode": "demo",
+   "scenario_id": "flood",
+   "jurisdiction": "delhi",
+   "held": [],
+   "facts": {
+    "EX_BIRTH_REGISTERED": true,
+    "EX_AGE_YEARS": 34
+   },
+   "goals": [
+    "EX_BIRTH_RECORD",
+    "EX_CITIZEN_CARD"
+   ],
+   "refused_routes": [],
+   "history": [],
+   "in_progress": [
+    {
+     "started_on": "2026-01-05",
+     "fee_paid": true,
+     "paid_paise": null,
+     "visits_done": 0,
+     "time_left": "unknown",
+     "days_left": null,
+     "route": "loss_report_online",
+     "reported_on": "2026-01-31"
+    }
+   ]
+  },
+  "preferences": {
+   "objective": "fastest",
+   "weights": {
+    "time": 1,
+    "cost": 1,
+    "visits": 1
+   }
+  },
+  "result": {
+   "outcome": "complete",
+   "headline": "Complete plan for Examplia birth record and Examplia citizen card.",
+   "objective": "fastest",
+   "mode": "demo",
+   "dataset": "synthetic",
+   "as_of": "2026-01-31",
+   "held": [],
+   "goals": [
+    "EX_BIRTH_RECORD",
+    "EX_CITIZEN_CARD"
+   ],
+   "goals_already_held": [],
+   "goals_blocked": [],
+   "plan": {
+    "objective": "fastest",
+    "best_for": [
+     "fastest"
+    ],
+    "is_complete": true,
+    "goals": [
+     "EX_BIRTH_RECORD",
+     "EX_CITIZEN_CARD"
+    ],
+    "steps": [
+     {
+      "number": 1,
+      "route": "loss_report_online",
+      "title": "Report the loss online",
+      "office": "Examplia Help Desk (online)",
+      "obtains": "EX_LOSS_REPORT",
+      "bucket": "in_progress",
+      "start_day": 0,
+      "order_in_day": 1,
+      "finish_day": 0,
+      "duration_days": 0,
+      "duration_basis": "estimate",
+      "is_immediate": false,
+      "fee_paise": 0,
+      "fee_lowest_paise": null,
+      "fee_basis": "estimate",
+      "visits": 0,
+      "visits_basis": "estimate",
+      "uses": [],
+      "after": [],
+      "is_goal": false,
+      "instructions": [
+       "List every lost document in one report."
+      ],
+      "limitations": [],
+      "sources": [
+       {
+        "url": "https://examplia.example.invalid/handbook",
+        "title": "Invented Examplia handbook",
+        "wording": "Invented wording for the demonstration",
+        "authority": null,
+        "section": null,
+        "supports": [],
+        "published_on": null,
+        "accessed_on": null,
+        "checked_on": "2026-01-01"
+       }
+      ],
+      "rule_status": "verified",
+      "explanation": "You have applied. Nobody can say how much longer it takes.",
+      "progress": {
+       "days_left": null,
+       "fee_paid": true,
+       "visits_done": 0
+      },
+      "dates_open": false
+     },
+     {
+      "number": 2,
+      "route": "birth_record_express",
+      "title": "Collect a birth record at the express counter",
+      "office": "Examplia Registry",
+      "obtains": "EX_BIRTH_RECORD",
+      "bucket": "do_next",
+      "start_day": 0,
+      "order_in_day": 2,
+      "finish_day": 2,
+      "duration_days": 2,
+      "duration_basis": "estimate",
+      "is_immediate": false,
+      "fee_paise": 50000,
+      "fee_lowest_paise": null,
+      "fee_basis": "estimate",
+      "visits": 1,
+      "visits_basis": "estimate",
+      "uses": [
+       {
+        "purpose": "Proof of loss",
+        "items": [
+         "EX_LOSS_REPORT"
+        ]
+       }
+      ],
+      "after": [
+       "loss_report_online"
+      ],
+      "is_goal": true,
+      "instructions": [],
+      "limitations": [],
+      "sources": [
+       {
+        "url": "https://examplia.example.invalid/handbook",
+        "title": "Invented Examplia handbook",
+        "wording": "Invented wording for the demonstration",
+        "authority": null,
+        "section": null,
+        "supports": [],
+        "published_on": null,
+        "accessed_on": null,
+        "checked_on": "2026-01-01"
+       }
+      ],
+      "rule_status": "verified",
+      "explanation": "Start once you have Examplia loss report. When that will be is not known. Takes about 2 days.",
+      "progress": null,
+      "dates_open": true
+     },
+     {
+      "number": 3,
+      "route": "citizen_card_interview",
+      "title": "Replace the citizen card after an interview",
+      "office": "Examplia Citizen Office",
+      "obtains": "EX_CITIZEN_CARD",
+      "bucket": "do_next",
+      "start_day": 2,
+      "order_in_day": 1,
+      "finish_day": 12,
+      "duration_days": 10,
+      "duration_basis": "estimate",
+      "is_immediate": false,
+      "fee_paise": 30000,
+      "fee_lowest_paise": null,
+      "fee_basis": "estimate",
+      "visits": 2,
+      "visits_basis": "estimate",
+      "uses": [
+       {
+        "purpose": "Proof of birth",
+        "items": [
+         "EX_BIRTH_RECORD"
+        ]
+       },
+       {
+        "purpose": "Proof of loss",
+        "items": [
+         "EX_LOSS_REPORT"
+        ]
+       }
+      ],
+      "after": [
+       "birth_record_express",
+       "loss_report_online"
+      ],
+      "is_goal": true,
+      "instructions": [],
+      "limitations": [],
+      "sources": [
+       {
+        "url": "https://examplia.example.invalid/handbook",
+        "title": "Invented Examplia handbook",
+        "wording": "Invented wording for the demonstration",
+        "authority": null,
+        "section": null,
+        "supports": [],
+        "published_on": null,
+        "accessed_on": null,
+        "checked_on": "2026-01-01"
+       }
+      ],
+      "rule_status": "verified",
+      "explanation": "Start once you have Examplia birth record and Examplia loss report. When that will be is not known, but not before day 2. Takes about 10 days.",
+      "progress": null,
+      "dates_open": true
+     }
+    ],
+    "stages": [
+     {
+      "start_day": 0,
+      "order_in_day": 1,
+      "routes": [
+       "loss_report_online"
+      ]
+     },
+     {
+      "start_day": 0,
+      "order_in_day": 2,
+      "routes": [
+       "birth_record_express"
+      ]
+     },
+     {
+      "start_day": 2,
+      "order_in_day": 1,
+      "routes": [
+       "citizen_card_interview"
+      ]
+     }
+    ],
+    "totals": {
+     "elapsed_days": 12,
+     "cost_paise": 80000,
+     "visits": 3
+    },
+    "processing_days": 12,
+    "estimated": [
+     "elapsed_days",
+     "cost_paise",
+     "visits"
+    ],
+    "solver": {
+     "status": "optimal",
+     "tie_breaks_proven": true,
+     "objective_value": 12,
+     "objective_bound": 12,
+     "time_limit_seconds": 3.3333333333333335,
+     "wall_seconds": 0.01
+    },
+    "summary": "3 applications, 1 of them under way, to get Examplia birth record and Examplia citizen card: at least 12 days, Rs 800, 3 office visits.",
+    "trade_off": null,
+    "open_ended": [
+     "loss_report_online"
+    ]
+   },
+   "alternatives": [
+    {
+     "objective": "cheapest",
+     "best_for": [
+      "cheapest",
+      "fewest_visits"
+     ],
+     "is_complete": true,
+     "goals": [
+      "EX_BIRTH_RECORD",
+      "EX_CITIZEN_CARD"
+     ],
+     "steps": [
+      {
+       "number": 1,
+       "route": "loss_report_online",
+       "title": "Report the loss online",
+       "office": "Examplia Help Desk (online)",
+       "obtains": "EX_LOSS_REPORT",
+       "bucket": "in_progress",
+       "start_day": 0,
+       "order_in_day": 1,
+       "finish_day": 0,
+       "duration_days": 0,
+       "duration_basis": "estimate",
+       "is_immediate": false,
+       "fee_paise": 0,
+       "fee_lowest_paise": null,
+       "fee_basis": "estimate",
+       "visits": 0,
+       "visits_basis": "estimate",
+       "uses": [],
+       "after": [],
+       "is_goal": false,
+       "instructions": [
+        "List every lost document in one report."
+       ],
+       "limitations": [],
+       "sources": [
+        {
+         "url": "https://examplia.example.invalid/handbook",
+         "title": "Invented Examplia handbook",
+         "wording": "Invented wording for the demonstration",
+         "authority": null,
+         "section": null,
+         "supports": [],
+         "published_on": null,
+         "accessed_on": null,
+         "checked_on": "2026-01-01"
+        }
+       ],
+       "rule_status": "verified",
+       "explanation": "You have applied. Nobody can say how much longer it takes.",
+       "progress": {
+        "days_left": null,
+        "fee_paid": true,
+        "visits_done": 0
+       },
+       "dates_open": false
+      },
+      {
+       "number": 2,
+       "route": "birth_record_by_post",
+       "title": "Order a birth record by post",
+       "office": "Examplia Registry (by post)",
+       "obtains": "EX_BIRTH_RECORD",
+       "bucket": "do_next",
+       "start_day": 0,
+       "order_in_day": 2,
+       "finish_day": 15,
+       "duration_days": 15,
+       "duration_basis": "estimate",
+       "is_immediate": false,
+       "fee_paise": 5000,
+       "fee_lowest_paise": null,
+       "fee_basis": "estimate",
+       "visits": 0,
+       "visits_basis": "estimate",
+       "uses": [
+        {
+         "purpose": "Proof of loss",
+         "items": [
+          "EX_LOSS_REPORT"
+         ]
+        }
+       ],
+       "after": [
+        "loss_report_online"
+       ],
+       "is_goal": true,
+       "instructions": [],
+       "limitations": [],
+       "sources": [
+        {
+         "url": "https://examplia.example.invalid/handbook",
+         "title": "Invented Examplia handbook",
+         "wording": "Invented wording for the demonstration",
+         "authority": null,
+         "section": null,
+         "supports": [],
+         "published_on": null,
+         "accessed_on": null,
+         "checked_on": "2026-01-01"
+        }
+       ],
+       "rule_status": "verified",
+       "explanation": "Start once you have Examplia loss report. When that will be is not known. Takes about 15 days.",
+       "progress": null,
+       "dates_open": true
+      },
+      {
+       "number": 3,
+       "route": "citizen_card_interview",
+       "title": "Replace the citizen card after an interview",
+       "office": "Examplia Citizen Office",
+       "obtains": "EX_CITIZEN_CARD",
+       "bucket": "do_next",
+       "start_day": 15,
+       "order_in_day": 1,
+       "finish_day": 25,
+       "duration_days": 10,
+       "duration_basis": "estimate",
+       "is_immediate": false,
+       "fee_paise": 30000,
+       "fee_lowest_paise": null,
+       "fee_basis": "estimate",
+       "visits": 2,
+       "visits_basis": "estimate",
+       "uses": [
+        {
+         "purpose": "Proof of birth",
+         "items": [
+          "EX_BIRTH_RECORD"
+         ]
+        },
+        {
+         "purpose": "Proof of loss",
+         "items": [
+          "EX_LOSS_REPORT"
+         ]
+        }
+       ],
+       "after": [
+        "birth_record_by_post",
+        "loss_report_online"
+       ],
+       "is_goal": true,
+       "instructions": [],
+       "limitations": [],
+       "sources": [
+        {
+         "url": "https://examplia.example.invalid/handbook",
+         "title": "Invented Examplia handbook",
+         "wording": "Invented wording for the demonstration",
+         "authority": null,
+         "section": null,
+         "supports": [],
+         "published_on": null,
+         "accessed_on": null,
+         "checked_on": "2026-01-01"
+        }
+       ],
+       "rule_status": "verified",
+       "explanation": "Start once you have Examplia birth record and Examplia loss report. When that will be is not known, but not before day 15. Takes about 10 days.",
+       "progress": null,
+       "dates_open": true
+      }
+     ],
+     "stages": [
+      {
+       "start_day": 0,
+       "order_in_day": 1,
+       "routes": [
+        "loss_report_online"
+       ]
+      },
+      {
+       "start_day": 0,
+       "order_in_day": 2,
+       "routes": [
+        "birth_record_by_post"
+       ]
+      },
+      {
+       "start_day": 15,
+       "order_in_day": 1,
+       "routes": [
+        "citizen_card_interview"
+       ]
+      }
+     ],
+     "totals": {
+      "elapsed_days": 25,
+      "cost_paise": 35000,
+      "visits": 2
+     },
+     "processing_days": 25,
+     "estimated": [
+      "elapsed_days",
+      "cost_paise",
+      "visits"
+     ],
+     "solver": {
+      "status": "optimal",
+      "tie_breaks_proven": true,
+      "objective_value": 35000,
+      "objective_bound": 35000,
+      "time_limit_seconds": 3.3333333333333335,
+      "wall_seconds": 0.01
+     },
+     "summary": "3 applications, 1 of them under way, to get Examplia birth record and Examplia citizen card: at least 25 days, Rs 350, 2 office visits.",
+     "trade_off": "Compared with the main plan: Rs 450 cheaper and 1 visit fewer.",
+     "open_ended": [
+      "loss_report_online"
+     ]
+    }
+   ],
+   "solver_runs": [
+    [
+     "fastest",
+     {
+      "status": "optimal",
+      "tie_breaks_proven": true,
+      "objective_value": 12,
+      "objective_bound": 12,
+      "time_limit_seconds": 3.3333333333333335,
+      "wall_seconds": 0.01
+     }
+    ],
+    [
+     "cheapest",
+     {
+      "status": "optimal",
+      "tie_breaks_proven": true,
+      "objective_value": 35000,
+      "objective_bound": 35000,
+      "time_limit_seconds": 3.3333333333333335,
+      "wall_seconds": 0.01
+     }
+    ],
+    [
+     "fewest_visits",
+     {
+      "status": "optimal",
+      "tie_breaks_proven": true,
+      "objective_value": 2,
+      "objective_bound": 2,
+      "time_limit_seconds": 3.3333333333333335,
+      "wall_seconds": 0.01
+     }
+    ]
+   ],
+   "balance": null,
+   "assumptions": [
+    "Applications that do not depend on each other run at the same time.",
+    "Each application starts on the day everything it needs is available.",
+    "Durations are calendar days. Where an official source says that a result comes at once, it counts as the same day. That does not mean within seconds.",
+    "Every application counts its own visits. Visits to the same office are not combined.",
+    "Costs are official fees only, without travel, copies or taxes charged on top.",
+    "Where a fee varies, the plan counts the highest one.",
+    "Offices make the final decision. A plan is based on verified requirements, not a promise.",
+    "For an application under way, only the fee, visits and days that are left are counted.",
+    "An application under way stays with its office. The plan never assumes that it is withdrawn or that a fee comes back.",
+    "Nobody knows how long an application under way still takes, so the days of this plan are the least it can take."
+   ],
+   "notices": [
+    "Synthetic demonstration data. These are not real procedures."
+   ],
+   "problems": [],
+   "analysis": {
+    "mode": "demo",
+    "dataset": "synthetic",
+    "as_of": "2026-01-31",
+    "all_goals_achievable": true,
+    "held": [],
+    "ready_routes": [],
+    "recoverable": [
+     "EX_LOSS_REPORT",
+     "EX_BIRTH_RECORD",
+     "EX_CITIZEN_CARD",
+     "EX_BANK_BOOKLET",
+     "EX_ADDRESS_LETTER",
+     "EX_TRAVEL_PERMIT"
+    ],
+    "unreachable": [
+     "EX_NEIGHBOUR_STATEMENT"
+    ],
+    "unanswered_facts": [],
+    "goals": [
+     {
+      "item": "EX_BIRTH_RECORD",
+      "status": "achievable",
+      "routes": [
+       "birth_record_by_post",
+       "birth_record_express"
+      ],
+      "reason": null,
+      "unlock_options": null,
+      "explanation": "Use \"Order a birth record by post\" at Examplia Registry (by post), after getting Examplia loss report. 2 routes work, so there is an alternative."
+     },
+     {
+      "item": "EX_CITIZEN_CARD",
+      "status": "achievable",
+      "routes": [
+       "citizen_card_interview"
+      ],
+      "reason": null,
+      "unlock_options": null,
+      "explanation": "Use \"Replace the citizen card after an interview\" at Examplia Citizen Office, after getting Examplia birth record and Examplia loss report."
+     }
+    ],
+    "items": [
+     {
+      "id": "EX_ADDRESS_LETTER",
+      "name": "Examplia address letter",
+      "kind": "document",
+      "status": "recoverable_later",
+      "round": 5,
+      "routes": [
+       "address_letter_from_bank"
+      ],
+      "unverified_leads": [],
+      "reason": null,
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "Use \"Get an address letter with the bank booklet\" at Examplia Town Hall (online), after getting Examplia bank booklet."
+     },
+     {
+      "id": "EX_AGE_YEARS",
+      "name": "Age in completed years",
+      "kind": "fact",
+      "status": "blocked",
+      "round": null,
+      "routes": [],
+      "unverified_leads": [],
+      "reason": "not_eligible",
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "You answered no: Age in completed years"
+     },
+     {
+      "id": "EX_BANK_BOOKLET",
+      "name": "Examplia bank booklet",
+      "kind": "document",
+      "status": "recoverable_later",
+      "round": 4,
+      "routes": [
+       "bank_booklet_reissue"
+      ],
+      "unverified_leads": [],
+      "reason": null,
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "Use \"Ask the bank for a new booklet\" at Bank of Examplia, after getting Examplia citizen card."
+     },
+     {
+      "id": "EX_BIRTH_RECORD",
+      "name": "Examplia birth record",
+      "kind": "document",
+      "status": "recoverable_later",
+      "round": 2,
+      "routes": [
+       "birth_record_by_post",
+       "birth_record_express"
+      ],
+      "unverified_leads": [],
+      "reason": null,
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "Use \"Order a birth record by post\" at Examplia Registry (by post), after getting Examplia loss report. 2 routes work, so there is an alternative."
+     },
+     {
+      "id": "EX_BIRTH_REGISTERED",
+      "name": "Was your birth registered in Examplia?",
+      "kind": "fact",
+      "status": "held",
+      "round": 0,
+      "routes": [],
+      "unverified_leads": [],
+      "reason": null,
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "You have Was your birth registered in Examplia?."
+     },
+     {
+      "id": "EX_CITIZEN_CARD",
+      "name": "Examplia citizen card",
+      "kind": "document",
+      "status": "recoverable_later",
+      "round": 3,
+      "routes": [
+       "citizen_card_interview"
+      ],
+      "unverified_leads": [],
+      "reason": null,
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "Use \"Replace the citizen card after an interview\" at Examplia Citizen Office, after getting Examplia birth record and Examplia loss report."
+     },
+     {
+      "id": "EX_LOSS_REPORT",
+      "name": "Examplia loss report",
+      "kind": "document",
+      "status": "in_progress",
+      "round": 1,
+      "routes": [
+       "loss_report_online"
+      ],
+      "unverified_leads": [],
+      "reason": null,
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "You have applied for Examplia loss report at Examplia Help Desk (online). You do not have it yet."
+     },
+     {
+      "id": "EX_NEIGHBOUR_STATEMENT",
+      "name": "Signed statement from a neighbour",
+      "kind": "evidence",
+      "status": "blocked",
+      "round": null,
+      "routes": [],
+      "unverified_leads": [],
+      "reason": "missing_prerequisite",
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "You do not have Signed statement from a neighbour, and we know of no office that issues it."
+     },
+     {
+      "id": "EX_TRAVEL_PERMIT",
+      "name": "Examplia travel permit",
+      "kind": "document",
+      "status": "recoverable_later",
+      "round": 6,
+      "routes": [
+       "travel_permit_replacement"
+      ],
+      "unverified_leads": [],
+      "reason": null,
+      "root_causes": [],
+      "deadlocks": [],
+      "explanation": "Use \"Replace the travel permit\" at Examplia Travel Office, after getting Examplia citizen card, Examplia birth record and Examplia address letter."
+     }
+    ],
+    "routes": [
+     {
+      "id": "address_letter_from_bank",
+      "title": "Get an address letter with the bank booklet",
+      "office": "Examplia Town Hall (online)",
+      "obtains": "EX_ADDRESS_LETTER",
+      "rule_status": "verified",
+      "status": "later",
+      "round": 5,
+      "excluded_because": null,
+      "conditions": [],
+      "groups": [
+       {
+        "purpose": "Proof of address",
+        "options": [
+         "EX_BANK_BOOKLET"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_BANK_BOOKLET"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": []
+     },
+     {
+      "id": "address_letter_with_witness",
+      "title": "Get an address letter with a neighbour's statement",
+      "office": "Examplia Town Hall",
+      "obtains": "EX_ADDRESS_LETTER",
+      "rule_status": "verified",
+      "status": "blocked",
+      "round": null,
+      "excluded_because": null,
+      "conditions": [],
+      "groups": [
+       {
+        "purpose": "Witness",
+        "options": [
+         "EX_NEIGHBOUR_STATEMENT"
+        ],
+        "at_least": 1,
+        "available": [],
+        "met": false
+       },
+       {
+        "purpose": "Proof of loss",
+        "options": [
+         "EX_LOSS_REPORT"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_LOSS_REPORT"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": [
+       "EX_NEIGHBOUR_STATEMENT"
+      ]
+     },
+     {
+      "id": "bank_booklet_reissue",
+      "title": "Ask the bank for a new booklet",
+      "office": "Bank of Examplia",
+      "obtains": "EX_BANK_BOOKLET",
+      "rule_status": "verified",
+      "status": "later",
+      "round": 4,
+      "excluded_because": null,
+      "conditions": [],
+      "groups": [
+       {
+        "purpose": "Proof of identity",
+        "options": [
+         "EX_CITIZEN_CARD"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_CITIZEN_CARD"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": []
+     },
+     {
+      "id": "birth_record_by_post",
+      "title": "Order a birth record by post",
+      "office": "Examplia Registry (by post)",
+      "obtains": "EX_BIRTH_RECORD",
+      "rule_status": "verified",
+      "status": "later",
+      "round": 2,
+      "excluded_because": null,
+      "conditions": [
+       {
+        "fact": "EX_BIRTH_REGISTERED",
+        "description": "Was your birth registered in Examplia?: yes",
+        "answer": "met"
+       }
+      ],
+      "groups": [
+       {
+        "purpose": "Proof of loss",
+        "options": [
+         "EX_LOSS_REPORT"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_LOSS_REPORT"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": []
+     },
+     {
+      "id": "birth_record_express",
+      "title": "Collect a birth record at the express counter",
+      "office": "Examplia Registry",
+      "obtains": "EX_BIRTH_RECORD",
+      "rule_status": "verified",
+      "status": "later",
+      "round": 2,
+      "excluded_because": null,
+      "conditions": [
+       {
+        "fact": "EX_BIRTH_REGISTERED",
+        "description": "Was your birth registered in Examplia?: yes",
+        "answer": "met"
+       }
+      ],
+      "groups": [
+       {
+        "purpose": "Proof of loss",
+        "options": [
+         "EX_LOSS_REPORT"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_LOSS_REPORT"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": []
+     },
+     {
+      "id": "citizen_card_interview",
+      "title": "Replace the citizen card after an interview",
+      "office": "Examplia Citizen Office",
+      "obtains": "EX_CITIZEN_CARD",
+      "rule_status": "verified",
+      "status": "later",
+      "round": 3,
+      "excluded_because": null,
+      "conditions": [],
+      "groups": [
+       {
+        "purpose": "Proof of birth",
+        "options": [
+         "EX_BIRTH_RECORD"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_BIRTH_RECORD"
+        ],
+        "met": true
+       },
+       {
+        "purpose": "Proof of loss",
+        "options": [
+         "EX_LOSS_REPORT"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_LOSS_REPORT"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": []
+     },
+     {
+      "id": "citizen_card_standard",
+      "title": "Replace the citizen card with proof of address",
+      "office": "Examplia Citizen Office",
+      "obtains": "EX_CITIZEN_CARD",
+      "rule_status": "verified",
+      "status": "needs_own_result",
+      "round": null,
+      "excluded_because": null,
+      "conditions": [],
+      "groups": [
+       {
+        "purpose": "Proof of birth",
+        "options": [
+         "EX_BIRTH_RECORD"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_BIRTH_RECORD"
+        ],
+        "met": true
+       },
+       {
+        "purpose": "Proof of address",
+        "options": [
+         "EX_ADDRESS_LETTER"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_ADDRESS_LETTER"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": []
+     },
+     {
+      "id": "loss_report_online",
+      "title": "Report the loss online",
+      "office": "Examplia Help Desk (online)",
+      "obtains": "EX_LOSS_REPORT",
+      "rule_status": "verified",
+      "status": "in_progress",
+      "round": 1,
+      "excluded_because": null,
+      "conditions": [],
+      "groups": [],
+      "one_item_per_group": false,
+      "missing": []
+     },
+     {
+      "id": "travel_permit_replacement",
+      "title": "Replace the travel permit",
+      "office": "Examplia Travel Office",
+      "obtains": "EX_TRAVEL_PERMIT",
+      "rule_status": "verified",
+      "status": "later",
+      "round": 6,
+      "excluded_because": null,
+      "conditions": [
+       {
+        "fact": "EX_AGE_YEARS",
+        "description": "Age in completed years: 18 or more",
+        "answer": "met"
+       }
+      ],
+      "groups": [
+       {
+        "purpose": "Proof of identity",
+        "options": [
+         "EX_CITIZEN_CARD"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_CITIZEN_CARD"
+        ],
+        "met": true
+       },
+       {
+        "purpose": "Proof of birth",
+        "options": [
+         "EX_BIRTH_RECORD"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_BIRTH_RECORD"
+        ],
+        "met": true
+       },
+       {
+        "purpose": "Proof of address",
+        "options": [
+         "EX_ADDRESS_LETTER"
+        ],
+        "at_least": 1,
+        "available": [
+         "EX_ADDRESS_LETTER"
+        ],
+        "met": true
+       }
+      ],
+      "one_item_per_group": false,
+      "missing": []
+     }
+    ],
+    "cycles": [
+     {
+      "id": "cycle-1",
+      "items": [
+       "EX_ADDRESS_LETTER",
+       "EX_BANK_BOOKLET",
+       "EX_CITIZEN_CARD"
+      ],
+      "routes": [
+       "address_letter_from_bank",
+       "bank_booklet_reissue",
+       "citizen_card_standard"
+      ],
+      "example": [
+       "EX_ADDRESS_LETTER",
+       "EX_BANK_BOOKLET",
+       "EX_CITIZEN_CARD"
+      ],
+      "status": "escaped",
+      "held_members": [],
+      "escape_routes": [
+       "citizen_card_interview"
+      ],
+      "explanation": "Examplia address letter needs Examplia bank booklet, Examplia bank booklet needs Examplia citizen card and Examplia citizen card needs Examplia address letter. This is not a problem, because \"Replace the citizen card after an interview\" works from outside the loop."
+     }
+    ],
+    "deadlocks": [],
+    "notices": [
+     "Synthetic demonstration data. These are not real procedures."
+    ]
+   }
+  },
+  "board": {
+   "do_now": [],
+   "do_next": [
+    "birth_record_express",
+    "citizen_card_interview"
+   ],
+   "in_progress": [
+    "loss_report_online"
+   ],
+   "on_hold": []
+  },
+  "graph": {
+   "nodes": [
+    {
+     "id": "condition:birth_record_by_post:0",
+     "type": "condition",
+     "label": "Was your birth registered in Examplia?: yes",
+     "status": "met",
+     "logic": null,
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "birth_record_by_post",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "condition:birth_record_express:0",
+     "type": "condition",
+     "label": "Was your birth registered in Examplia?: yes",
+     "status": "met",
+     "logic": null,
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "birth_record_express",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "goal:EX_BIRTH_RECORD",
+     "type": "goal",
+     "label": "Examplia birth record",
+     "status": "achievable",
+     "logic": null,
+     "at_least": null,
+     "item_kind": null,
+     "item": "EX_BIRTH_RECORD",
+     "rule": null,
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "goal:EX_CITIZEN_CARD",
+     "type": "goal",
+     "label": "Examplia citizen card",
+     "status": "achievable",
+     "logic": null,
+     "at_least": null,
+     "item_kind": null,
+     "item": "EX_CITIZEN_CARD",
+     "rule": null,
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:address_letter_from_bank:0",
+     "type": "group",
+     "label": "Proof of address",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "address_letter_from_bank",
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:address_letter_with_witness:0",
+     "type": "group",
+     "label": "Witness",
+     "status": "unmet",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "address_letter_with_witness",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:address_letter_with_witness:1",
+     "type": "group",
+     "label": "Proof of loss",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "address_letter_with_witness",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:bank_booklet_reissue:0",
+     "type": "group",
+     "label": "Proof of identity",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "bank_booklet_reissue",
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:birth_record_by_post:0",
+     "type": "group",
+     "label": "Proof of loss",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "birth_record_by_post",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:birth_record_express:0",
+     "type": "group",
+     "label": "Proof of loss",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "birth_record_express",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_interview:0",
+     "type": "group",
+     "label": "Proof of birth",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "citizen_card_interview",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_interview:1",
+     "type": "group",
+     "label": "Proof of loss",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "citizen_card_interview",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_standard:0",
+     "type": "group",
+     "label": "Proof of birth",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "citizen_card_standard",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_standard:1",
+     "type": "group",
+     "label": "Proof of address",
+     "status": "met",
+     "logic": "at_least",
+     "at_least": 1,
+     "item_kind": null,
+     "item": null,
+     "rule": "citizen_card_standard",
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_ADDRESS_LETTER",
+     "type": "item",
+     "label": "Examplia address letter",
+     "status": "recoverable_later",
+     "logic": "any",
+     "at_least": null,
+     "item_kind": "document",
+     "item": "EX_ADDRESS_LETTER",
+     "rule": null,
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_BANK_BOOKLET",
+     "type": "item",
+     "label": "Examplia bank booklet",
+     "status": "recoverable_later",
+     "logic": "any",
+     "at_least": null,
+     "item_kind": "document",
+     "item": "EX_BANK_BOOKLET",
+     "rule": null,
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_BIRTH_RECORD",
+     "type": "item",
+     "label": "Examplia birth record",
+     "status": "recoverable_later",
+     "logic": "any",
+     "at_least": null,
+     "item_kind": "document",
+     "item": "EX_BIRTH_RECORD",
+     "rule": null,
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_CITIZEN_CARD",
+     "type": "item",
+     "label": "Examplia citizen card",
+     "status": "recoverable_later",
+     "logic": "any",
+     "at_least": null,
+     "item_kind": "document",
+     "item": "EX_CITIZEN_CARD",
+     "rule": null,
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_LOSS_REPORT",
+     "type": "item",
+     "label": "Examplia loss report",
+     "status": "in_progress",
+     "logic": "any",
+     "at_least": null,
+     "item_kind": "document",
+     "item": "EX_LOSS_REPORT",
+     "rule": null,
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_NEIGHBOUR_STATEMENT",
+     "type": "item",
+     "label": "Signed statement from a neighbour",
+     "status": "blocked",
+     "logic": "any",
+     "at_least": null,
+     "item_kind": "evidence",
+     "item": "EX_NEIGHBOUR_STATEMENT",
+     "rule": null,
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:address_letter_from_bank",
+     "type": "route",
+     "label": "Get an address letter with the bank booklet",
+     "status": "later",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "address_letter_from_bank",
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:address_letter_with_witness",
+     "type": "route",
+     "label": "Get an address letter with a neighbour's statement",
+     "status": "blocked",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "address_letter_with_witness",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:bank_booklet_reissue",
+     "type": "route",
+     "label": "Ask the bank for a new booklet",
+     "status": "later",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "bank_booklet_reissue",
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:birth_record_by_post",
+     "type": "route",
+     "label": "Order a birth record by post",
+     "status": "later",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "birth_record_by_post",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:birth_record_express",
+     "type": "route",
+     "label": "Collect a birth record at the express counter",
+     "status": "later",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "birth_record_express",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:citizen_card_interview",
+     "type": "route",
+     "label": "Replace the citizen card after an interview",
+     "status": "later",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "citizen_card_interview",
+     "in_cycle": false,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:citizen_card_standard",
+     "type": "route",
+     "label": "Replace the citizen card with proof of address",
+     "status": "needs_own_result",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "citizen_card_standard",
+     "in_cycle": true,
+     "in_deadlock": false
+    },
+    {
+     "id": "route:loss_report_online",
+     "type": "route",
+     "label": "Report the loss online",
+     "status": "in_progress",
+     "logic": "all",
+     "at_least": null,
+     "item_kind": null,
+     "item": null,
+     "rule": "loss_report_online",
+     "in_cycle": false,
+     "in_deadlock": false
+    }
+   ],
+   "edges": [
+    {
+     "id": "condition:birth_record_by_post:0->route:birth_record_by_post",
+     "source": "condition:birth_record_by_post:0",
+     "target": "route:birth_record_by_post",
+     "type": "eligibility",
+     "in_deadlock": false
+    },
+    {
+     "id": "condition:birth_record_express:0->route:birth_record_express",
+     "source": "condition:birth_record_express:0",
+     "target": "route:birth_record_express",
+     "type": "eligibility",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:address_letter_from_bank:0->route:address_letter_from_bank",
+     "source": "group:address_letter_from_bank:0",
+     "target": "route:address_letter_from_bank",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:address_letter_with_witness:0->route:address_letter_with_witness",
+     "source": "group:address_letter_with_witness:0",
+     "target": "route:address_letter_with_witness",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:address_letter_with_witness:1->route:address_letter_with_witness",
+     "source": "group:address_letter_with_witness:1",
+     "target": "route:address_letter_with_witness",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:bank_booklet_reissue:0->route:bank_booklet_reissue",
+     "source": "group:bank_booklet_reissue:0",
+     "target": "route:bank_booklet_reissue",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:birth_record_by_post:0->route:birth_record_by_post",
+     "source": "group:birth_record_by_post:0",
+     "target": "route:birth_record_by_post",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:birth_record_express:0->route:birth_record_express",
+     "source": "group:birth_record_express:0",
+     "target": "route:birth_record_express",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_interview:0->route:citizen_card_interview",
+     "source": "group:citizen_card_interview:0",
+     "target": "route:citizen_card_interview",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_interview:1->route:citizen_card_interview",
+     "source": "group:citizen_card_interview:1",
+     "target": "route:citizen_card_interview",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_standard:0->route:citizen_card_standard",
+     "source": "group:citizen_card_standard:0",
+     "target": "route:citizen_card_standard",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "group:citizen_card_standard:1->route:citizen_card_standard",
+     "source": "group:citizen_card_standard:1",
+     "target": "route:citizen_card_standard",
+     "type": "requires",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_ADDRESS_LETTER->group:citizen_card_standard:1",
+     "source": "item:EX_ADDRESS_LETTER",
+     "target": "group:citizen_card_standard:1",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_BANK_BOOKLET->group:address_letter_from_bank:0",
+     "source": "item:EX_BANK_BOOKLET",
+     "target": "group:address_letter_from_bank:0",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_BIRTH_RECORD->goal:EX_BIRTH_RECORD",
+     "source": "item:EX_BIRTH_RECORD",
+     "target": "goal:EX_BIRTH_RECORD",
+     "type": "goal",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_BIRTH_RECORD->group:citizen_card_interview:0",
+     "source": "item:EX_BIRTH_RECORD",
+     "target": "group:citizen_card_interview:0",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_BIRTH_RECORD->group:citizen_card_standard:0",
+     "source": "item:EX_BIRTH_RECORD",
+     "target": "group:citizen_card_standard:0",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_CITIZEN_CARD->goal:EX_CITIZEN_CARD",
+     "source": "item:EX_CITIZEN_CARD",
+     "target": "goal:EX_CITIZEN_CARD",
+     "type": "goal",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_CITIZEN_CARD->group:bank_booklet_reissue:0",
+     "source": "item:EX_CITIZEN_CARD",
+     "target": "group:bank_booklet_reissue:0",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_LOSS_REPORT->group:address_letter_with_witness:1",
+     "source": "item:EX_LOSS_REPORT",
+     "target": "group:address_letter_with_witness:1",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_LOSS_REPORT->group:birth_record_by_post:0",
+     "source": "item:EX_LOSS_REPORT",
+     "target": "group:birth_record_by_post:0",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_LOSS_REPORT->group:birth_record_express:0",
+     "source": "item:EX_LOSS_REPORT",
+     "target": "group:birth_record_express:0",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_LOSS_REPORT->group:citizen_card_interview:1",
+     "source": "item:EX_LOSS_REPORT",
+     "target": "group:citizen_card_interview:1",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "item:EX_NEIGHBOUR_STATEMENT->group:address_letter_with_witness:0",
+     "source": "item:EX_NEIGHBOUR_STATEMENT",
+     "target": "group:address_letter_with_witness:0",
+     "type": "option",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:address_letter_from_bank->item:EX_ADDRESS_LETTER",
+     "source": "route:address_letter_from_bank",
+     "target": "item:EX_ADDRESS_LETTER",
+     "type": "obtains",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:address_letter_with_witness->item:EX_ADDRESS_LETTER",
+     "source": "route:address_letter_with_witness",
+     "target": "item:EX_ADDRESS_LETTER",
+     "type": "obtains",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:bank_booklet_reissue->item:EX_BANK_BOOKLET",
+     "source": "route:bank_booklet_reissue",
+     "target": "item:EX_BANK_BOOKLET",
+     "type": "obtains",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:birth_record_by_post->item:EX_BIRTH_RECORD",
+     "source": "route:birth_record_by_post",
+     "target": "item:EX_BIRTH_RECORD",
+     "type": "obtains",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:birth_record_express->item:EX_BIRTH_RECORD",
+     "source": "route:birth_record_express",
+     "target": "item:EX_BIRTH_RECORD",
+     "type": "obtains",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:citizen_card_interview->item:EX_CITIZEN_CARD",
+     "source": "route:citizen_card_interview",
+     "target": "item:EX_CITIZEN_CARD",
+     "type": "obtains",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:citizen_card_standard->item:EX_CITIZEN_CARD",
+     "source": "route:citizen_card_standard",
+     "target": "item:EX_CITIZEN_CARD",
+     "type": "obtains",
+     "in_deadlock": false
+    },
+    {
+     "id": "route:loss_report_online->item:EX_LOSS_REPORT",
+     "source": "route:loss_report_online",
+     "target": "item:EX_LOSS_REPORT",
+     "type": "obtains",
+     "in_deadlock": false
+    }
+   ]
+  },
+  "history": {
+   "applications": [],
+   "paid_paise": 0,
+   "visits": 0,
+   "processing_days": 0,
+   "has_unknown_values": false,
+   "includes_rule_values": false
+  },
+  "progress": [
+   {
+    "route": "loss_report_online",
+    "title": "Report the loss online",
+    "office": "Examplia Help Desk (online)",
+    "obtains": "EX_LOSS_REPORT",
+    "started_on": "2026-01-05",
+    "reported_on": "2026-01-31",
+    "days_so_far": 26,
+    "time_left": "unknown",
+    "days_left": null,
+    "expected_on": null,
+    "is_overdue": false,
+    "usual_days": 1,
+    "usual_days_basis": "estimate",
+    "fee_paid": true,
+    "paid_paise": 0,
+    "fee_left_paise": 0,
+    "visits_done": 0,
+    "visits_left": 0,
+    "relied_on": true,
+    "note": null
+   }
+  ],
+  "checklist": {
+   "entries": [
+    {
+     "status": "in_progress",
+     "route": "loss_report_online",
+     "title": "Report the loss online",
+     "office": "Examplia Help Desk (online)",
+     "apply_by": [],
+     "item": "EX_LOSS_REPORT",
+     "item_name": "Examplia loss report",
+     "step": 1,
+     "preparation": {
+      "groups": [],
+      "one_item_per_group": false,
+      "conditions": [],
+      "is_ready": true
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    },
+    {
+     "status": "upcoming",
+     "route": "birth_record_express",
+     "title": "Collect a birth record at the express counter",
+     "office": "Examplia Registry",
+     "apply_by": [],
+     "item": "EX_BIRTH_RECORD",
+     "item_name": "Examplia birth record",
+     "step": 2,
+     "preparation": {
+      "groups": [
+       {
+        "purpose": "Proof of loss",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_LOSS_REPORT",
+          "name": "Examplia loss report",
+          "description": "Lists what was lost in the flood.",
+          "kind": "document",
+          "form": "digital_copy",
+          "state": "in_progress",
+          "step": 1,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       }
+      ],
+      "one_item_per_group": false,
+      "conditions": [
+       {
+        "fact": "EX_BIRTH_REGISTERED",
+        "description": "Was your birth registered in Examplia?: yes",
+        "answer": "met"
+       }
+      ],
+      "is_ready": false
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [
+      {
+       "route": "birth_record_by_post",
+       "title": "Order a birth record by post",
+       "office": "Examplia Registry (by post)",
+       "status": "later",
+       "rule_status": "verified",
+       "why_not": null
+      }
+     ],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    },
+    {
+     "status": "upcoming",
+     "route": "citizen_card_interview",
+     "title": "Replace the citizen card after an interview",
+     "office": "Examplia Citizen Office",
+     "apply_by": [],
+     "item": "EX_CITIZEN_CARD",
+     "item_name": "Examplia citizen card",
+     "step": 3,
+     "preparation": {
+      "groups": [
+       {
+        "purpose": "Proof of birth",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_BIRTH_RECORD",
+          "name": "Examplia birth record",
+          "description": "Copy from the invented registry.",
+          "kind": "document",
+          "form": "original",
+          "state": "planned",
+          "step": 2,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       },
+       {
+        "purpose": "Proof of loss",
+        "at_least": 1,
+        "options": [
+         {
+          "item": "EX_LOSS_REPORT",
+          "name": "Examplia loss report",
+          "description": "Lists what was lost in the flood.",
+          "kind": "document",
+          "form": "digital_copy",
+          "state": "in_progress",
+          "step": 1,
+          "chosen": true
+         }
+        ],
+        "still_needed": 1
+       }
+      ],
+      "one_item_per_group": false,
+      "conditions": [],
+      "is_ready": false
+     },
+     "links": [
+      {
+       "kind": "evidence",
+       "url": "https://examplia.example.invalid/handbook",
+       "title": "Invented Examplia handbook",
+       "authority": null,
+       "checked_on": "2026-01-01",
+       "is_lead": false
+      }
+     ],
+     "other_routes": [
+      {
+       "route": "citizen_card_standard",
+       "title": "Replace the citizen card with proof of address",
+       "office": "Examplia Citizen Office",
+       "status": "needs_own_result",
+       "rule_status": "verified",
+       "why_not": "It needs the document that it is meant to replace."
+      }
+     ],
+     "to_confirm": [
+      "The number of days is an estimate.",
+      "The fee is an estimate.",
+      "The number of visits is an estimate."
+     ]
+    }
+   ],
+   "blocked": []
+  },
+  "counted_from": "2026-01-31",
+  "event": {
+   "started_on": "2026-01-05",
+   "fee_paid": true,
+   "paid_paise": null,
+   "visits_done": 0,
+   "time_left": "unknown",
+   "days_left": null,
+   "type": "application_started",
+   "route": "loss_report_online"
+  },
+  "previous": {
+   "outcome": "complete",
+   "headline": "Complete plan for Examplia birth record and Examplia citizen card.",
+   "plan": {
+    "objective": "fastest",
+    "best_for": [
+     "fastest"
+    ],
+    "is_complete": true,
+    "goals": [
+     "EX_BIRTH_RECORD",
+     "EX_CITIZEN_CARD"
+    ],
+    "steps": [
+     {
+      "number": 1,
+      "route": "loss_report_online",
+      "title": "Report the loss online",
+      "office": "Examplia Help Desk (online)",
+      "obtains": "EX_LOSS_REPORT",
+      "bucket": "do_now",
+      "start_day": 0,
+      "order_in_day": 1,
+      "finish_day": 1,
+      "duration_days": 1,
+      "duration_basis": "estimate",
+      "is_immediate": false,
+      "fee_paise": 0,
+      "fee_lowest_paise": null,
+      "fee_basis": "estimate",
+      "visits": 0,
+      "visits_basis": "estimate",
+      "uses": [],
+      "after": [],
+      "is_goal": false,
+      "instructions": [
+       "List every lost document in one report."
+      ],
+      "limitations": [],
+      "sources": [
+       {
+        "url": "https://examplia.example.invalid/handbook",
+        "title": "Invented Examplia handbook",
+        "wording": "Invented wording for the demonstration",
+        "authority": null,
+        "section": null,
+        "supports": [],
+        "published_on": null,
+        "accessed_on": null,
+        "checked_on": "2026-01-01"
+       }
+      ],
+      "rule_status": "verified",
+      "explanation": "Start right away. Takes about 1 day.",
+      "progress": null,
+      "dates_open": false
+     },
+     {
+      "number": 2,
+      "route": "birth_record_express",
+      "title": "Collect a birth record at the express counter",
+      "office": "Examplia Registry",
+      "obtains": "EX_BIRTH_RECORD",
+      "bucket": "do_next",
+      "start_day": 1,
+      "order_in_day": 1,
+      "finish_day": 3,
+      "duration_days": 2,
+      "duration_basis": "estimate",
+      "is_immediate": false,
+      "fee_paise": 50000,
+      "fee_lowest_paise": null,
+      "fee_basis": "estimate",
+      "visits": 1,
+      "visits_basis": "estimate",
+      "uses": [
+       {
+        "purpose": "Proof of loss",
+        "items": [
+         "EX_LOSS_REPORT"
+        ]
+       }
+      ],
+      "after": [
+       "loss_report_online"
+      ],
+      "is_goal": true,
+      "instructions": [],
+      "limitations": [],
+      "sources": [
+       {
+        "url": "https://examplia.example.invalid/handbook",
+        "title": "Invented Examplia handbook",
+        "wording": "Invented wording for the demonstration",
+        "authority": null,
+        "section": null,
+        "supports": [],
+        "published_on": null,
+        "accessed_on": null,
+        "checked_on": "2026-01-01"
+       }
+      ],
+      "rule_status": "verified",
+      "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days.",
+      "progress": null,
+      "dates_open": false
+     },
+     {
+      "number": 3,
+      "route": "citizen_card_interview",
+      "title": "Replace the citizen card after an interview",
+      "office": "Examplia Citizen Office",
+      "obtains": "EX_CITIZEN_CARD",
+      "bucket": "do_next",
+      "start_day": 3,
+      "order_in_day": 1,
+      "finish_day": 13,
+      "duration_days": 10,
+      "duration_basis": "estimate",
+      "is_immediate": false,
+      "fee_paise": 30000,
+      "fee_lowest_paise": null,
+      "fee_basis": "estimate",
+      "visits": 2,
+      "visits_basis": "estimate",
+      "uses": [
+       {
+        "purpose": "Proof of birth",
+        "items": [
+         "EX_BIRTH_RECORD"
+        ]
+       },
+       {
+        "purpose": "Proof of loss",
+        "items": [
+         "EX_LOSS_REPORT"
+        ]
+       }
+      ],
+      "after": [
+       "birth_record_express",
+       "loss_report_online"
+      ],
+      "is_goal": true,
+      "instructions": [],
+      "limitations": [],
+      "sources": [
+       {
+        "url": "https://examplia.example.invalid/handbook",
+        "title": "Invented Examplia handbook",
+        "wording": "Invented wording for the demonstration",
+        "authority": null,
+        "section": null,
+        "supports": [],
+        "published_on": null,
+        "accessed_on": null,
+        "checked_on": "2026-01-01"
+       }
+      ],
+      "rule_status": "verified",
+      "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+      "progress": null,
+      "dates_open": false
+     }
+    ],
+    "stages": [
+     {
+      "start_day": 0,
+      "order_in_day": 1,
+      "routes": [
+       "loss_report_online"
+      ]
+     },
+     {
+      "start_day": 1,
+      "order_in_day": 1,
+      "routes": [
+       "birth_record_express"
+      ]
+     },
+     {
+      "start_day": 3,
+      "order_in_day": 1,
+      "routes": [
+       "citizen_card_interview"
+      ]
+     }
+    ],
+    "totals": {
+     "elapsed_days": 13,
+     "cost_paise": 80000,
+     "visits": 3
+    },
+    "processing_days": 13,
+    "estimated": [
+     "elapsed_days",
+     "cost_paise",
+     "visits"
+    ],
+    "solver": {
+     "status": "optimal",
+     "tie_breaks_proven": true,
+     "objective_value": 13,
+     "objective_bound": 13,
+     "time_limit_seconds": 3.3333333333333335,
+     "wall_seconds": 0.01
+    },
+    "summary": "3 applications to get Examplia birth record and Examplia citizen card: 13 days, Rs 800, 3 office visits.",
+    "trade_off": null,
+    "open_ended": []
+   }
+  },
+  "changes": {
+   "removed_actions": [],
+   "added_actions": [],
+   "kept_actions": [
+    "loss_report_online",
+    "birth_record_express",
+    "citizen_card_interview"
+   ],
+   "order_changed": false,
+   "moved_actions": [
+    {
+     "route": "birth_record_express",
+     "title": "Collect a birth record at the express counter",
+     "obtains": "EX_BIRTH_RECORD",
+     "number_before": 2,
+     "number_after": 2,
+     "start_day_before": 1,
+     "start_day_after": 0,
+     "order_in_day_before": 1,
+     "order_in_day_after": 2,
+     "bucket_before": "do_next",
+     "bucket_after": "do_next"
+    },
+    {
+     "route": "citizen_card_interview",
+     "title": "Replace the citizen card after an interview",
+     "obtains": "EX_CITIZEN_CARD",
+     "number_before": 3,
+     "number_after": 3,
+     "start_day_before": 3,
+     "start_day_after": 2,
+     "order_in_day_before": 1,
+     "order_in_day_after": 1,
+     "bucket_before": "do_next",
+     "bucket_after": "do_next"
+    }
+   ],
+   "remaining_days": {
+    "before": 13,
+    "after": 12,
+    "change": -1,
+    "before_is_minimum": false,
+    "after_is_minimum": true
+   },
+   "remaining_cost_paise": {
+    "before": 80000,
+    "after": 80000,
+    "change": 0,
+    "before_is_minimum": false,
+    "after_is_minimum": false
+   },
+   "remaining_visits": {
+    "before": 3,
+    "after": 3,
+    "change": 0,
+    "before_is_minimum": false,
+    "after_is_minimum": false
+   },
+   "same_goals_planned": true,
+   "goals_reached": [],
+   "goals_unlocked": [],
+   "goals_blocked": [],
+   "goals_added": [],
+   "goals_dropped": [],
+   "notifications": [
+    {
+     "kind": "progress",
+     "text": "Under way: Report the loss online."
+    },
+    {
+     "kind": "estimate_changed",
+     "text": "Still to do: at least 12 days (was 13), Rs 800 (was Rs 800), office visits: 3 (was 3)."
+    }
+   ],
+   "progress_changed": [
+    "loss_report_online"
    ]
   }
  }

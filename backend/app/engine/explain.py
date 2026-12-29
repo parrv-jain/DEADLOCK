@@ -41,6 +41,19 @@ class Explainer:
             text += f" {choices} routes work, so there is an alternative."
         return text
 
+    def under_way(self, route: Rule) -> str:
+        return (
+            f"You have applied for {self._items[route.obtains].name} at {route.office}. "
+            "You do not have it yet."
+        )
+
+    def unsupported(self, item_id: str) -> str:
+        return (
+            f"You have applied for {self._items[item_id].name}, but something that this "
+            "application requires is not marked as available. Check your answers, or report the "
+            "result once it comes. Until then no plan can rely on it."
+        )
+
     def some_of(self, item_ids: Sequence[str], needed: int) -> str:
         """For example "A", "A or B", or "2 of A, B and C"."""
         if len(item_ids) <= needed:
@@ -165,9 +178,16 @@ class Explainer:
             case Outcome.FAILED:
                 return "Something went wrong while planning, so no plan is shown."
 
-    def step(self, rule: Rule, start_day: int, waited_for: Sequence[str]) -> str:
+    def step(
+        self, rule: Rule, start_day: int, waited_for: Sequence[str], *, dates_open: bool = False
+    ) -> str:
         if not waited_for:
             begin = "Start right away."
+        elif dates_open:
+            begin = (
+                f"Start once you have {self.names(waited_for)}. When that will be is not known"
+                + (f", but not before day {start_day}." if start_day else ".")
+            )
         elif start_day == 0:
             begin = f"Do this on the same day, once you have {self.names(waited_for)}."
         else:
@@ -177,24 +197,57 @@ class Explainer:
         about = "about " if rule.duration.basis == "estimate" else ""
         return f"{begin} Takes {about}{_count(rule.duration.days, 'day')}."
 
-    def plan(self, totals: Totals, actions: int, goals: Sequence[str]) -> str:
+    def ongoing_step(self, days_left: int | None) -> str:
+        if days_left is None:
+            return "You have applied. Nobody can say how much longer it takes."
+        if days_left == 0:
+            return "You have applied. The result is expected today."
+        return f"You have applied. About {_count(days_left, 'day')} left."
+
+    def plan(
+        self,
+        totals: Totals,
+        actions: int,
+        goals: Sequence[str],
+        *,
+        under_way: int = 0,
+        open_ended: bool = False,
+    ) -> str:
+        """Totals are what is left, so fees and visits already behind the person are not in it."""
+        started = f", {under_way} of them under way," if under_way else ""
+        time = elapsed(totals.elapsed_days)
+        if open_ended:
+            time = (
+                f"at least {_count(totals.elapsed_days, 'day')}"
+                if totals.elapsed_days
+                else "for an unknown time"
+            )
         return (
-            f"{_count(actions, 'application')} to get {self.names(goals)}: "
-            f"{elapsed(totals.elapsed_days)}, {rupees(totals.cost_paise)}, "
+            f"{_count(actions, 'application')}{started} to get {self.names(goals)}: "
+            f"{time}, {rupees(totals.cost_paise)}, "
             f"{_count(totals.visits, 'office visit')}."
         )
 
-    def trade_off(self, totals: Totals, main: Totals) -> str:
+    def trade_off(
+        self, totals: Totals, main: Totals, *, open_ended: bool = False, main_open: bool = False
+    ) -> str:
         days = totals.elapsed_days - main.elapsed_days
         cost = totals.cost_paise - main.cost_paise
         visits = totals.visits - main.visits
         parts = []
-        if days:
+        # An unknown time cannot be called faster or slower.
+        if open_ended and not main_open:
+            parts.append("its end is not known")
+        elif main_open and not open_ended:
+            parts.append("its end is known")
+        elif days and not open_ended:
             parts.append(f"{_count(abs(days), 'day')} {'slower' if days > 0 else 'faster'}")
         if cost:
             parts.append(f"{rupees(abs(cost))} {'more expensive' if cost > 0 else 'cheaper'}")
         if visits:
             parts.append(f"{_count(abs(visits), 'visit')} {'more' if visits > 0 else 'fewer'}")
+        if not parts:
+            return "Compared with the main plan: other steps, for the same fees and visits."
         return f"Compared with the main plan: {_join(parts, 'and')}."
 
 

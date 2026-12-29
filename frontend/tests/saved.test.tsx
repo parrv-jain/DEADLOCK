@@ -545,8 +545,10 @@ function summary(changes: Partial<SavedCaseSummary> = {}): SavedCaseSummary {
       goal("Paper D", "planned"),
     ],
     applications_done: 1,
+    applications_in_progress: 0,
     steps_left: 2,
     days_left: 0,
+    days_are_minimum: false,
     ...changes,
   };
 }
@@ -694,6 +696,7 @@ test("the history says what happened, when, and what it changed", () => {
     outcome: "complete",
     headline: "The first headline",
     totals: response.result.plan!.totals,
+    days_are_minimum: false,
     steps: 3,
     goals_planned: [],
     goals_blocked: [],

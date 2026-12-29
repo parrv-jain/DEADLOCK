@@ -46,6 +46,7 @@ from app.schemas.responses import PlanResponse
 from app.services.catalogue import LoadedRules, RuleCatalogue
 from app.services.errors import FieldProblem, InvalidCase, UnknownScenario
 from app.services.planning import check_case, plan_with_rules, replan_from
+from app.services.progress import current_day
 
 __all__ = ["OwnerNotFound", "RecoverySessions", "SessionNotFound"]
 UNUSED_KEY_KEPT_FOR = timedelta(days=1)
@@ -247,18 +248,27 @@ class RecoverySessions:
                 if case.history != edited.case.history:
                     message = "finished work changes only through events"
                     raise InvalidCase([FieldProblem("case.history", message)])
+                if case.in_progress != edited.case.in_progress:
+                    message = "applications in progress change only through events"
+                    raise InvalidCase([FieldProblem("case.in_progress", message)])
                 current = opened.add_revision(case, preferences)
             opened.set_incident(incident)
             owner.renew(opened, _kept_for())
             return current
 
     def make_plan(self, session_id: UUID, access_key: str) -> SavedPlan:
-        """Plans the current case. Returns the newest plan if it still holds."""
+        """Plans the current case. Returns the newest plan if it still holds.
+
+        With an application in progress, a plan holds for one day: afterwards less time is left.
+        """
         with self._database.transaction() as db:
             opened = open_session(db, session_id, access_key)
             revision, newest = opened.current_revision(), opened.plan()
             if newest and self._checked(opened, newest, revision).check.is_current:
-                if newest.response.result.outcome not in UNFINISHED:
+                is_of_today = newest.response.counted_from == current_day()
+                if newest.response.result.outcome not in UNFINISHED and (
+                    is_of_today or not revision.case.in_progress
+                ):
                     return newest
         rules = self._rules(revision.case)
         request = PlanRequest(case=revision.case, preferences=revision.preferences)

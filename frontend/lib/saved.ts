@@ -31,11 +31,27 @@ export function titleFor(scenario: string | null, names: string[]): string {
 }
 
 export function progressText(summary: SavedCaseSummary): string {
-  const { goals, applications_done, steps_left, days_left } = summary;
+  const {
+    goals,
+    applications_done,
+    applications_in_progress,
+    steps_left,
+    days_left,
+    days_are_minimum,
+  } = summary;
   const recovered = goals.filter((goal) => goal.state === "recovered").length;
   const parts = [`${recovered} of ${goals.length} recovered`];
   if (steps_left) parts.push(`${count(steps_left, "step")} left`);
-  if (steps_left && days_left !== null) parts.push(elapsedText(days_left));
+  if (applications_in_progress) {
+    parts.push(`${count(applications_in_progress, "application")} in progress`);
+  }
+  if (steps_left && days_left !== null) {
+    parts.push(
+      days_are_minimum && !days_left
+        ? "time left not known"
+        : elapsedText(days_left, days_are_minimum).toLowerCase(),
+    );
+  }
   if (applications_done) {
     parts.push(`${count(applications_done, "application")} behind you`);
   }
@@ -63,6 +79,14 @@ export function day(iso: string): string {
 
 export function eventText(event: ReplanEvent, nameOf: NameOf): string {
   switch (event.type) {
+    case "application_started":
+      return `Applied: ${nameOf(event.route)}`;
+    case "progress_updated":
+      return `Progress: ${nameOf(event.route)}`;
+    case "application_stopped":
+      return event.by_mistake
+        ? `Not applied after all: ${nameOf(event.route)}`
+        : `Stopped: ${nameOf(event.route)}`;
     case "route_refused":
       return `Refused: ${nameOf(event.route)}`;
     case "item_recovered":

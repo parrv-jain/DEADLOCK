@@ -9,6 +9,7 @@ rules:
     office: Central Board of Secondary Education, regional office (online, sent by post)
     apply_by: [online]
     application_url: https://cbseit.in/cbse/web/dads/home.aspx
+    application_page: portal
     eligibility:
       - {fact: CBSE_CERTIFICATE, equals: true}
     requires:
@@ -109,6 +110,7 @@ rules:
     office: CBSE through DigiLocker (online)
     apply_by: [online]
     application_url: https://www.digilocker.gov.in/
+    application_page: portal
     eligibility:
       - {fact: CBSE_CERTIFICATE, equals: true}
     requires:

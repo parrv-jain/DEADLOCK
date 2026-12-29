@@ -182,7 +182,7 @@ function Found({ catalogue, response, pending, onSend }: FormProps) {
         Document or evidence
       </label>
       <p className="text-sm text-muted-foreground">
-        For something from your plan, use “Mark as recovered” on its card, so
+        For something from your plan, use the button on its card instead, so
         that fees and visits are counted.
       </p>
       <select

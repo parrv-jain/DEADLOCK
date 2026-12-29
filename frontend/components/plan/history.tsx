@@ -1,6 +1,11 @@
 import { Panel } from "@/components/ui/basics";
-import type { HistorySummary, PastValue } from "@/lib/api/schema";
+import type {
+  HistorySummary,
+  PastApplicationSummary,
+  PastValue,
+} from "@/lib/api/schema";
 import { count, rupees } from "@/lib/format";
+import { PAST_RESULTS } from "@/lib/labels";
 import type { LogEntry } from "@/lib/session";
 
 export function History({
@@ -49,16 +54,14 @@ export function PastWork({ history }: { history: HistorySummary }) {
         ) : (
           <>
             <ul className="mt-3 divide-y">
-              {history.applications.map((past) => (
-                <li key={past.route} className="py-3">
+              {/* The same way can be there twice: stopped, and used again later. */}
+              {history.applications.map((past, index) => (
+                <li key={`${past.route}${index}`} className="py-3">
                   <p className="font-bold">
-                    {past.title}:{" "}
-                    {past.result === "refused" ? "refused" : "recovered"}
+                    {past.title}: {PAST_RESULTS[past.result]}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {value(past.days, (days) => count(days, "day"), "days")},{" "}
-                    {value(past.paid_paise, rupees, "fee")},{" "}
-                    {value(past.visits, (n) => count(n, "visit"), "visits")}
+                    {pastFacts(past)}
                   </p>
                 </li>
               ))}
@@ -72,6 +75,14 @@ export function PastWork({ history }: { history: HistorySummary }) {
         )}
       </Panel>
   );
+}
+
+export function pastFacts(past: PastApplicationSummary): string {
+  return [
+    value(past.days, (days) => count(days, "day"), "days"),
+    value(past.paid_paise, rupees, "fee"),
+    value(past.visits, (visits) => count(visits, "visit"), "visits"),
+  ].join(", ");
 }
 
 function value(

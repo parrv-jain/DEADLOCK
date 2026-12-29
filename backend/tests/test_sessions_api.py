@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
@@ -20,7 +20,7 @@ from app.config import get_settings
 from app.db.repository import count_expired
 from app.db.session import Database, DatabaseError, build_engine, get_database
 from app.main import app
-from app.services import recovery_sessions
+from app.services import progress, recovery_sessions
 from app.services.catalogue import RuleCatalogue, get_catalogue
 
 pytestmark = pytest.mark.db
@@ -189,6 +189,7 @@ EVENTS = [
     STATEMENT,
     {"type": "goals_changed", "goals": ["EX_BIRTH_RECORD"]},
     {"type": "preferences_changed", "preferences": {"objective": "cheapest"}},
+    {"type": "application_started", "route": "loss_report_online", "started_on": "2026-01-05"},
 ]
 
 
@@ -871,3 +872,194 @@ def test_deleting_is_for_good(browser: Browser, engine: Engine):
     assert count(engine, "session_owners") == 0
     browser.http.cookies.set(COOKIE, key)
     assert browser.error("GET", f"/{other['id']}") == (401, "no_saved_cases")
+
+
+def test_no_connection_is_kept_that_the_server_may_close_at_any_moment(browser: Browser):
+    """Next.js would use it again, and lose the request without telling why."""
+    saved = browser.save()
+    for method, path, body, status in (
+        ("GET", "", None, 200),
+        ("PUT", f"/{saved['id']}", {}, 422),
+        ("GET", f"/{uuid4()}", None, 404),
+        ("DELETE", f"/{saved['id']}", None, 204),
+    ):
+        response = browser.send(method, path, body)
+        assert (response.status_code, response.headers["connection"]) == (status, "close")
+    assert "connection" not in browser.http.get("/api/v1/scenarios").headers
+
+
+# Applications in progress
+
+REPORT = "loss_report_online"
+STARTED = {
+    "type": "application_started",
+    "route": REPORT,
+    "started_on": "2026-12-01",
+    "visits_done": 1,
+    "time_left": "reported",
+    "days_left": 6,
+}
+UPDATED = STARTED | {"type": "progress_updated", "fee_paid": True, "days_left": 2}
+RECOVERED = {"type": "item_recovered", "item": "EX_LOSS_REPORT", "route": REPORT}
+
+
+@pytest.fixture
+def on_day(monkeypatch: pytest.MonkeyPatch) -> Callable[[date], None]:
+    def change(day: date) -> None:
+        monkeypatch.setattr(progress, "current_day", lambda: day)
+        monkeypatch.setattr(recovery_sessions, "current_day", lambda: day)
+
+    change(date(2026, 12, 29))
+    return change
+
+
+def test_progress_is_saved_and_every_earlier_plan_stays(browser: Browser, on_day):
+    saved = browser.save()
+    path = f"/{saved['id']}"
+    plans = [saved["plan"]["response"]]
+    for event in (STARTED, UPDATED, RECOVERED):
+        saved = browser.record(saved, event)["saved"]
+        plans.append(saved["plan"]["response"])
+        assert browser.ok("GET", path) == saved
+    assert [len(p["case"]["in_progress"]) for p in plans] == [0, 1, 1, 0]
+    assert [entry["days_left"] for p in plans for entry in p["progress"]] == [6, 2]
+    assert "EX_LOSS_REPORT" in saved["case"]["held"]
+    for version, response in enumerate(plans, start=1):
+        old = browser.ok("GET", f"{path}/plans/{version}")
+        assert old["plan"]["response"] == response
+    history = browser.ok("GET", f"{path}/history")
+    events = [entry["event"]["type"] for entry in history["entries"][:-1]]
+    assert events == ["item_recovered", "progress_updated", "application_started"]
+    assert history["names"][REPORT]
+
+
+def test_the_list_counts_applications_in_progress(browser: Browser, on_day):
+    saved = browser.record(browser.save(), STARTED)["saved"]
+    (entry,) = browser.list()
+    assert (entry["applications_in_progress"], entry["applications_done"]) == (1, 0)
+    browser.record(saved, RECOVERED)
+    (entry,) = browser.list()
+    assert (entry["applications_in_progress"], entry["applications_done"]) == (0, 1)
+
+
+def test_days_that_are_only_a_minimum_are_marked_as_such(browser: Browser, on_day):
+    unknown = UPDATED | {"time_left": "unknown", "days_left": None}
+    saved = browser.record(browser.save(), STARTED)["saved"]
+    assert [e["days_are_minimum"] for e in browser.list()] == [False]
+    reply = browser.record(saved, unknown)
+    days = reply["changes"]["remaining_days"]
+    assert (days["before_is_minimum"], days["after_is_minimum"]) == (False, True)
+    assert "at least" in reply["changes"]["notifications"][-1]["text"]
+    assert [e["days_are_minimum"] for e in browser.list()] == [True]
+    browser.record(reply["saved"], UPDATED)
+    history = browser.ok("GET", f"/{saved['id']}/history")["entries"]
+    assert [e["days_are_minimum"] for e in history] == [False, True, False, False]
+
+
+def test_progress_changes_only_through_events(browser: Browser, on_day):
+    saved = browser.record(browser.save(), STARTED)["saved"]
+    path = f"/{saved['id']}"
+    assert browser.error("PUT", path, to_update(saved, {"in_progress": []})) == (
+        422,
+        "invalid_case",
+    )
+    # Other answers can be corrected, and the application stays.
+    edited = browser.ok("PUT", path, to_update(saved, {"facts": {}}))
+    assert edited["case"]["in_progress"] == saved["case"]["in_progress"]
+
+
+def test_two_tabs_cannot_both_start_an_application(browser: Browser, engine: Engine, on_day):
+    saved = browser.save()
+    path = f"/{saved['id']}/events"
+    with ThreadPoolExecutor(2) as pool:
+        sent = [pool.submit(browser.send, "POST", path, to_record(saved, STARTED)) for _ in "ab"]
+        answers = sorted(entry.result().status_code for entry in sent)
+    assert answers == [200, 409]
+    assert count(engine, "replanning_events") == 1
+    assert len(browser.ok("GET", f"/{saved['id']}")["case"]["in_progress"]) == 1
+
+
+def test_a_lost_reply_does_not_start_it_twice(browser: Browser, engine: Engine, on_day):
+    saved = browser.save()
+    body = to_record(saved, STARTED)
+    path = f"/{saved['id']}/events"
+    assert browser.ok("POST", path, body) == browser.ok("POST", path, body)
+    assert count(engine, "replanning_events") == 1
+
+
+def test_a_plan_with_progress_is_counted_anew_each_day(browser: Browser, on_day):
+    saved = browser.record(browser.save(), STARTED)["saved"]
+    path = f"/{saved['id']}/plans"
+    assert browser.ok("POST", path)["plan"]["version"] == 2  # Still the same day.
+    on_day(date(2027, 1, 1))
+    later = browser.ok("POST", path)
+    assert later["plan"]["version"] == 3
+    assert later["plan"]["response"]["counted_from"] == "2027-01-01"
+    assert later["plan"]["response"]["progress"][0]["days_left"] == 3
+    on_day(date(2027, 2, 1))
+    overdue = browser.ok("POST", path)
+    assert overdue["plan"]["response"]["progress"][0]["is_overdue"]
+    assert overdue["case"]["in_progress"] == saved["case"]["in_progress"]
+
+
+def test_without_progress_a_plan_is_not_made_again_each_day(browser: Browser, on_day):
+    saved = browser.save()
+    on_day(date(2027, 1, 1))
+    assert browser.ok("POST", f"/{saved['id']}/plans")["plan"]["version"] == 1
+
+
+def test_cases_saved_before_there_was_progress_stay_usable(
+    browser: Browser, engine: Engine, on_day
+):
+    """Rows as the earlier version wrote them: none of the new fields exists."""
+    saved = browser.save()
+    step = "{result,plan,steps,0,%s}"
+    with engine.begin() as connection:
+        connection.execute(
+            text("UPDATE case_revisions SET case_state = case_state - 'in_progress'")
+        )
+        connection.execute(
+            text(
+                "UPDATE plans SET snapshot = (snapshot - 'progress' - 'checklist' - 'counted_from')"
+                f" #- '{step % 'progress'}' #- '{step % 'dates_open'}'"
+                " #- '{result,plan,open_ended}' #- '{board,in_progress}'"
+            )
+        )
+    path = f"/{saved['id']}"
+    opened = browser.ok("GET", path)
+    assert opened["case"]["in_progress"] == []
+    assert opened["plan"]["check"]["is_current"]
+    # Worked out again from the same rules, so nothing is missing on the page.
+    checklist = saved["plan"]["response"]["checklist"]
+    assert opened["plan"]["response"]["checklist"] == checklist
+    assert browser.ok("GET", f"{path}/plans/1")["plan"]["response"]["checklist"] is None
+    started = browser.record(opened, STARTED)["saved"]
+    assert started["plan"]["response"]["board"]["in_progress"] == [REPORT]
+
+
+def test_another_browser_cannot_touch_progress(browser: Browser, engine: Engine, on_day):
+    saved = browser.record(browser.save(), STARTED)["saved"]
+    before = counts(engine)
+    stranger = Browser()
+    stranger.save()
+    for event in (UPDATED, RECOVERED, {"type": "application_stopped", "route": REPORT}):
+        answer = stranger.error("POST", f"/{saved['id']}/events", to_record(saved, event))
+        assert answer == (404, "saved_case_not_found")
+    assert browser.ok("GET", f"/{saved['id']}") == saved
+    assert counts(engine)[3] == before[3]
+
+
+def test_nothing_personal_is_stored_with_progress(browser: Browser, engine: Engine, on_day):
+    saved = browser.save()
+    path = f"/{saved['id']}/events"
+    for extra in ({"reference": "AB12345"}, {"notes": "call me"}, {"phone": "9999999999"}):
+        assert browser.send("POST", path, to_record(saved, STARTED | extra)).status_code == 422
+    browser.record(saved, STARTED)
+    with engine.connect() as connection:
+        stored = connection.scalar(
+            text("SELECT case_state->'in_progress'->0 FROM case_revisions WHERE number = 2")
+        )
+    assert set(stored) == {
+        "route", "started_on", "reported_on", "fee_paid", "paid_paise", "visits_done",
+        "time_left", "days_left",
+    }  # fmt: skip

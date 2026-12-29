@@ -21,6 +21,7 @@ class Outcome(StrEnum):
 
 
 class Bucket(StrEnum):
+    IN_PROGRESS = "in_progress"  # Handed in. Wait for the result.
     DO_NOW = "do_now"
     DO_NEXT = "do_next"
 
@@ -29,6 +30,15 @@ class Bucket(StrEnum):
 class Use:
     purpose: str | None
     items: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class StepProgress:
+    """What lies behind an application under way. The step itself counts only what is left."""
+
+    days_left: int | None  # None: unknown. The step then counts 0 days, the least possible.
+    fee_paid: bool
+    visits_done: int
 
 
 @dataclass(frozen=True)
@@ -44,7 +54,8 @@ class PlanStep:
     # so on. Steps with the same day and the same order do not wait for each other.
     order_in_day: int
     finish_day: int  # The same as start_day if the result comes at once.
-    duration_days: int  # 0 only if is_immediate. An unknown time never gets this far.
+    # 0 only if is_immediate, or for an application under way that is due today or open-ended.
+    duration_days: int
     duration_basis: Basis
     is_immediate: bool  # The source says that the result comes at once: on the same day.
     fee_paise: int
@@ -60,6 +71,9 @@ class PlanStep:
     sources: tuple[Source, ...]
     rule_status: RuleStatus
     explanation: str
+    # The last two have defaults, because plans saved before they existed must stay readable.
+    progress: StepProgress | None = None  # Only for an application under way.
+    dates_open: bool = False  # Waits for an unknown time, so its days are the earliest possible.
 
 
 @dataclass(frozen=True)
@@ -88,6 +102,8 @@ class Plan:
     solver: SolverReport
     summary: str
     trade_off: str | None  # For an alternative: how it differs from the main plan.
+    # Applications under way for an unknown time. If there are any, `elapsed_days` is a minimum.
+    open_ended: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

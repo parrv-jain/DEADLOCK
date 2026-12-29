@@ -10,11 +10,18 @@ from collections import Counter
 from dataclasses import astuple, dataclass
 
 import pytest
-from helpers import TODAY, make_rule_set, random_problem, timed_rule
-from reference import best_totals, can_be_carried_out, earliest, follows_its_own_order
+from helpers import TODAY, allows, make_rule_set, random_problem, timed_rule
+from reference import (
+    UnderWay,
+    best_rests,
+    best_totals,
+    can_be_carried_out,
+    earliest,
+    follows_its_own_order,
+)
 
 from app.engine.analysis import analyse
-from app.engine.case import Case, Mode
+from app.engine.case import Case, Mode, Ongoing
 from app.engine.objectives import SINGLE_OBJECTIVES, Objective
 from app.engine.optimizer import SolverStatus, select_routes
 from app.engine.plan_check import check_plan
@@ -160,3 +167,99 @@ def test_the_public_function_gives_the_same_plans():
             for plan in (result.plan, *result.alternatives):
                 assert check_plan(plan, rule_set, engine_case, **CONTEXT) == []
     assert planned >= 80
+
+
+# Applications under way
+
+
+def under_way(number: int) -> tuple[Problem, dict[str, UnderWay]]:
+    """The same case, with some applications handed in: for one or two different items."""
+    case = problem(number)
+    rng = random.Random(500_000 + number)
+    ready = [r for r in case.rules if r.obtains not in case.held and allows(r, case.held)]
+    rng.shuffle(ready)
+    chosen = {rule.obtains: rule for rule in ready[: rng.randint(1, 3)]}.values()
+    return case, {
+        rule.id: UnderWay(
+            rng.choice([None, 0, 1, 2, 4, 9]), rng.random() < 0.5, rng.choice([0, 0, 1, 2, 5])
+        )
+        for rule in chosen
+    }
+
+
+def differences_under_way(case: Problem, states: dict[str, UnderWay]) -> list[str]:
+    rule_set = make_rule_set(*case.rules, extra_items=case.items)
+    engine_case = Case(
+        held=case.held,
+        goals=case.goals,
+        in_progress=tuple(Ongoing(route, *state) for route, state in states.items()),
+    )
+    analysis = analyse(rule_set, engine_case, **CONTEXT)
+    planner = _Planner(rule_set, engine_case, analysis, 90, PlanOptions(time_limit_seconds=60))
+    reachable = obtainable(case)  # Handing something in opens nothing that was shut before.
+    found = []
+    if set(planner.targets) != reachable:
+        found.append(f"reachable: {planner.targets}, expected {sorted(reachable)}")
+    if not reachable:
+        return found
+    plans = planner._solve_all(Objective.BALANCED)
+    found += planner.problems
+    expected = best_rests(case.rules, case.held, reachable, states)
+    for objective in Objective:
+        plan = plans.get(objective)
+        if plan is None:
+            found.append(f"{objective}: no plan")
+            continue
+        shown = (len(plan.open_ended), *astuple(plan.totals))
+        if shown != expected[objective]:
+            found.append(f"{objective}: {shown}, expected {expected[objective]}")
+        if plan.solver.status is not SolverStatus.OPTIMAL:
+            found.append(f"{objective}: not proven")
+        found += _wrong_steps(plan, case, states)
+    return found
+
+
+def _wrong_steps(plan, case: Problem, states: dict[str, UnderWay]) -> list[str]:
+    """Do the steps in the order shown. An application under way needs nothing more."""
+    by_id = {rule.id: rule for rule in case.rules}
+    applied_for = {by_id[route].obtains: route for route in states}
+    ready = dict.fromkeys(case.held, 0)
+    uncertain = set()  # Items that rest on an unknown time.
+    found = []
+    for step in plan.steps:
+        used = {item for use in step.uses for item in use.items}
+        if applied_for.get(step.obtains, step.route) != step.route:
+            found.append(f"{step.route}: applies a second time for {step.obtains}")
+        if (step.progress is not None) != (step.route in states):
+            found.append(f"{step.route}: progress")
+        if step.route in states:
+            days = states[step.route].days
+            if days is None:
+                uncertain.add(step.obtains)
+            if used or step.start_day:
+                found.append(f"{step.route}: is started again")
+        else:
+            days = by_id[step.route].duration.days
+            if not allows(by_id[step.route], frozenset(used)):
+                found.append(f"{step.route}: does not use what it requires")
+            if any(item not in ready or ready[item] > step.start_day for item in used):
+                found.append(f"{step.route}: starts before what it uses is there")
+            if step.dates_open != bool(used & uncertain):
+                found.append(f"{step.route}: dates_open is {step.dates_open}")
+            if used & uncertain:
+                uncertain.add(step.obtains)
+        ready[step.obtains] = step.start_day + (days or 0)
+    return found
+
+
+@pytest.mark.parametrize("block", range(BLOCKS))
+def test_plans_with_applications_under_way_match_the_reference(block: int):
+    seen = Counter()
+    for number in range(block, CASES, BLOCKS):
+        case, states = under_way(number)
+        if not case.goals or not states:
+            continue
+        assert differences_under_way(case, states) == [], f"under_way({number})"
+        unknown = any(state.days is None for state in states.values())
+        seen["unknown time" if unknown else "known times"] += bool(obtainable(case))
+    assert min(seen["unknown time"], seen["known times"]) >= CASES / BLOCKS / 20, seen

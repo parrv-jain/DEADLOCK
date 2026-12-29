@@ -1,6 +1,6 @@
 """What changed between two plans for the same person. Compares results, decides nothing."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from app.engine.explain import rupees
@@ -26,6 +26,7 @@ class NotificationKind(StrEnum):
     ACTIONS_REMOVED = "actions_removed"
     ACTIONS_ADDED = "actions_added"
     ORDER_CHANGED = "order_changed"
+    PROGRESS = "progress"
     ESTIMATE_CHANGED = "estimate_changed"
     NO_PLAN = "no_plan"
     NO_CHANGE = "no_change"
@@ -67,6 +68,9 @@ class Difference:
     before: int | None
     after: int | None
     change: int | None
+    # For days: an application without a known end counts 0, so the plan may take longer.
+    before_is_minimum: bool = False
+    after_is_minimum: bool = False
 
 
 @dataclass(frozen=True)
@@ -94,6 +98,8 @@ class PlanChanges:
     goals_added: tuple[str, ...]
     goals_dropped: tuple[str, ...]
     notifications: tuple[Notification, ...]
+    # Applications under way about which something new is known. Older records do not have it.
+    progress_changed: tuple[str, ...] = ()
 
 
 def compare_plans(before: PlanResult, after: PlanResult) -> PlanChanges:
@@ -132,7 +138,11 @@ def compare_plans(before: PlanResult, after: PlanResult) -> PlanChanges:
             for route in kept
             if _place(old_steps[route]) != _place(new_steps[route])
         ),
-        "remaining_days": _difference(old_totals, new_totals, "elapsed_days"),
+        "remaining_days": replace(
+            _difference(old_totals, new_totals, "elapsed_days"),
+            before_is_minimum=_is_open(before),
+            after_is_minimum=_is_open(after),
+        ),
         "remaining_cost_paise": _difference(old_totals, new_totals, "cost_paise"),
         "remaining_visits": _difference(old_totals, new_totals, "visits"),
         "same_goals_planned": _planned_goals(before) == _planned_goals(after),
@@ -141,6 +151,12 @@ def compare_plans(before: PlanResult, after: PlanResult) -> PlanChanges:
         "goals_blocked": moved_to(GoalStatus.BLOCKED),
         "goals_added": tuple(sorted(new_goals.keys() - old_goals.keys())),
         "goals_dropped": tuple(sorted(old_goals.keys() - new_goals.keys())),
+        "progress_changed": tuple(
+            step.route
+            for step in new_steps.values()
+            if step.progress is not None
+            and (step.route not in old_steps or old_steps[step.route].progress != step.progress)
+        ),
     }
     draft = PlanChanges(**changes, notifications=())
     return PlanChanges(**changes, notifications=tuple(_notifications(draft, after)))
@@ -168,6 +184,10 @@ def _difference(before: Totals | None, after: Totals | None, name: str) -> Diffe
     old = getattr(before, name) if before else None
     new = getattr(after, name) if after else None
     return Difference(old, new, None if old is None or new is None else new - old)
+
+
+def _is_open(result: PlanResult) -> bool:
+    return bool(result.plan and result.plan.open_ended)
 
 
 def _moved(old: PlanStep, new: PlanStep) -> MovedAction:
@@ -226,6 +246,10 @@ def _notifications(changes: PlanChanges, after: PlanResult) -> list[Notification
         found.append(Notification(kinds.ACTIONS_ADDED, f"New in the plan: {added}."))
     if changes.order_changed:
         found.append(Notification(kinds.ORDER_CHANGED, "Some actions now come in another order."))
+    started = [step for step in _steps(after) if step.route in changes.progress_changed]
+    if started:
+        titles = "; ".join(step.title for step in started)
+        found.append(Notification(kinds.PROGRESS, f"Under way: {titles}."))
     if text := _estimate_text(changes):
         found.append(Notification(kinds.ESTIMATE_CHANGED, text))
     return found or [Notification(kinds.NO_CHANGE, "The plan stays the same.")]
@@ -239,7 +263,9 @@ def _estimate_text(changes: PlanChanges) -> str | None:
     if not (days.change or cost.change or visits.change):
         return None
     text = (
-        f"Still to do: {days.after} days (was {days.before}), {rupees(cost.after)} "
+        f"Still to do: {'at least ' if days.after_is_minimum else ''}{days.after} days "
+        f"(was {'at least ' if days.before_is_minimum else ''}{days.before}), "
+        f"{rupees(cost.after)} "
         f"(was {rupees(cost.before)}), office visits: {visits.after} (was {visits.before})."
     )
     if changes.same_goals_planned:

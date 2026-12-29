@@ -9,6 +9,7 @@ import type {
 
 export type NodeTone =
   | "held"
+  | "running"
   | "ready"
   | "later"
   | "blocked"
@@ -20,6 +21,7 @@ export type NodeState = { tone: NodeTone; label: string };
 
 export const TONE_LABELS: Record<NodeTone, string> = {
   held: "You have it",
+  running: "Applied for, not here yet",
   ready: "Can be done now",
   later: "Possible after earlier steps",
   blocked: "Blocked or refused",
@@ -34,6 +36,10 @@ export function nodeState(node: GraphNode, route?: RouteResult): NodeState {
   switch (node.status) {
     case "held":
       return { tone: "held", label: "You have it" };
+    case "in_progress":
+      return { tone: "running", label: "Applied for, not here yet" };
+    case "other_in_progress":
+      return { tone: "unused", label: "Another application is in progress" };
     case "met":
       return node.type === "condition"
         ? { tone: "held", label: "Applies to you" }
@@ -64,6 +70,9 @@ export function nodeState(node: GraphNode, route?: RouteResult): NodeState {
       }
       if (route?.excluded_because === "refused") {
         return { tone: "blocked", label: "Refused" };
+      }
+      if (route?.excluded_because === "unsupported_application") {
+        return { tone: "blocked", label: "Applied for, but not supported" };
       }
       if (route?.excluded_because === "eligibility_unknown") {
         return { tone: "later", label: "Needs an answer" };

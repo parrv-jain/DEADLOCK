@@ -89,6 +89,8 @@ export function Changes({
   deadlocks: DeadlockResult[];
   nameOf: NameOf;
 }) {
+  const { before_is_minimum, after_is_minimum } = changes.remaining_days;
+  const datesAreOpen = before_is_minimum || after_is_minimum;
   const rows = [
     { title: "Time left", unit: "days", values: changes.remaining_days },
     { title: "Fees left", unit: "cost", values: changes.remaining_cost_paise },
@@ -121,9 +123,11 @@ export function Changes({
             {rows.map(({ title, unit, values }) => (
               <tr key={title} className="border-t">
                 <th className="py-2 pr-2 font-semibold">{title}</th>
-                <td className="py-2 pr-2">{amount(unit, values.before)}</td>
+                <td className="py-2 pr-2">
+                  {amount(unit, values.before, values.before_is_minimum)}
+                </td>
                 <td className="py-2 pr-2 font-bold">
-                  {amount(unit, values.after)}
+                  {amount(unit, values.after, values.after_is_minimum)}
                 </td>
                 <td className="py-2">{changeText(unit, values)}</td>
               </tr>
@@ -143,6 +147,11 @@ export function Changes({
             </li>
           ))}
           {isQuiet(changes) && <li>No step was added, removed or moved.</li>}
+          {changes.notifications
+            .filter((note) => note.kind === "progress")
+            .map((note) => (
+              <li key={note.text}>{note.text}</li>
+            ))}
           {goalChanges(changes).map(([title, items]) =>
             items.length ? (
               <li key={title}>
@@ -163,7 +172,13 @@ export function Changes({
               {action.title}
             </li>
           ))}
-          {changes.moved_actions.map((action) => (
+          {after_is_minimum && (
+            <li className="text-muted-foreground">
+              Nobody knows when an application in progress ends, so the dates
+              after it are open.
+            </li>
+          )}
+          {!datesAreOpen && changes.moved_actions.map((action) => (
             <li key={action.route} className="text-muted-foreground">
               {action.title}: day {action.start_day_before}{" "}
               {action.start_day_before !== action.start_day_after ? (

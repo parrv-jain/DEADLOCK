@@ -54,6 +54,7 @@ export const KINDS: Record<
 
 export const TONE_STYLES: Record<NodeTone, string> = {
   held: "border-teal bg-teal text-white",
+  running: "border-dashed border-amber bg-card text-ink",
   ready: "border-teal bg-teal-soft text-ink",
   later: "border-amber bg-amber-soft text-ink",
   blocked: "border-red bg-red-soft text-ink",

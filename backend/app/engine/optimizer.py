@@ -16,6 +16,10 @@ Constraints:
     one item per group: an item is picked at most once within r
     every goal is delivered
 
+Applications under way come in as routes that need nothing and take what is left. If nobody knows
+how long one still takes, its time is only a minimum. No number of days can then be promised, so
+wherever time is minimised, the number of such routes is minimised first.
+
 Items can never support each other in a circle. Going round one, no item is ready before the item
 it was made from, and back at the start nothing may have become later. So every route in the circle
 takes 0 days. Its items then lie in one loop (strongly connected component) of the graph of such
@@ -78,14 +82,19 @@ def select_routes(
     *,
     time_limit_seconds: float,
     scale: BalanceScale | None = None,
+    unknown_times: Collection[str] = (),
 ) -> Selection:
-    """`rules` must be usable routes. `scale` is required for a balanced plan."""
-    problem = _Problem(rules, held, goals)
+    """`rules` must be usable routes. `scale` is required for a balanced plan.
+
+    `unknown_times` are the routes whose duration is only a minimum.
+    """
+    problem = _Problem(rules, held, goals, unknown_times)
     status = SolverStatus.UNKNOWN
     value = bound = chosen = None
     all_proven = True
     used_seconds = 0.0
-    for number, expression in enumerate(problem.stages(objective, scale)):
+    stages, main = problem.stages(objective, scale)
+    for number, expression in enumerate(stages):
         remaining = time_limit_seconds - used_seconds
         if remaining <= 0:
             all_proven = False
@@ -95,15 +104,18 @@ def select_routes(
         stage_status = STATUS[solver.solve(problem.model)]
         used_seconds += solver.wall_time
         solved = stage_status in (SolverStatus.OPTIMAL, SolverStatus.FEASIBLE)
+        all_proven &= stage_status is SolverStatus.OPTIMAL
         if number == 0:
             status = stage_status
-            if solved:
-                value = round(solver.objective_value)
-                bound = round(solver.best_objective_bound)
-        all_proven &= stage_status is SolverStatus.OPTIMAL
+        if number == main and solved:
+            value = round(solver.objective_value)
+            bound = round(solver.best_objective_bound)
+            status = SolverStatus.OPTIMAL if all_proven else SolverStatus.FEASIBLE
         if not solved:
             break  # Keep the plan from the previous stage, if there is one.
         chosen = problem.keep(solver, expression)
+    if chosen is not None and value is None:
+        status = SolverStatus.FEASIBLE  # Time ran out before the objective itself was reached.
     report = SolverReport(
         status=status,
         tie_breaks_proven=all_proven and chosen is not None,
@@ -126,10 +138,15 @@ def _solver(time_limit_seconds: float) -> cp_model.CpSolver:
 
 class _Problem:
     def __init__(
-        self, rules: Collection[Rule], held: Collection[str], goals: Collection[str]
+        self,
+        rules: Collection[Rule],
+        held: Collection[str],
+        goals: Collection[str],
+        unknown_times: Collection[str] = (),
     ) -> None:
         self.model = cp_model.CpModel()
         self.rules = _relevant(rules, held, goals)
+        self.unknown_times = [rule.id for rule in self.rules if rule.id in unknown_times]
         self.held = frozenset(held)
         routes_to: dict[str, list[Rule]] = {}
         for rule in self.rules:
@@ -158,8 +175,13 @@ class _Problem:
             # A goal without any route makes the model infeasible, which is the honest answer.
             self.model.add(self.delivered.get(goal, 0) == 1)
 
-    def stages(self, objective: Objective, scale: BalanceScale | None) -> list[cp_model.LinearExpr]:
-        """Minimised in this order. Each stage may not worsen the ones before it."""
+    def stages(
+        self, objective: Objective, scale: BalanceScale | None
+    ) -> tuple[list[cp_model.LinearExpr], int]:
+        """Minimised in this order. Each stage may not worsen the ones before it.
+
+        Also says which of them is the objective itself.
+        """
         measures = {
             "elapsed_days": self.elapsed,
             "cost_paise": sum(self.use[rule.id] * rule.fee.paise for rule in self.rules),
@@ -172,12 +194,18 @@ class _Problem:
             weighted = zip(coefficients, measures.values(), strict=True)
             score = sum(coefficient * measure for coefficient, measure in weighted)
             ordered = [score, *measures.values()]
+            time_first = 0 if coefficients[0] else 1
         else:
             ordered = [measures[name] for name in PRIORITIES[objective]]
+            time_first = PRIORITIES[objective].index("elapsed_days")
+        main = 0
+        if self.unknown_times:
+            ordered.insert(time_first, sum(self.use[rule_id] for rule_id in self.unknown_times))
+            main = 1 if time_first == 0 else 0
         actions = sum(self.use.values())
         # Among equal plans, prefer routes whose IDs come first in the alphabet.
         alphabetical = sum(rank * use for rank, use in enumerate(self.use.values()))
-        return [*ordered, actions, alphabetical]
+        return [*ordered, actions, alphabetical], main
 
     def keep(self, solver: cp_model.CpSolver, expression: cp_model.LinearExpr) -> frozenset[str]:
         """Record the plan found, and stop later stages from making this stage worse."""

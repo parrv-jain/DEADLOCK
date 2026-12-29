@@ -75,7 +75,10 @@ def items_used(rule: Rule, schedule: Schedule) -> tuple[tuple[str, ...], ...]:
 
 
 def without_unneeded(
-    rules: Mapping[str, Rule], held: Collection[str], goals: Collection[str]
+    rules: Mapping[str, Rule],
+    held: Collection[str],
+    goals: Collection[str],
+    unknown_times: Collection[str] = (),
 ) -> dict[str, Rule]:
     """Drop actions that the goals do not need. Only matters when the solver ran out of time."""
     kept = dict(sorted(rules.items()))
@@ -83,19 +86,26 @@ def without_unneeded(
     while size != len(kept):  # Dropping one action can make an earlier one unneeded too.
         size = len(kept)
         for rule_id in list(kept):
-            if not is_needed(rule_id, kept, held, goals):
+            if not is_needed(rule_id, kept, held, goals, unknown_times):
                 del kept[rule_id]
     return kept
 
 
 def is_needed(
-    rule_id: str, rules: Mapping[str, Rule], held: Collection[str], goals: Collection[str]
+    rule_id: str,
+    rules: Mapping[str, Rule],
+    held: Collection[str],
+    goals: Collection[str],
+    unknown_times: Collection[str] = (),
 ) -> bool:
-    """Whether leaving the action out would lose a goal or make the plan take longer."""
+    """Whether leaving the action out would lose a goal or make the plan take longer.
+
+    Waiting for an unknown time is worse than any number of days, so it never saves time.
+    """
     everything = build_schedule(rules.values(), held)
     rest = build_schedule((rule for key, rule in rules.items() if key != rule_id), held)
     if everything is None or rest is None:
         return True
     if not set(goals) <= rest.ready.keys():
         return True
-    return rest.elapsed_days > everything.elapsed_days
+    return rule_id not in unknown_times and rest.elapsed_days > everything.elapsed_days

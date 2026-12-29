@@ -10,6 +10,7 @@ rules:
     office: Delhi Police (online)
     apply_by: [online]
     application_url: https://lostfound.delhipolice.gov.in/
+    application_page: portal
     eligibility:
       - {fact: LOST_IN_DELHI, equals: true}
       - {fact: DOCUMENTS_STOLEN, equals: false}
@@ -80,6 +81,7 @@ rules:
     office: Delhi Police (online)
     apply_by: [online]
     application_url: https://propertytheft.delhipolice.gov.in/
+    application_page: portal
     eligibility:
       - {fact: LOST_IN_DELHI, equals: true}
       - {fact: DOCUMENTS_STOLEN, equals: true}

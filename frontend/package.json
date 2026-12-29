@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "node --import ./tests/setup.mjs --test \"tests/*.test.ts\" \"tests/*.test.tsx\"",
     "test:e2e": "node e2e/run.mjs && node e2e/describe.mjs && node e2e/same-day.mjs && node e2e/real-rules.mjs",
-    "test:e2e:saved": "node e2e/saved.mjs"
+    "test:e2e:saved": "node e2e/saved.mjs && node e2e/progress.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api.errors import RequestGuard, install_error_handlers
 from app.api.health import router as health_router
-from app.api.sessions import install_session_errors
+from app.api.sessions import CloseConnections, install_session_errors
 from app.api.sessions import router as sessions_router
 from app.api.v1 import router as v1_router
 from app.config import get_settings
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
+    app.add_middleware(CloseConnections)
     app.include_router(health_router, tags=["Setup"])
     app.include_router(v1_router)
     app.include_router(sessions_router)

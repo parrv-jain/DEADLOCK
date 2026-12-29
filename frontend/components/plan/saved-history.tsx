@@ -25,6 +25,7 @@ import {
   changeText,
   elapsedText,
   itemNames,
+  planTime,
   type NameOf,
 } from "@/lib/view";
 
@@ -127,7 +128,7 @@ export function HistoryList({
             <p className="mt-1">{entry.headline}</p>
             {entry.totals && (
               <p className="text-sm">
-                {elapsedText(entry.totals.elapsed_days)},{" "}
+                {elapsedText(entry.totals.elapsed_days, entry.days_are_minimum)},{" "}
                 {rupees(entry.totals.cost_paise)},{" "}
                 {count(entry.totals.visits, "visit")},{" "}
                 {count(entry.steps, "step")}
@@ -137,8 +138,10 @@ export function HistoryList({
               {rows.map(([title, unit, values]) =>
                 values.before !== values.after ? (
                   <li key={title}>
-                    {title} left: {amount(unit, values.before)} before,{" "}
-                    {amount(unit, values.after)} after (
+                    {title} left:{" "}
+                    {amount(unit, values.before, values.before_is_minimum)}{" "}
+                    before, {amount(unit, values.after, values.after_is_minimum)}{" "}
+                    after (
                     {changeText(unit, values)})
                   </li>
                 ) : null,
@@ -198,7 +201,7 @@ export function OldPlan({
         <p className="mt-2 text-lg">{result.headline}</p>
         <p className="mt-2 text-muted-foreground">
           {result.plan &&
-            `${elapsedText(result.plan.totals.elapsed_days)}, ${rupees(result.plan.totals.cost_paise)}, ${count(result.plan.totals.visits, "visit")}. `}
+            `${planTime(result.plan)}, ${rupees(result.plan.totals.cost_paise)}, ${count(result.plan.totals.visits, "visit")}. `}
           Preference: {OBJECTIVES[preferences.objective].title}. Rules as of{" "}
           {date(result.as_of)} (version {plan.rules_version}).
         </p>

@@ -14,6 +14,7 @@ import type {
   ExampleCaseInfo,
   ExtractResponse,
   HistoricalPlan,
+  Plan,
   PlanResponse,
   Preferences,
   ReplanRequest,
@@ -114,6 +115,7 @@ export function emptyDraft(): Draft {
       goals: [],
       refused_routes: [],
       history: [],
+      in_progress: [],
     },
     preferences: {
       objective: "fastest",
@@ -162,6 +164,25 @@ function sessionOf(
   };
 }
 
+/** Fills in what a copy from before an update of this app does not have yet. */
+function upToDate(response: PlanResponse): PlanResponse {
+  const { case: current, board, result } = response;
+  const plan = (old: Plan): Plan => ({ ...old, open_ended: old.open_ended ?? [] });
+  return {
+    ...response,
+    case: { ...current, in_progress: current.in_progress ?? [] },
+    board: { ...board, in_progress: board.in_progress ?? [] },
+    result: {
+      ...result,
+      plan: result.plan && plan(result.plan),
+      alternatives: result.alternatives.map(plan),
+    },
+    progress: response.progress ?? [],
+    checklist: response.checklist ?? null,
+    counted_from: response.counted_from ?? null,
+  };
+}
+
 const INITIAL: State = {
   ready: false,
   draft: emptyDraft(),
@@ -203,9 +224,18 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
     try {
       const saved = JSON.parse(storage()?.getItem(STORAGE_KEY) ?? "null");
       if (saved?.draft?.case && saved.draft.preferences) {
-        const draft = { ...emptyDraft(), ...saved.draft };
+        const empty = emptyDraft();
+        const draft = {
+          ...empty,
+          ...saved.draft,
+          case: { ...empty.case, ...saved.draft.case },
+        };
         const session = saved.session
-          ? { ...saved.session, saved: saved.session.saved ?? null }
+          ? {
+              ...saved.session,
+              response: upToDate(saved.session.response),
+              saved: saved.session.saved ?? null,
+            }
           : null;
         return { draft, session };
       }
@@ -643,10 +673,26 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
       }
     },
 
-    /** Plans the saved answers with the current rules. The plan before stays in the history. */
+    /** Plans the same answers with the current rules, from today on. Earlier plans stay. */
     remakePlan() {
-      const saved = state.session?.saved;
-      if (!saved) return Promise.resolve(false);
+      const { session } = state;
+      if (!session) return Promise.resolve(false);
+      const { saved } = session;
+      if (!saved) {
+        const { case: current, preferences } = session.response;
+        return run(
+          "Making a new plan",
+          () => client.plan({ case: current, preferences }),
+          (response) => ({
+            session: {
+              ...session,
+              response,
+              latest: null,
+              log: [...session.log, entry("Made a new plan", response)],
+            },
+          }),
+        );
+      }
       return runSaved(
         saved.id,
         "Making a new plan",

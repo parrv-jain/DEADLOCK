@@ -4,10 +4,10 @@ import { Notice, Panel, Status } from "@/components/ui/basics";
 import type { PlanResponse } from "@/lib/api/schema";
 import { count, rupees } from "@/lib/format";
 import { OBJECTIVES, OUTCOMES, SOLVER } from "@/lib/labels";
-import { elapsedText, goalCounts } from "@/lib/view";
+import { goalCounts, planTime } from "@/lib/view";
 
 export function Overview({ response }: { response: PlanResponse }) {
-  const { result, preferences, history } = response;
+  const { result, preferences, history, progress } = response;
   const { plan } = result;
   const outcome = OUTCOMES[result.outcome];
   const goals = goalCounts(response);
@@ -30,8 +30,12 @@ export function Overview({ response }: { response: PlanResponse }) {
         <dl className="mb-4 grid grid-cols-3 gap-3">
           <Figure
             title="Time left"
-            value={elapsedText(plan.totals.elapsed_days)}
-            note={estimated("elapsed_days")}
+            value={planTime(plan)}
+            note={
+              plan.open_ended.length
+                ? "an application has no known end"
+                : estimated("elapsed_days")
+            }
           />
           <Figure
             title="Fees left"
@@ -59,6 +63,14 @@ export function Overview({ response }: { response: PlanResponse }) {
             {SOLVER[plan.solver.status].title}
             <span className="block text-sm text-muted-foreground">
               {SOLVER[plan.solver.status].text}
+            </span>
+          </Fact>
+        )}
+        {progress.length > 0 && (
+          <Fact title="In progress">
+            {count(progress.length, "application")}
+            <span className="block text-sm text-muted-foreground">
+              Only what is left of them is in the figures above.
             </span>
           </Fact>
         )}

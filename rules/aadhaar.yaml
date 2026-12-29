@@ -11,6 +11,7 @@ rules:
     office: UIDAI (online)
     apply_by: [online]
     application_url: https://myaadhaar.uidai.gov.in/retrieve-eid-uid
+    application_page: form
     eligibility:
       - {fact: ENROLLED_FOR_AADHAAR, equals: true}
     requires:
@@ -100,6 +101,7 @@ rules:
     office: UIDAI (online)
     apply_by: [online]
     application_url: https://myaadhaar.uidai.gov.in/genricDownloadAadhaar
+    application_page: form
     eligibility:
       - {fact: ENROLLED_FOR_AADHAAR, equals: true}
     requires:
@@ -217,6 +219,7 @@ rules:
     office: UIDAI (online, delivered by post)
     apply_by: [online]
     application_url: https://myaadhaar.uidai.gov.in/genricPVC
+    application_page: form
     eligibility:
       - {fact: ENROLLED_FOR_AADHAAR, equals: true}
       - {fact: AADHAAR_ADDRESS_GETS_POST, equals: true}

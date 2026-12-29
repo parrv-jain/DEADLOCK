@@ -106,3 +106,19 @@
 .react-flow__attribution {
   background: transparent !important;
 }
+
+/* Paper: no shadows and no page colour. Status words and borders carry the meaning. */
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+  :root {
+    --background: #ffffff;
+    --shadow-card: none;
+    font-size: 12px; /* Every size here is relative to this one. */
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

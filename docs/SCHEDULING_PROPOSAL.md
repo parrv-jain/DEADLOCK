@@ -79,7 +79,7 @@ A proof covers the model, not the code. These checks cover the code:
 |---|---|
 | Hand-made cases, written first | 10 kinds of circle, chains, parallel steps, AND, OR, "2 of 3", wrong plans for the checker. With the durations changed and nothing else, all 8 circles without a real day were accepted |
 | Random small cases against a separate definition of the best plan ([reference.py](../backend/tests/reference.py)), all four objectives | 19,476 cases (numbers 0 to 19,999, less those without a goal): no difference. In 5,933 every goal could be had, in 13,543 at least one could not. Every test run repeats the first 2,342 |
-| Mistakes put into the code on purpose, one at a time ([mutations.py](../backend/tests/mutations.py)) | 33 of 33 noticed by a test |
+| Mistakes put into the code on purpose, one at a time ([mutations.py](../backend/tests/mutations.py)) | 33 of 33 noticed by a test. With applications in progress, which came later: 49 of 49 |
 | The nine earlier demonstrations | The same plans, dates, totals and deadlocks as recorded before the change |
 
 The reference tries every choice of routes and follows proofs ("this can be had without itself anywhere below"). It uses neither ranks nor rounds. Random cases have at most 6 items and 9 routes, so they say little about size; that is what the benchmark is for.
@@ -101,9 +101,10 @@ The reference tries every choice of routes and follows proofs ("this can be had 
 | 10 items with 12 routes each, half immediate | 10.3 s | 10.3 s | 0 / 0 |
 
 - Single timings vary by up to half between runs, so small differences mean nothing.
-- Every case gave a valid plan for every objective. No run ended without one.
+- Every case gave a valid plan for every objective. No run ended without one. On a computer that is busy with other work, 120 routes can end without a plan: that happened once, and not again when nothing else ran.
 - **The ranks cost up to about a quarter more time** in big loops of immediate routes (120 routes: 7.3 s, against 5.8 s without them, where the answer is wrong). Elsewhere they cost nothing, because there are none.
 - **Beyond about 60 heavily linked routes the search often ends without proof**, before and now. The plan is then valid and labelled as not proven best. How good it is then depends on luck: over 6 random graphs of 120 routes for each mix, the cheapest plan found was sometimes dearer and more often cheaper than before.
+- These numbers are from before [applications in progress](../backend/app/engine/README.md#applications-in-progress). They only take requirements away, and add no variable or constraint for a case without any.
 - Memory stayed the same, 103 to 138 MB for the whole process.
 - The time limit was not changed. The 35 real routes are far below these sizes.
 

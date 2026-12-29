@@ -13,6 +13,7 @@ from app.engine.deadlock import (
 )
 from app.engine.eligibility import Answer, Exclusion, check_condition, why_excluded
 from app.engine.explain import Explainer
+from app.engine.progress import dependable, unsupported
 from app.engine.reachability import reach, requirements_met
 from app.engine.results import (
     Analysis,
@@ -42,6 +43,7 @@ from app.rules.models import (
 # The first match is the most useful thing to tell someone who has no usable route.
 REASON_FOR_EXCLUSION = {
     Exclusion.ELIGIBILITY_UNKNOWN: BlockReason.ELIGIBILITY_UNKNOWN,
+    Exclusion.UNSUPPORTED_APPLICATION: BlockReason.MISSING_PREREQUISITE,
     Exclusion.UNVERIFIED: BlockReason.NO_VERIFIED_ROUTE,
     Exclusion.REFUSED: BlockReason.ROUTE_REFUSED,
     Exclusion.NOT_ELIGIBLE: BlockReason.NOT_ELIGIBLE,
@@ -74,6 +76,10 @@ class _Run:
             rule_id: why_excluded(rule_set.rules[rule_id], case, rule_id in verified)
             for rule_id in sorted(rule_set.rules)
         }
+        self.unsupported = {
+            rule_id for rule_id in unsupported(rule_set, case) if self.exclusions[rule_id] is None
+        }
+        self.exclusions |= dict.fromkeys(self.unsupported, Exclusion.UNSUPPORTED_APPLICATION)
         self.usable = [
             rule_set.rules[rule_id] for rule_id, why in self.exclusions.items() if why is None
         ]
@@ -82,6 +88,11 @@ class _Run:
             self.routes_to[rule_set.rules[rule_id].obtains].append(rule_set.rules[rule_id])
 
         self.held = case.available_at_start
+        # By item. Each is reachable, since what its application requires is held.
+        self.under_way = {
+            item: ongoing.route
+            for item, ongoing in dependable(rule_set, case, self.exclusions).items()
+        }
         reachability = reach(self.usable, self.held)
         self.rounds = reachability.item_rounds
         self.route_rounds = reachability.route_rounds
@@ -172,6 +183,10 @@ class _Run:
         if round_ == 0:
             status = ItemStatus.HELD
             explanation = f"You have {item.name}."
+        elif item_id in self.under_way:
+            status = ItemStatus.IN_PROGRESS
+            working = [self.rule_set.rules[self.under_way[item_id]]]
+            explanation = self.explain.under_way(working[0])
         elif round_ is not None:
             status = ItemStatus.RECOVERABLE_NOW if round_ == 1 else ItemStatus.RECOVERABLE_LATER
             working = sorted(
@@ -193,6 +208,8 @@ class _Run:
                 leads=leads,
                 questions=self._questions(item_id),
             )
+            if any(rule.id in self.unsupported for rule in self.routes_to[item_id]):
+                explanation = self.explain.unsupported(item_id)
         return ItemResult(
             id=item_id,
             name=item.name,
@@ -299,6 +316,9 @@ class _Run:
             status = RouteStatus.EXCLUDED
         elif rule.obtains in self.held:
             status, round_ = RouteStatus.NOT_NEEDED, None
+        elif rule.obtains in self.under_way:
+            is_this = self.under_way[rule.obtains] == rule_id
+            status = RouteStatus.IN_PROGRESS if is_this else RouteStatus.OTHER_IN_PROGRESS
         elif rule_id in self.needs_own_result:
             status = RouteStatus.NEEDS_OWN_RESULT
         elif round_ is None:

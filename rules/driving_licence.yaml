@@ -163,6 +163,7 @@ rules:
     office: DigiLocker (online)
     apply_by: [online]
     application_url: https://www.digilocker.gov.in/
+    application_page: portal
     eligibility:
       - {fact: HAS_DELHI_LICENCE, equals: true}
     requires:

@@ -45,6 +45,7 @@ type FlowNode = Node<NodeData, "box">;
 
 const MAP_COLORS: Record<NodeTone, string> = {
   held: "var(--teal)",
+  running: "var(--amber)",
   ready: "#8fc4bd",
   later: "#e0b569",
   blocked: "#dd9a91",

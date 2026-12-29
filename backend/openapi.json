@@ -697,7 +697,8 @@
            "EX_CITIZEN_CARD"
           ],
           "refused_routes": [],
-          "history": []
+          "history": [],
+          "in_progress": []
          },
          "analysis": {
           "mode": "demo",
@@ -1812,7 +1813,8 @@
            "EX_CITIZEN_CARD"
           ],
           "refused_routes": [],
-          "history": []
+          "history": [],
+          "in_progress": []
          },
          "preferences": {
           "objective": "fastest",
@@ -1881,7 +1883,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start right away. Takes about 1 day."
+             "explanation": "Start right away. Takes about 1 day.",
+             "dates_open": false
             },
             {
              "number": 2,
@@ -1924,7 +1927,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days."
+             "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days.",
+             "dates_open": false
             },
             {
              "number": 3,
@@ -1974,7 +1978,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+             "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+             "dates_open": false
             }
            ],
            "stages": [
@@ -2019,7 +2024,8 @@
             "time_limit_seconds": 3.3333333333333335,
             "wall_seconds": 0.01
            },
-           "summary": "3 applications to get Examplia birth record and Examplia citizen card: 13 days, Rs 800, 3 office visits."
+           "summary": "3 applications to get Examplia birth record and Examplia citizen card: 13 days, Rs 800, 3 office visits.",
+           "open_ended": []
           },
           "alternatives": [
            {
@@ -2068,7 +2074,8 @@
                }
               ],
               "rule_status": "verified",
-              "explanation": "Start right away. Takes about 1 day."
+              "explanation": "Start right away. Takes about 1 day.",
+              "dates_open": false
              },
              {
               "number": 2,
@@ -2111,7 +2118,8 @@
                }
               ],
               "rule_status": "verified",
-              "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days."
+              "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days.",
+              "dates_open": false
              },
              {
               "number": 3,
@@ -2161,7 +2169,8 @@
                }
               ],
               "rule_status": "verified",
-              "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+              "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+              "dates_open": false
              }
             ],
             "stages": [
@@ -2207,7 +2216,8 @@
              "wall_seconds": 0.01
             },
             "summary": "3 applications to get Examplia birth record and Examplia citizen card: 26 days, Rs 350, 2 office visits.",
-            "trade_off": "Compared with the main plan: 13 days slower, Rs 450 cheaper and 1 visit fewer."
+            "trade_off": "Compared with the main plan: 13 days slower, Rs 450 cheaper and 1 visit fewer.",
+            "open_ended": []
            }
           ],
           "solver_runs": [
@@ -2747,6 +2757,7 @@
            "birth_record_express",
            "citizen_card_interview"
           ],
+          "in_progress": [],
           "on_hold": []
          },
          "graph": {
@@ -3278,7 +3289,183 @@
           "processing_days": 0,
           "has_unknown_values": false,
           "includes_rule_values": false
-         }
+         },
+         "progress": [],
+         "checklist": {
+          "entries": [
+           {
+            "status": "ready",
+            "route": "loss_report_online",
+            "title": "Report the loss online",
+            "office": "Examplia Help Desk (online)",
+            "apply_by": [],
+            "item": "EX_LOSS_REPORT",
+            "item_name": "Examplia loss report",
+            "step": 1,
+            "preparation": {
+             "groups": [],
+             "one_item_per_group": false,
+             "conditions": [],
+             "is_ready": true
+            },
+            "links": [
+             {
+              "kind": "evidence",
+              "url": "https://examplia.example.invalid/handbook",
+              "title": "Invented Examplia handbook",
+              "checked_on": "2026-01-01",
+              "is_lead": false
+             }
+            ],
+            "other_routes": [],
+            "to_confirm": [
+             "The number of days is an estimate.",
+             "The fee is an estimate.",
+             "The number of visits is an estimate."
+            ]
+           },
+           {
+            "status": "upcoming",
+            "route": "birth_record_express",
+            "title": "Collect a birth record at the express counter",
+            "office": "Examplia Registry",
+            "apply_by": [],
+            "item": "EX_BIRTH_RECORD",
+            "item_name": "Examplia birth record",
+            "step": 2,
+            "preparation": {
+             "groups": [
+              {
+               "purpose": "Proof of loss",
+               "at_least": 1,
+               "options": [
+                {
+                 "item": "EX_LOSS_REPORT",
+                 "name": "Examplia loss report",
+                 "description": "Lists what was lost in the flood.",
+                 "kind": "document",
+                 "form": "digital_copy",
+                 "state": "planned",
+                 "step": 1,
+                 "chosen": true
+                }
+               ],
+               "still_needed": 1
+              }
+             ],
+             "one_item_per_group": false,
+             "conditions": [
+              {
+               "fact": "EX_BIRTH_REGISTERED",
+               "description": "Was your birth registered in Examplia?: yes",
+               "answer": "met"
+              }
+             ],
+             "is_ready": false
+            },
+            "links": [
+             {
+              "kind": "evidence",
+              "url": "https://examplia.example.invalid/handbook",
+              "title": "Invented Examplia handbook",
+              "checked_on": "2026-01-01",
+              "is_lead": false
+             }
+            ],
+            "other_routes": [
+             {
+              "route": "birth_record_by_post",
+              "title": "Order a birth record by post",
+              "office": "Examplia Registry (by post)",
+              "status": "later",
+              "rule_status": "verified"
+             }
+            ],
+            "to_confirm": [
+             "The number of days is an estimate.",
+             "The fee is an estimate.",
+             "The number of visits is an estimate."
+            ]
+           },
+           {
+            "status": "upcoming",
+            "route": "citizen_card_interview",
+            "title": "Replace the citizen card after an interview",
+            "office": "Examplia Citizen Office",
+            "apply_by": [],
+            "item": "EX_CITIZEN_CARD",
+            "item_name": "Examplia citizen card",
+            "step": 3,
+            "preparation": {
+             "groups": [
+              {
+               "purpose": "Proof of birth",
+               "at_least": 1,
+               "options": [
+                {
+                 "item": "EX_BIRTH_RECORD",
+                 "name": "Examplia birth record",
+                 "description": "Copy from the invented registry.",
+                 "kind": "document",
+                 "form": "original",
+                 "state": "planned",
+                 "step": 2,
+                 "chosen": true
+                }
+               ],
+               "still_needed": 1
+              },
+              {
+               "purpose": "Proof of loss",
+               "at_least": 1,
+               "options": [
+                {
+                 "item": "EX_LOSS_REPORT",
+                 "name": "Examplia loss report",
+                 "description": "Lists what was lost in the flood.",
+                 "kind": "document",
+                 "form": "digital_copy",
+                 "state": "planned",
+                 "step": 1,
+                 "chosen": true
+                }
+               ],
+               "still_needed": 1
+              }
+             ],
+             "one_item_per_group": false,
+             "conditions": [],
+             "is_ready": false
+            },
+            "links": [
+             {
+              "kind": "evidence",
+              "url": "https://examplia.example.invalid/handbook",
+              "title": "Invented Examplia handbook",
+              "checked_on": "2026-01-01",
+              "is_lead": false
+             }
+            ],
+            "other_routes": [
+             {
+              "route": "citizen_card_standard",
+              "title": "Replace the citizen card with proof of address",
+              "office": "Examplia Citizen Office",
+              "status": "needs_own_result",
+              "rule_status": "verified",
+              "why_not": "It needs the document that it is meant to replace."
+             }
+            ],
+            "to_confirm": [
+             "The number of days is an estimate.",
+             "The fee is an estimate.",
+             "The number of visits is an estimate."
+            ]
+           }
+          ],
+          "blocked": []
+         },
+         "counted_from": "2026-01-31"
         }
        }
       }
@@ -3458,6 +3645,34 @@
           }
          }
         },
+        "application_started": {
+         "summary": "An application was handed in. Its document is not available yet",
+         "value": {
+          "case": {
+           "mode": "demo",
+           "scenario_id": "flood",
+           "held": [],
+           "facts": {
+            "EX_BIRTH_REGISTERED": true,
+            "EX_AGE_YEARS": 34
+           },
+           "goals": [
+            "EX_BIRTH_RECORD",
+            "EX_CITIZEN_CARD"
+           ]
+          },
+          "preferences": {
+           "objective": "fastest"
+          },
+          "event": {
+           "type": "application_started",
+           "route": "loss_report_online",
+           "started_on": "2026-01-05",
+           "fee_paid": true,
+           "time_left": "unknown"
+          }
+         }
+        },
         "fact_corrected": {
          "summary": "An answer was wrong",
          "value": {
@@ -3573,7 +3788,8 @@
             "route": "birth_record_express",
             "result": "refused"
            }
-          ]
+          ],
+          "in_progress": []
          },
          "preferences": {
           "objective": "fastest",
@@ -3644,7 +3860,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start right away. Takes about 1 day."
+             "explanation": "Start right away. Takes about 1 day.",
+             "dates_open": false
             },
             {
              "number": 2,
@@ -3687,7 +3904,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days."
+             "explanation": "Start on day 1, once you have Examplia loss report. Takes about 15 days.",
+             "dates_open": false
             },
             {
              "number": 3,
@@ -3737,7 +3955,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+             "explanation": "Start on day 16, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+             "dates_open": false
             }
            ],
            "stages": [
@@ -3782,7 +4001,8 @@
             "time_limit_seconds": 3.3333333333333335,
             "wall_seconds": 0.01
            },
-           "summary": "3 applications to get Examplia birth record and Examplia citizen card: 26 days, Rs 350, 2 office visits."
+           "summary": "3 applications to get Examplia birth record and Examplia citizen card: 26 days, Rs 350, 2 office visits.",
+           "open_ended": []
           },
           "alternatives": [],
           "solver_runs": [
@@ -4320,6 +4540,7 @@
            "birth_record_by_post",
            "citizen_card_interview"
           ],
+          "in_progress": [],
           "on_hold": []
          },
          "graph": {
@@ -4868,6 +5089,203 @@
           "has_unknown_values": true,
           "includes_rule_values": false
          },
+         "progress": [],
+         "checklist": {
+          "entries": [
+           {
+            "status": "ready",
+            "route": "loss_report_online",
+            "title": "Report the loss online",
+            "office": "Examplia Help Desk (online)",
+            "apply_by": [],
+            "item": "EX_LOSS_REPORT",
+            "item_name": "Examplia loss report",
+            "step": 1,
+            "preparation": {
+             "groups": [],
+             "one_item_per_group": false,
+             "conditions": [],
+             "is_ready": true
+            },
+            "links": [
+             {
+              "kind": "evidence",
+              "url": "https://examplia.example.invalid/handbook",
+              "title": "Invented Examplia handbook",
+              "checked_on": "2026-01-01",
+              "is_lead": false
+             }
+            ],
+            "other_routes": [],
+            "to_confirm": [
+             "The number of days is an estimate.",
+             "The fee is an estimate.",
+             "The number of visits is an estimate."
+            ]
+           },
+           {
+            "status": "upcoming",
+            "route": "birth_record_by_post",
+            "title": "Order a birth record by post",
+            "office": "Examplia Registry (by post)",
+            "apply_by": [],
+            "item": "EX_BIRTH_RECORD",
+            "item_name": "Examplia birth record",
+            "step": 2,
+            "preparation": {
+             "groups": [
+              {
+               "purpose": "Proof of loss",
+               "at_least": 1,
+               "options": [
+                {
+                 "item": "EX_LOSS_REPORT",
+                 "name": "Examplia loss report",
+                 "description": "Lists what was lost in the flood.",
+                 "kind": "document",
+                 "form": "digital_copy",
+                 "state": "planned",
+                 "step": 1,
+                 "chosen": true
+                }
+               ],
+               "still_needed": 1
+              }
+             ],
+             "one_item_per_group": false,
+             "conditions": [
+              {
+               "fact": "EX_BIRTH_REGISTERED",
+               "description": "Was your birth registered in Examplia?: yes",
+               "answer": "met"
+              }
+             ],
+             "is_ready": false
+            },
+            "links": [
+             {
+              "kind": "evidence",
+              "url": "https://examplia.example.invalid/handbook",
+              "title": "Invented Examplia handbook",
+              "checked_on": "2026-01-01",
+              "is_lead": false
+             }
+            ],
+            "other_routes": [
+             {
+              "route": "birth_record_express",
+              "title": "Collect a birth record at the express counter",
+              "office": "Examplia Registry",
+              "status": "excluded",
+              "rule_status": "verified",
+              "why_not": "The office refused it."
+             }
+            ],
+            "to_confirm": [
+             "The number of days is an estimate.",
+             "The fee is an estimate.",
+             "The number of visits is an estimate."
+            ]
+           },
+           {
+            "status": "upcoming",
+            "route": "citizen_card_interview",
+            "title": "Replace the citizen card after an interview",
+            "office": "Examplia Citizen Office",
+            "apply_by": [],
+            "item": "EX_CITIZEN_CARD",
+            "item_name": "Examplia citizen card",
+            "step": 3,
+            "preparation": {
+             "groups": [
+              {
+               "purpose": "Proof of birth",
+               "at_least": 1,
+               "options": [
+                {
+                 "item": "EX_BIRTH_RECORD",
+                 "name": "Examplia birth record",
+                 "description": "Copy from the invented registry.",
+                 "kind": "document",
+                 "form": "original",
+                 "state": "planned",
+                 "step": 2,
+                 "chosen": true
+                }
+               ],
+               "still_needed": 1
+              },
+              {
+               "purpose": "Proof of loss",
+               "at_least": 1,
+               "options": [
+                {
+                 "item": "EX_LOSS_REPORT",
+                 "name": "Examplia loss report",
+                 "description": "Lists what was lost in the flood.",
+                 "kind": "document",
+                 "form": "digital_copy",
+                 "state": "planned",
+                 "step": 1,
+                 "chosen": true
+                }
+               ],
+               "still_needed": 1
+              }
+             ],
+             "one_item_per_group": false,
+             "conditions": [],
+             "is_ready": false
+            },
+            "links": [
+             {
+              "kind": "evidence",
+              "url": "https://examplia.example.invalid/handbook",
+              "title": "Invented Examplia handbook",
+              "checked_on": "2026-01-01",
+              "is_lead": false
+             }
+            ],
+            "other_routes": [
+             {
+              "route": "citizen_card_standard",
+              "title": "Replace the citizen card with proof of address",
+              "office": "Examplia Citizen Office",
+              "status": "needs_own_result",
+              "rule_status": "verified",
+              "why_not": "It needs the document that it is meant to replace."
+             }
+            ],
+            "to_confirm": [
+             "The number of days is an estimate.",
+             "The fee is an estimate.",
+             "The number of visits is an estimate."
+            ]
+           },
+           {
+            "status": "refused",
+            "route": "birth_record_express",
+            "title": "Collect a birth record at the express counter",
+            "office": "Examplia Registry",
+            "apply_by": [],
+            "item": "EX_BIRTH_RECORD",
+            "item_name": "Examplia birth record",
+            "links": [
+             {
+              "kind": "evidence",
+              "url": "https://examplia.example.invalid/handbook",
+              "title": "Invented Examplia handbook",
+              "checked_on": "2026-01-01",
+              "is_lead": false
+             }
+            ],
+            "other_routes": [],
+            "to_confirm": []
+           }
+          ],
+          "blocked": []
+         },
+         "counted_from": "2026-01-31",
          "event": {
           "type": "route_refused",
           "route": "birth_record_express"
@@ -4920,7 +5338,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start right away. Takes about 1 day."
+             "explanation": "Start right away. Takes about 1 day.",
+             "dates_open": false
             },
             {
              "number": 2,
@@ -4963,7 +5382,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days."
+             "explanation": "Start on day 1, once you have Examplia loss report. Takes about 2 days.",
+             "dates_open": false
             },
             {
              "number": 3,
@@ -5013,7 +5433,8 @@
               }
              ],
              "rule_status": "verified",
-             "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days."
+             "explanation": "Start on day 3, once you have Examplia birth record and Examplia loss report. Takes about 10 days.",
+             "dates_open": false
             }
            ],
            "stages": [
@@ -5058,7 +5479,8 @@
             "time_limit_seconds": 3.3333333333333335,
             "wall_seconds": 0.01
            },
-           "summary": "3 applications to get Examplia birth record and Examplia citizen card: 13 days, Rs 800, 3 office visits."
+           "summary": "3 applications to get Examplia birth record and Examplia citizen card: 13 days, Rs 800, 3 office visits.",
+           "open_ended": []
           }
          },
          "changes": {
@@ -5100,17 +5522,23 @@
           "remaining_days": {
            "before": 13,
            "after": 26,
-           "change": 13
+           "change": 13,
+           "before_is_minimum": false,
+           "after_is_minimum": false
           },
           "remaining_cost_paise": {
            "before": 80000,
            "after": 35000,
-           "change": -45000
+           "change": -45000,
+           "before_is_minimum": false,
+           "after_is_minimum": false
           },
           "remaining_visits": {
            "before": 3,
            "after": 2,
-           "change": -1
+           "change": -1,
+           "before_is_minimum": false,
+           "after_is_minimum": false
           },
           "same_goals_planned": true,
           "goals_reached": [],
@@ -5131,7 +5559,8 @@
             "kind": "estimate_changed",
             "text": "Still to do: 26 days (was 13), Rs 350 (was Rs 800), office visits: 2 (was 3)."
            }
-          ]
+          ],
+          "progress_changed": []
          }
         }
        }
@@ -6115,6 +6544,19 @@
     ],
     "title": "ActionChange"
    },
+   "ActionStatus": {
+    "type": "string",
+    "enum": [
+     "ready",
+     "in_progress",
+     "upcoming",
+     "completed",
+     "refused",
+     "stopped"
+    ],
+    "title": "ActionStatus",
+    "description": "`ready` and `upcoming` are worked out from the plan. The others were reported."
+   },
    "AiStatus": {
     "properties": {
      "enabled": {
@@ -6435,13 +6877,204 @@
     ],
     "title": "ApiHealth"
    },
+   "ApplicationInProgress": {
+    "properties": {
+     "started_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Started On",
+      "description": "The day it was handed in."
+     },
+     "fee_paid": {
+      "type": "boolean",
+      "title": "Fee Paid",
+      "default": false
+     },
+     "paid_paise": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 999999999.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paid Paise",
+      "description": "What was really paid so far. Only if `fee_paid`."
+     },
+     "visits_done": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 0.0,
+      "title": "Visits Done",
+      "description": "Office visits already made for it.",
+      "default": 0
+     },
+     "time_left": {
+      "$ref": "#/components/schemas/TimeLeft",
+      "default": "from_rule"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left",
+      "description": "Only for `reported`: days left on the day of the report."
+     },
+     "route": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Route"
+     },
+     "reported_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Reported On",
+      "description": "The day of the newest report."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "started_on",
+     "route",
+     "reported_on"
+    ],
+    "title": "ApplicationInProgress",
+    "description": "Handed in and without a result. Its document is not in `held` until the person has it."
+   },
+   "ApplicationPage": {
+    "type": "string",
+    "enum": [
+     "form",
+     "portal",
+     "information"
+    ],
+    "title": "ApplicationPage",
+    "description": "What a person finds at `application_url`. An information page is never called a form."
+   },
    "ApplicationResult": {
     "type": "string",
     "enum": [
      "recovered",
-     "refused"
+     "refused",
+     "stopped"
     ],
     "title": "ApplicationResult"
+   },
+   "ApplicationStarted": {
+    "properties": {
+     "started_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Started On",
+      "description": "The day it was handed in."
+     },
+     "fee_paid": {
+      "type": "boolean",
+      "title": "Fee Paid",
+      "default": false
+     },
+     "paid_paise": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 999999999.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paid Paise",
+      "description": "What was really paid so far. Only if `fee_paid`."
+     },
+     "visits_done": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 0.0,
+      "title": "Visits Done",
+      "description": "Office visits already made for it.",
+      "default": 0
+     },
+     "time_left": {
+      "$ref": "#/components/schemas/TimeLeft",
+      "default": "from_rule"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left",
+      "description": "Only for `reported`: days left on the day of the report."
+     },
+     "type": {
+      "type": "string",
+      "const": "application_started",
+      "title": "Type"
+     },
+     "route": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Route"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "started_on",
+     "type",
+     "route"
+    ],
+    "title": "ApplicationStarted",
+    "description": "An application was handed in. Everything it requires must be held."
+   },
+   "ApplicationStopped": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "const": "application_stopped",
+      "title": "Type"
+     },
+     "route": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Route"
+     },
+     "by_mistake": {
+      "type": "boolean",
+      "title": "By Mistake",
+      "description": "It was never handed in, so nothing is recorded.",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "type",
+     "route"
+    ],
+    "title": "ApplicationStopped",
+    "description": "The person gave up an application in progress. No refund is assumed."
    },
    "ApplyBy": {
     "type": "string",
@@ -6538,6 +7171,14 @@
       "type": "array",
       "title": "Do Next"
      },
+     "in_progress": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "In Progress",
+      "default": []
+     },
      "on_hold": {
       "items": {
        "$ref": "#/components/schemas/OnHoldItem"
@@ -6558,6 +7199,7 @@
    "Bucket": {
     "type": "string",
     "enum": [
+     "in_progress",
      "do_now",
      "do_next"
     ],
@@ -6655,6 +7297,16 @@
       "type": "array",
       "maxItems": 200,
       "title": "History",
+      "default": []
+     },
+     "in_progress": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationInProgress"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "In Progress",
+      "description": "Applications without a result yet. Changes only through events.",
       "default": []
      }
     },
@@ -6842,6 +7494,122 @@
      "unverified_routes"
     ],
     "title": "CatalogueItem"
+   },
+   "Checklist": {
+    "properties": {
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/ChecklistEntry"
+      },
+      "type": "array",
+      "title": "Entries"
+     },
+     "blocked": {
+      "items": {
+       "$ref": "#/components/schemas/Guidance"
+      },
+      "type": "array",
+      "title": "Blocked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "entries",
+     "blocked"
+    ],
+    "title": "Checklist"
+   },
+   "ChecklistEntry": {
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/ActionStatus"
+     },
+     "route": {
+      "type": "string",
+      "title": "Route"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "office": {
+      "type": "string",
+      "title": "Office"
+     },
+     "apply_by": {
+      "items": {
+       "$ref": "#/components/schemas/ApplyBy"
+      },
+      "type": "array",
+      "title": "Apply By"
+     },
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "item_name": {
+      "type": "string",
+      "title": "Item Name"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "preparation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Preparation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "links": {
+      "items": {
+       "$ref": "#/components/schemas/OfficialLink"
+      },
+      "type": "array",
+      "title": "Links"
+     },
+     "other_routes": {
+      "items": {
+       "$ref": "#/components/schemas/OtherRoute"
+      },
+      "type": "array",
+      "title": "Other Routes"
+     },
+     "to_confirm": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "To Confirm"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "route",
+     "title",
+     "office",
+     "apply_by",
+     "item",
+     "item_name",
+     "step",
+     "preparation",
+     "links",
+     "other_routes",
+     "to_confirm"
+    ],
+    "title": "ChecklistEntry"
    },
    "ClarificationQuestion": {
     "properties": {
@@ -7180,6 +7948,16 @@
        }
       ],
       "title": "Change"
+     },
+     "before_is_minimum": {
+      "type": "boolean",
+      "title": "Before Is Minimum",
+      "default": false
+     },
+     "after_is_minimum": {
+      "type": "boolean",
+      "title": "After Is Minimum",
+      "default": false
      }
     },
     "type": "object",
@@ -7471,7 +8249,8 @@
      "not_eligible",
      "refused",
      "unverified",
-     "eligibility_unknown"
+     "eligibility_unknown",
+     "unsupported_application"
     ],
     "title": "Exclusion"
    },
@@ -8135,6 +8914,64 @@
     ],
     "title": "GroupResult"
    },
+   "Guidance": {
+    "properties": {
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "item_name": {
+      "type": "string",
+      "title": "Item Name"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/GuidanceKind"
+     },
+     "explanation": {
+      "type": "string",
+      "title": "Explanation"
+     },
+     "next_steps": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Next Steps"
+     },
+     "routes": {
+      "items": {
+       "$ref": "#/components/schemas/UnavailableRoute"
+      },
+      "type": "array",
+      "title": "Routes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "item",
+     "item_name",
+     "kind",
+     "explanation",
+     "next_steps",
+     "routes"
+    ],
+    "title": "Guidance",
+    "description": "Why a goal is out of reach, and what to find out next."
+   },
+   "GuidanceKind": {
+    "type": "string",
+    "enum": [
+     "deadlock",
+     "missing_prerequisite",
+     "eligibility_unknown",
+     "unverified_rules",
+     "no_known_route",
+     "refused",
+     "not_eligible",
+     "planner_limit"
+    ],
+    "title": "GuidanceKind"
+   },
    "Health": {
     "properties": {
      "status": {
@@ -8204,6 +9041,15 @@
        {
         "oneOf": [
          {
+          "$ref": "#/components/schemas/ApplicationStarted"
+         },
+         {
+          "$ref": "#/components/schemas/ProgressUpdated"
+         },
+         {
+          "$ref": "#/components/schemas/ApplicationStopped"
+         },
+         {
           "$ref": "#/components/schemas/RouteRefused"
          },
          {
@@ -8225,11 +9071,14 @@
         "discriminator": {
          "propertyName": "type",
          "mapping": {
+          "application_started": "#/components/schemas/ApplicationStarted",
+          "application_stopped": "#/components/schemas/ApplicationStopped",
           "fact_corrected": "#/components/schemas/FactCorrected",
           "goals_changed": "#/components/schemas/GoalsChanged",
           "item_found": "#/components/schemas/ItemFound",
           "item_recovered": "#/components/schemas/ItemRecovered",
           "preferences_changed": "#/components/schemas/PreferencesChanged",
+          "progress_updated": "#/components/schemas/ProgressUpdated",
           "route_refused": "#/components/schemas/RouteRefused"
          }
         }
@@ -8256,6 +9105,10 @@
         "type": "null"
        }
       ]
+     },
+     "days_are_minimum": {
+      "type": "boolean",
+      "title": "Days Are Minimum"
      },
      "steps": {
       "type": "integer",
@@ -8312,6 +9165,7 @@
      "outcome",
      "headline",
      "totals",
+     "days_are_minimum",
      "steps",
      "goals_planned",
      "goals_blocked",
@@ -8600,6 +9454,7 @@
     "type": "string",
     "enum": [
      "held",
+     "in_progress",
      "recoverable_now",
      "recoverable_later",
      "blocked"
@@ -8687,6 +9542,16 @@
      "other"
     ],
     "title": "Language"
+   },
+   "LinkKind": {
+    "type": "string",
+    "enum": [
+     "form",
+     "portal",
+     "information",
+     "evidence"
+    ],
+    "title": "LinkKind"
    },
    "Logic": {
     "type": "string",
@@ -8805,6 +9670,7 @@
      "actions_removed",
      "actions_added",
      "order_changed",
+     "progress",
      "estimate_changed",
      "no_plan",
      "no_change"
@@ -8820,6 +9686,61 @@
      "balanced"
     ],
     "title": "Objective"
+   },
+   "OfficialLink": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/LinkKind"
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 2083,
+      "minLength": 1,
+      "format": "uri",
+      "title": "Url"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "authority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Authority"
+     },
+     "checked_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked On"
+     },
+     "is_lead": {
+      "type": "boolean",
+      "title": "Is Lead"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "url",
+     "title",
+     "authority",
+     "checked_on",
+     "is_lead"
+    ],
+    "title": "OfficialLink"
    },
    "OnHoldItem": {
     "properties": {
@@ -8874,6 +9795,62 @@
      "unlock_options"
     ],
     "title": "OnHoldItem"
+   },
+   "OptionState": {
+    "type": "string",
+    "enum": [
+     "available",
+     "in_progress",
+     "planned",
+     "obtainable",
+     "unanswered",
+     "missing"
+    ],
+    "title": "OptionState"
+   },
+   "OtherRoute": {
+    "properties": {
+     "route": {
+      "type": "string",
+      "title": "Route"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "office": {
+      "type": "string",
+      "title": "Office"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RouteStatus"
+     },
+     "rule_status": {
+      "$ref": "#/components/schemas/RuleStatus"
+     },
+     "why_not": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why Not"
+     }
+    },
+    "type": "object",
+    "required": [
+     "route",
+     "title",
+     "office",
+     "status",
+     "rule_status",
+     "why_not"
+    ],
+    "title": "OtherRoute",
+    "description": "Another way to the same document."
    },
    "Outcome": {
     "type": "string",
@@ -9079,6 +10056,14 @@
        }
       ],
       "title": "Trade Off"
+     },
+     "open_ended": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Open Ended",
+      "default": []
      }
     },
     "type": "object",
@@ -9196,6 +10181,14 @@
       },
       "type": "array",
       "title": "Notifications"
+     },
+     "progress_changed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Progress Changed",
+      "default": []
      }
     },
     "type": "object",
@@ -9284,6 +10277,36 @@
      },
      "history": {
       "$ref": "#/components/schemas/HistorySummary"
+     },
+     "progress": {
+      "items": {
+       "$ref": "#/components/schemas/ProgressSummary"
+      },
+      "type": "array",
+      "title": "Progress",
+      "default": []
+     },
+     "checklist": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Checklist"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "counted_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Counted From"
      }
     },
     "type": "object",
@@ -9295,7 +10318,8 @@
      "graph",
      "history"
     ],
-    "title": "PlanResponse"
+    "title": "PlanResponse",
+    "description": "The last three have defaults, because older saved plans do not contain them."
    },
    "PlanResult": {
     "properties": {
@@ -9573,6 +10597,21 @@
      "explanation": {
       "type": "string",
       "title": "Explanation"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StepProgress"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dates_open": {
+      "type": "boolean",
+      "title": "Dates Open",
+      "default": false
      }
     },
     "type": "object",
@@ -9664,6 +10703,168 @@
     ],
     "title": "PreferencesChanged"
    },
+   "Preparation": {
+    "properties": {
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/PreparationGroup"
+      },
+      "type": "array",
+      "title": "Groups"
+     },
+     "one_item_per_group": {
+      "type": "boolean",
+      "title": "One Item Per Group"
+     },
+     "conditions": {
+      "items": {
+       "$ref": "#/components/schemas/PreparationCondition"
+      },
+      "type": "array",
+      "title": "Conditions"
+     },
+     "is_ready": {
+      "type": "boolean",
+      "title": "Is Ready"
+     }
+    },
+    "type": "object",
+    "required": [
+     "groups",
+     "one_item_per_group",
+     "conditions",
+     "is_ready"
+    ],
+    "title": "Preparation",
+    "description": "All `groups` and all `conditions` have to be met."
+   },
+   "PreparationCondition": {
+    "properties": {
+     "fact": {
+      "type": "string",
+      "title": "Fact"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "answer": {
+      "$ref": "#/components/schemas/Answer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fact",
+     "description",
+     "answer"
+    ],
+    "title": "PreparationCondition"
+   },
+   "PreparationGroup": {
+    "properties": {
+     "purpose": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purpose"
+     },
+     "at_least": {
+      "type": "integer",
+      "title": "At Least"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/PreparationOption"
+      },
+      "type": "array",
+      "title": "Options"
+     },
+     "still_needed": {
+      "type": "integer",
+      "title": "Still Needed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "at_least",
+     "options",
+     "still_needed"
+    ],
+    "title": "PreparationGroup",
+    "description": "At least `at_least` of the options. Any of them will do."
+   },
+   "PreparationOption": {
+    "properties": {
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/ItemKind"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentForm"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "$ref": "#/components/schemas/OptionState"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "chosen": {
+      "type": "boolean",
+      "title": "Chosen"
+     }
+    },
+    "type": "object",
+    "required": [
+     "item",
+     "name",
+     "description",
+     "kind",
+     "form",
+     "state",
+     "step",
+     "chosen"
+    ],
+    "title": "PreparationOption"
+   },
    "PreviousPlan": {
     "properties": {
      "outcome": {
@@ -9692,10 +10893,265 @@
     ],
     "title": "PreviousPlan"
    },
+   "ProgressSummary": {
+    "properties": {
+     "route": {
+      "type": "string",
+      "title": "Route"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "office": {
+      "type": "string",
+      "title": "Office"
+     },
+     "obtains": {
+      "type": "string",
+      "title": "Obtains"
+     },
+     "started_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Started On"
+     },
+     "reported_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Reported On"
+     },
+     "days_so_far": {
+      "type": "integer",
+      "title": "Days So Far"
+     },
+     "time_left": {
+      "$ref": "#/components/schemas/TimeLeft"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left"
+     },
+     "expected_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected On"
+     },
+     "is_overdue": {
+      "type": "boolean",
+      "title": "Is Overdue"
+     },
+     "usual_days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usual Days"
+     },
+     "usual_days_basis": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "official",
+         "estimate"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usual Days Basis"
+     },
+     "fee_paid": {
+      "type": "boolean",
+      "title": "Fee Paid"
+     },
+     "paid_paise": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paid Paise"
+     },
+     "fee_left_paise": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fee Left Paise"
+     },
+     "visits_done": {
+      "type": "integer",
+      "title": "Visits Done"
+     },
+     "visits_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Visits Left"
+     },
+     "relied_on": {
+      "type": "boolean",
+      "title": "Relied On"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "route",
+     "title",
+     "office",
+     "obtains",
+     "started_on",
+     "reported_on",
+     "days_so_far",
+     "time_left",
+     "days_left",
+     "expected_on",
+     "is_overdue",
+     "usual_days",
+     "usual_days_basis",
+     "fee_paid",
+     "paid_paise",
+     "fee_left_paise",
+     "visits_done",
+     "visits_left",
+     "relied_on",
+     "note"
+    ],
+    "title": "ProgressSummary",
+    "description": "An application in progress. Its document is not available, whatever the forecast says."
+   },
+   "ProgressUpdated": {
+    "properties": {
+     "started_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Started On",
+      "description": "The day it was handed in."
+     },
+     "fee_paid": {
+      "type": "boolean",
+      "title": "Fee Paid",
+      "default": false
+     },
+     "paid_paise": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 999999999.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paid Paise",
+      "description": "What was really paid so far. Only if `fee_paid`."
+     },
+     "visits_done": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 0.0,
+      "title": "Visits Done",
+      "description": "Office visits already made for it.",
+      "default": 0
+     },
+     "time_left": {
+      "$ref": "#/components/schemas/TimeLeft",
+      "default": "from_rule"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left",
+      "description": "Only for `reported`: days left on the day of the report."
+     },
+     "type": {
+      "type": "string",
+      "const": "progress_updated",
+      "title": "Type"
+     },
+     "route": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Route"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "started_on",
+     "type",
+     "route"
+    ],
+    "title": "ProgressUpdated",
+    "description": "The complete new state of an application in progress. It replaces the earlier report."
+   },
    "RecordEventRequest": {
     "properties": {
      "event": {
       "oneOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationStarted"
+       },
+       {
+        "$ref": "#/components/schemas/ProgressUpdated"
+       },
+       {
+        "$ref": "#/components/schemas/ApplicationStopped"
+       },
        {
         "$ref": "#/components/schemas/RouteRefused"
        },
@@ -9719,11 +11175,14 @@
       "discriminator": {
        "propertyName": "type",
        "mapping": {
+        "application_started": "#/components/schemas/ApplicationStarted",
+        "application_stopped": "#/components/schemas/ApplicationStopped",
         "fact_corrected": "#/components/schemas/FactCorrected",
         "goals_changed": "#/components/schemas/GoalsChanged",
         "item_found": "#/components/schemas/ItemFound",
         "item_recovered": "#/components/schemas/ItemRecovered",
         "preferences_changed": "#/components/schemas/PreferencesChanged",
+        "progress_updated": "#/components/schemas/ProgressUpdated",
         "route_refused": "#/components/schemas/RouteRefused"
        }
       }
@@ -9758,6 +11217,15 @@
      "event": {
       "oneOf": [
        {
+        "$ref": "#/components/schemas/ApplicationStarted"
+       },
+       {
+        "$ref": "#/components/schemas/ProgressUpdated"
+       },
+       {
+        "$ref": "#/components/schemas/ApplicationStopped"
+       },
+       {
         "$ref": "#/components/schemas/RouteRefused"
        },
        {
@@ -9780,11 +11248,14 @@
       "discriminator": {
        "propertyName": "type",
        "mapping": {
+        "application_started": "#/components/schemas/ApplicationStarted",
+        "application_stopped": "#/components/schemas/ApplicationStopped",
         "fact_corrected": "#/components/schemas/FactCorrected",
         "goals_changed": "#/components/schemas/GoalsChanged",
         "item_found": "#/components/schemas/ItemFound",
         "item_recovered": "#/components/schemas/ItemRecovered",
         "preferences_changed": "#/components/schemas/PreferencesChanged",
+        "progress_updated": "#/components/schemas/ProgressUpdated",
         "route_refused": "#/components/schemas/RouteRefused"
        }
       }
@@ -9871,6 +11342,15 @@
      "event": {
       "oneOf": [
        {
+        "$ref": "#/components/schemas/ApplicationStarted"
+       },
+       {
+        "$ref": "#/components/schemas/ProgressUpdated"
+       },
+       {
+        "$ref": "#/components/schemas/ApplicationStopped"
+       },
+       {
         "$ref": "#/components/schemas/RouteRefused"
        },
        {
@@ -9893,11 +11373,14 @@
       "discriminator": {
        "propertyName": "type",
        "mapping": {
+        "application_started": "#/components/schemas/ApplicationStarted",
+        "application_stopped": "#/components/schemas/ApplicationStopped",
         "fact_corrected": "#/components/schemas/FactCorrected",
         "goals_changed": "#/components/schemas/GoalsChanged",
         "item_found": "#/components/schemas/ItemFound",
         "item_recovered": "#/components/schemas/ItemRecovered",
         "preferences_changed": "#/components/schemas/PreferencesChanged",
+        "progress_updated": "#/components/schemas/ProgressUpdated",
         "route_refused": "#/components/schemas/RouteRefused"
        }
       }
@@ -9931,8 +11414,47 @@
      "history": {
       "$ref": "#/components/schemas/HistorySummary"
      },
+     "progress": {
+      "items": {
+       "$ref": "#/components/schemas/ProgressSummary"
+      },
+      "type": "array",
+      "title": "Progress",
+      "default": []
+     },
+     "checklist": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Checklist"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "counted_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Counted From"
+     },
      "event": {
       "oneOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationStarted"
+       },
+       {
+        "$ref": "#/components/schemas/ProgressUpdated"
+       },
+       {
+        "$ref": "#/components/schemas/ApplicationStopped"
+       },
        {
         "$ref": "#/components/schemas/RouteRefused"
        },
@@ -9956,11 +11478,14 @@
       "discriminator": {
        "propertyName": "type",
        "mapping": {
+        "application_started": "#/components/schemas/ApplicationStarted",
+        "application_stopped": "#/components/schemas/ApplicationStopped",
         "fact_corrected": "#/components/schemas/FactCorrected",
         "goals_changed": "#/components/schemas/GoalsChanged",
         "item_found": "#/components/schemas/ItemFound",
         "item_recovered": "#/components/schemas/ItemRecovered",
         "preferences_changed": "#/components/schemas/PreferencesChanged",
+        "progress_updated": "#/components/schemas/ProgressUpdated",
         "route_refused": "#/components/schemas/RouteRefused"
        }
       }
@@ -10177,12 +11702,14 @@
    "RouteStatus": {
     "type": "string",
     "enum": [
+     "in_progress",
      "ready",
      "later",
      "blocked",
      "excluded",
      "not_needed",
-     "needs_own_result"
+     "needs_own_result",
+     "other_in_progress"
     ],
     "title": "RouteStatus"
    },
@@ -10269,6 +11796,16 @@
        }
       ],
       "title": "Application Url"
+     },
+     "application_page": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationPage"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "status": {
       "$ref": "#/components/schemas/RuleStatus"
@@ -10401,6 +11938,7 @@
      "office",
      "apply_by",
      "application_url",
+     "application_page",
      "status",
      "status_reason",
      "usable_in_plans",
@@ -10706,6 +12244,10 @@
       "type": "integer",
       "title": "Applications Done"
      },
+     "applications_in_progress": {
+      "type": "integer",
+      "title": "Applications In Progress"
+     },
      "steps_left": {
       "anyOf": [
        {
@@ -10727,6 +12269,10 @@
        }
       ],
       "title": "Days Left"
+     },
+     "days_are_minimum": {
+      "type": "boolean",
+      "title": "Days Are Minimum"
      }
     },
     "type": "object",
@@ -10741,8 +12287,10 @@
      "status",
      "goals",
      "applications_done",
+     "applications_in_progress",
      "steps_left",
-     "days_left"
+     "days_left",
+     "days_are_minimum"
     ],
     "title": "SavedCaseSummary"
    },
@@ -11166,6 +12714,37 @@
     "title": "Stage",
     "description": "Actions that can begin at the same time, independently of each other.\n\nOne day has several stages if results of that day are used on the same day."
    },
+   "StepProgress": {
+    "properties": {
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left"
+     },
+     "fee_paid": {
+      "type": "boolean",
+      "title": "Fee Paid"
+     },
+     "visits_done": {
+      "type": "integer",
+      "title": "Visits Done"
+     }
+    },
+    "type": "object",
+    "required": [
+     "days_left",
+     "fee_paid",
+     "visits_done"
+    ],
+    "title": "StepProgress",
+    "description": "What lies behind an application under way. The step itself counts only what is left."
+   },
    "SuggestedEvent": {
     "properties": {
      "label": {
@@ -11174,6 +12753,15 @@
      },
      "event": {
       "oneOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationStarted"
+       },
+       {
+        "$ref": "#/components/schemas/ProgressUpdated"
+       },
+       {
+        "$ref": "#/components/schemas/ApplicationStopped"
+       },
        {
         "$ref": "#/components/schemas/RouteRefused"
        },
@@ -11197,11 +12785,14 @@
       "discriminator": {
        "propertyName": "type",
        "mapping": {
+        "application_started": "#/components/schemas/ApplicationStarted",
+        "application_stopped": "#/components/schemas/ApplicationStopped",
         "fact_corrected": "#/components/schemas/FactCorrected",
         "goals_changed": "#/components/schemas/GoalsChanged",
         "item_found": "#/components/schemas/ItemFound",
         "item_recovered": "#/components/schemas/ItemRecovered",
         "preferences_changed": "#/components/schemas/PreferencesChanged",
+        "progress_updated": "#/components/schemas/ProgressUpdated",
         "route_refused": "#/components/schemas/RouteRefused"
        }
       }
@@ -11228,6 +12819,15 @@
     "title": "Supports",
     "description": "What a source is evidence for."
    },
+   "TimeLeft": {
+    "type": "string",
+    "enum": [
+     "from_rule",
+     "reported",
+     "unknown"
+    ],
+    "title": "TimeLeft"
+   },
    "Totals": {
     "properties": {
      "elapsed_days": {
@@ -11250,6 +12850,88 @@
      "visits"
     ],
     "title": "Totals"
+   },
+   "UnavailableRoute": {
+    "properties": {
+     "route": {
+      "type": "string",
+      "title": "Route"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "office": {
+      "type": "string",
+      "title": "Office"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RouteStatus"
+     },
+     "rule_status": {
+      "$ref": "#/components/schemas/RuleStatus"
+     },
+     "why_not": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why Not"
+     },
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "item_name": {
+      "type": "string",
+      "title": "Item Name"
+     },
+     "is_lead": {
+      "type": "boolean",
+      "title": "Is Lead"
+     },
+     "unknown_values": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unknown Values"
+     },
+     "open_questions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Open Questions"
+     },
+     "links": {
+      "items": {
+       "$ref": "#/components/schemas/OfficialLink"
+      },
+      "type": "array",
+      "title": "Links"
+     }
+    },
+    "type": "object",
+    "required": [
+     "route",
+     "title",
+     "office",
+     "status",
+     "rule_status",
+     "why_not",
+     "item",
+     "item_name",
+     "is_lead",
+     "unknown_values",
+     "open_questions",
+     "links"
+    ],
+    "title": "UnavailableRoute"
    },
    "UnlockOptions": {
     "properties": {
@@ -11280,7 +12962,7 @@
     "properties": {
      "case": {
       "$ref": "#/components/schemas/CaseState",
-      "description": "Complete. `history` changes only through events."
+      "description": "Complete. `history` and `in_progress` change only through events."
      },
      "preferences": {
       "$ref": "#/components/schemas/Preferences"

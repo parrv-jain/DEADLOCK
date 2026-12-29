@@ -35,6 +35,9 @@ FLOOD_GOALS = [
     "EX_TRAVEL_PERMIT",
 ]
 
+# No application without a known end, so the days are not just a minimum.
+EXACT = {"before_is_minimum": False, "after_is_minimum": False}
+
 
 def post(path: str, body: dict, status: int = 200) -> dict:
     response = client.post(f"/api/v1/{path}", json=body)
@@ -277,9 +280,9 @@ def test_refusal_switches_route_and_reports_the_difference():
         ("birth_record_express", "refused")
     ]
     assert [action["route"] for action in changes["added_actions"]] == ["birth_record_by_post"]
-    assert changes["remaining_days"] == {"before": 32, "after": 45, "change": 13}
+    assert changes["remaining_days"] == EXACT | {"before": 32, "after": 45, "change": 13}
     assert changes["remaining_cost_paise"]["change"] == -45000
-    assert changes["remaining_visits"] == {"before": 5, "after": 4, "change": -1}
+    assert changes["remaining_visits"] == EXACT | {"before": 5, "after": 4, "change": -1}
     assert changes["same_goals_planned"] is True
     assert response["case"]["refused_routes"] == ["birth_record_express"]
     old_steps = response["previous"]["plan"]["steps"]
@@ -397,7 +400,11 @@ def test_timeout_while_replanning_is_not_a_dead_end():
     event = {"type": "route_refused", "route": "c_fast"}
     response = replan(demo("plan_choices"), event, time_limit_seconds=1e-9)
     assert response["result"]["outcome"] == "time_limit"
-    assert response["changes"]["remaining_days"] == {"before": None, "after": None, "change": None}
+    assert response["changes"]["remaining_days"] == EXACT | {
+        "before": None,
+        "after": None,
+        "change": None,
+    }
     assert response["changes"]["goals_blocked"] == []
     assert [note["kind"] for note in response["changes"]["notifications"]] == ["no_plan"]
 
@@ -651,7 +658,7 @@ def test_replanning_with_same_day_steps():
     case = demo("same_day")
     refused = replan(case, {"type": "route_refused", "route": "phone_number_at_shop"})
     assert places(refused)["address_download"] == (4, 2, 4)
-    assert refused["changes"]["remaining_days"] == {"before": 3, "after": 7, "change": 4}
+    assert refused["changes"]["remaining_days"] == EXACT | {"before": 3, "after": 7, "change": 4}
 
     done = {"type": "item_recovered", "item": "EX_PHONE_NUMBER", "route": "phone_number_at_shop"}
     after = replan(case, done)

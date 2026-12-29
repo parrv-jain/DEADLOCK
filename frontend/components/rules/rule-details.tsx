@@ -7,7 +7,7 @@ import type {
   RuleInfo,
 } from "@/lib/api/schema";
 import { date, list } from "@/lib/format";
-import { APPLY_BY } from "@/lib/labels";
+import { APPLY_BY, PAGE_LINKS } from "@/lib/labels";
 import { durationText, feeText, visitsText } from "@/lib/rules";
 
 type NameOf = (item: string) => string;
@@ -52,7 +52,9 @@ export function RuleDetails({
             rel="noreferrer noopener"
             className="font-semibold break-words text-teal underline"
           >
-            Open the official service
+            {rule.application_page
+              ? PAGE_LINKS[rule.application_page]
+              : "Open the official page"}
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         )}

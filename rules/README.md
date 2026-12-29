@@ -36,7 +36,8 @@ rules:
     jurisdiction: delhi      # national | delhi
     office: Office or authority responsible
     apply_by: [online, in_person]               # online | phone | post | in_person; any of them works
-    application_url: https://...                # where to apply, if online
+    application_url: https://...                # where to apply, or where that is explained
+    application_page: form   # form (the service itself) | portal (start page of the site) | information (explains only)
     eligibility:             # who the route is for; all must hold
       - {fact: AGE_YEARS, minimum: 18}          # minimum and/or maximum, inclusive
       - {fact: HAD_DOC_A, equals: true}         # yes/no facts

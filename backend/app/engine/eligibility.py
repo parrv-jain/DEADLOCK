@@ -19,6 +19,9 @@ class Exclusion(StrEnum):
     REFUSED = "refused"
     UNVERIFIED = "unverified"
     ELIGIBILITY_UNKNOWN = "eligibility_unknown"
+    # Already handed in, although something it requires is not held. Starting it again would be
+    # wrong, and so would waiting for it.
+    UNSUPPORTED_APPLICATION = "unsupported_application"
 
 
 def check_condition(condition: EligibilityCondition, facts: Mapping[str, bool | int]) -> Answer:

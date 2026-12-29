@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { ApiError, get, type ApiProblem, type Path } from "@/lib/api/client";
+import { today } from "@/lib/format";
 import { sessionStore } from "@/lib/session";
 
 export function useSession() {
@@ -53,4 +54,14 @@ export function useApi<T>(path: Path<T> | null, version = 0): Loaded<T> {
     problem: current?.problem ?? null,
     retry,
   };
+}
+
+function onReturn(listener: () => void) {
+  document.addEventListener("visibilitychange", listener);
+  return () => document.removeEventListener("visibilitychange", listener);
+}
+
+/** Today's date. Read again when the tab comes back into view, perhaps on another day. */
+export function useToday(): string | null {
+  return useSyncExternalStore(onReturn, today, () => null);
 }

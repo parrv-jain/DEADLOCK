@@ -92,12 +92,13 @@ export function SaveTerms({ days }: { days: number }) {
           <li>Which documents you ticked, and which you need</li>
           <li>Your answers to the questions, and what matters most to you</li>
           <li>
-            Your plans, and what you report later: refusals, recovered
-            documents, fees, visits and days
+            Your plans, and what you report later: which applications are in
+            progress and since when, refusals, recovered documents, fees, visits
+            and days
           </li>
         </ul>
         <p className="mt-1">
-          No name, no contact details, no ID numbers, no scans, and nothing that
+          No name, no contact details, no ID or application numbers, no scans, and nothing that
           you described in your own words.
         </p>
       </div>
