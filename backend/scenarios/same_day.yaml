@@ -1,0 +1,132 @@
+# Synthetic demonstration. Examplia is an invented country and none of this is a real procedure.
+# Shows results that come at once: several steps in order on one day, also after a longer wait.
+dataset: synthetic
+items:
+  - {id: EX_PHONE_NUMBER, name: "Examplia phone number", description: "Your old number on a new SIM card.", kind: evidence}
+  - {id: EX_DIGITAL_IDENTITY, name: "Examplia digital identity", description: "Invented online account.", kind: document, form: digital_copy}
+  - {id: EX_DIGITAL_BIRTH_RECORD, name: "Digital birth record", description: "Invented download.", kind: document, form: digital_copy}
+  - {id: EX_DIGITAL_ADDRESS, name: "Digital proof of address", description: "Invented download.", kind: document, form: digital_copy}
+  - {id: EX_CITIZEN_CARD, name: "Examplia citizen card", description: "Invented identity card.", kind: document, form: original}
+  - {id: EX_DIGITAL_CARD, name: "Digital citizen card", description: "Invented card for the phone.", kind: document, form: digital_copy}
+rules:
+  - id: phone_number_at_shop
+    title: Get your number back at a phone shop
+    obtains: EX_PHONE_NUMBER
+    jurisdiction: national
+    office: Examplia Phone Shop
+    requires: []
+    sources: &sources
+      - url: https://examplia.example.invalid/handbook
+        title: Invented Examplia handbook
+        wording: Invented wording for the demonstration
+        checked_on: 2026-01-01
+    fee: {paise: 10000, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
+    visits: {count: 1, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  - id: phone_number_by_post
+    title: Order a new SIM card by post
+    obtains: EX_PHONE_NUMBER
+    jurisdiction: national
+    office: Examplia Phone Company (by post)
+    requires: []
+    sources: *sources
+    fee: {paise: 0, basis: official}
+    duration: {days: 4, post: included, basis: official}
+    visits: {count: 0, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  - id: digital_identity_by_phone
+    title: Open your digital identity with a code sent to your phone
+    obtains: EX_DIGITAL_IDENTITY
+    jurisdiction: national
+    office: Examplia Online
+    requires:
+      - {purpose: Receive the code, items: [EX_PHONE_NUMBER]}
+    sources: *sources
+    fee: {paise: 0, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
+    visits: {count: 0, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  # Together with the next rule this is a circle in which nothing takes any time.
+  - id: digital_identity_by_record
+    title: Open your digital identity with your digital birth record
+    obtains: EX_DIGITAL_IDENTITY
+    jurisdiction: national
+    office: Examplia Online
+    requires:
+      - {purpose: Proof of birth, items: [EX_DIGITAL_BIRTH_RECORD]}
+    sources: *sources
+    fee: {paise: 0, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
+    visits: {count: 0, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  - id: birth_record_download
+    title: Download your birth record
+    obtains: EX_DIGITAL_BIRTH_RECORD
+    jurisdiction: national
+    office: Examplia Online
+    requires:
+      - {purpose: Sign in, items: [EX_DIGITAL_IDENTITY]}
+    sources: *sources
+    fee: {paise: 0, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
+    visits: {count: 0, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  - id: address_download
+    title: Download your proof of address
+    obtains: EX_DIGITAL_ADDRESS
+    jurisdiction: national
+    office: Examplia Online
+    requires:
+      - {purpose: Sign in, items: [EX_DIGITAL_IDENTITY]}
+    sources: *sources
+    fee: {paise: 0, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
+    visits: {count: 0, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  - id: citizen_card_express
+    title: Replace the citizen card at the express counter
+    obtains: EX_CITIZEN_CARD
+    jurisdiction: national
+    office: Examplia Citizen Office
+    requires: &card_requires
+      - {purpose: Proof of birth, items: [EX_DIGITAL_BIRTH_RECORD]}
+      - {purpose: Proof of address, items: [EX_DIGITAL_ADDRESS]}
+    sources: *sources
+    fee: {paise: 90000, basis: official}
+    duration: {days: 3, basis: official}
+    visits: {count: 2, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  - id: citizen_card_online
+    title: Replace the citizen card online
+    obtains: EX_CITIZEN_CARD
+    jurisdiction: national
+    office: Examplia Online
+    requires: *card_requires
+    sources: *sources
+    fee: {paise: 20000, basis: official}
+    duration: {days: 12, post: included, basis: official}
+    visits: {count: 0, basis: official}
+    verified_by: Synthetic data
+    status: verified
+  - id: digital_card_activation
+    title: Add the new card to your phone
+    obtains: EX_DIGITAL_CARD
+    jurisdiction: national
+    office: Examplia Online
+    requires:
+      - {purpose: The card itself, items: [EX_CITIZEN_CARD]}
+      - {purpose: Sign in, items: [EX_DIGITAL_IDENTITY]}
+    sources: *sources
+    fee: {paise: 0, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
+    visits: {count: 0, basis: official}
+    verified_by: Synthetic data
+    status: verified

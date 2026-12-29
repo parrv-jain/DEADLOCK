@@ -48,7 +48,7 @@ rules:
         supports: [eligibility, requires]
         accessed_on: 2026-12-29
     fee: null
-    duration: {days: 1, immediate: true, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
     visits: {count: 0, basis: estimate, note: The FAQ says that the report can be lodged from anywhere and need not be taken to a station.}
     instructions:
       - Open the Lost Report service on the Delhi Police website.

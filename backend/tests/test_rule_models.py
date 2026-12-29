@@ -125,11 +125,49 @@ def test_a_fee_range_plans_with_the_highest_fee():
             rule(VERIFIED, fee={"paise": 4000, "lowest_paise": lowest, "basis": "official"})
 
 
-def test_an_immediate_result_is_still_planned_as_one_day():
-    duration = rule(VERIFIED, duration={"days": 1, "immediate": True, "basis": "official"}).duration
-    assert duration and duration.immediate and duration.days == 1
-    with rejects("planned as 1 day"):
-        rule(VERIFIED, duration={"days": 2, "immediate": True, "basis": "official"})
+def test_an_immediate_result_takes_no_days():
+    duration = rule(VERIFIED, duration={"days": 0, "immediate": True, "basis": "official"}).duration
+    assert duration and duration.immediate and duration.days == 0
+
+
+@pytest.mark.parametrize(
+    ("duration", "message"),
+    [
+        # Nought days is never written by accident, nor taken for an unknown time.
+        ({"days": 0}, "belong together; if the time is not known, the duration is null"),
+        ({"days": 0, "immediate": False}, "belong together"),
+        ({"days": 1, "immediate": True}, "belong together"),
+        ({"days": 2, "immediate": True}, "belong together"),
+        ({"days": -1}, "greater than or equal to 0"),
+        ({"days": None}, "valid integer"),
+        ({"days": 0.5}, "valid integer"),
+        ({"days": 0, "immediate": "yes"}, "valid boolean"),
+        ({"immediate": True}, "Field required"),
+        ({"days": 0, "immediate": True, "basis": "estimate"}, "needs an official source"),
+        ({"days": 0, "immediate": True, "post": "extra"}, "by post is not immediate"),
+        ({"days": 0, "immediate": True, "post": "included"}, "by post is not immediate"),
+        ({"days": 3, "post": "maybe"}, "'included' or 'extra'"),
+    ],
+)
+def test_durations_that_say_two_things(duration: dict[str, Any], message: str):
+    with rejects(message):
+        rule(DRAFT, duration={"basis": "official"} | duration)
+
+
+def test_a_time_without_the_post_is_not_yet_known():
+    """The days until posting are kept, but nobody knows when the person has the document."""
+    posted = {"days": 14, "post": "extra", "basis": "estimate", "note": "Synthetic reason"}
+    assert rule(DRAFT, duration=posted).duration.post == "extra"
+    for ready in (READY, VERIFIED):
+        with rejects("needs a duration that includes the post"):
+            rule(ready, duration=posted)
+        assert rule(ready, duration=posted | {"post": "included"}).duration.days == 14
+
+
+def test_an_unknown_time_stays_unknown():
+    assert rule(DRAFT, duration=None).duration is None
+    with rejects("needs a value for: duration"):
+        rule(VERIFIED, duration=None)
 
 
 # Items
@@ -278,8 +316,8 @@ def test_mandatory_fields(field: str):
         ({"fee": {"paise": -1, "basis": "estimate"}}, "greater than or equal to 0"),
         ({"fee": {"paise": 10.5, "basis": "estimate"}}, "valid integer"),
         ({"fee": {"paise": 10, "basis": "guess"}}, "'official' or 'estimate'"),
-        ({"duration": {"days": -1, "basis": "estimate"}}, "greater than or equal to 1"),
-        ({"duration": {"days": 0, "basis": "estimate"}}, "greater than or equal to 1"),
+        ({"duration": {"days": -1, "basis": "estimate"}}, "greater than or equal to 0"),
+        ({"duration": {"days": 0, "basis": "estimate"}}, "days: 0 and immediate: true belong"),
         ({"visits": {"count": -1, "basis": "estimate"}}, "greater than or equal to 0"),
         ({"visits": {"count": True, "basis": "estimate"}}, "valid integer"),
         ({"instructions": [""]}, "at least 1 character"),

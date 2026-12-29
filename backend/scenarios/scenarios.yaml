@@ -76,3 +76,19 @@
   description: The only known route is an unverified draft, so it is shown as a lead and not used.
   rules: draft_only.yaml
   goals: [DOC_A]
+- id: same_day
+  title: Several documents on one day
+  description: >-
+    A stolen bag. Four steps give their result at once, so they follow each other on the first day.
+    The card takes longer, and its digital copy comes on the day the card arrives.
+  rules: same_day.yaml
+  goals: [EX_DIGITAL_BIRTH_RECORD, EX_DIGITAL_ADDRESS, EX_CITIZEN_CARD, EX_DIGITAL_CARD]
+  suggested_events:
+    - label: The phone shop refuses
+      event: {type: route_refused, route: phone_number_at_shop}
+    - label: The old phone turns up
+      event: {type: item_found, item: EX_PHONE_NUMBER}
+    - label: Only the downloads are needed now
+      event: {type: goals_changed, goals: [EX_DIGITAL_ADDRESS, EX_DIGITAL_BIRTH_RECORD]}
+    - label: Fewest visits matter most
+      event: {type: preferences_changed, preferences: {objective: fewest_visits}}

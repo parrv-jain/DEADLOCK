@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date
+from itertools import groupby
 
 from app.engine.analysis import analyse
 from app.engine.case import Case, CaseError, Mode
@@ -33,7 +34,8 @@ MAX_PLANS = 3
 ASSUMPTIONS = (
     "Applications that do not depend on each other run at the same time.",
     "Each application starts on the day everything it needs is available.",
-    "Durations are calendar days. The shortest is one day, even for an instant online service.",
+    "Durations are calendar days. Where an official source says that a result comes at once, it "
+    "counts as the same day. That does not mean within seconds.",
     "Every application counts its own visits. Visits to the same office are not combined.",
     "Costs are official fees only, without travel, copies or taxes charged on top.",
     "Where a fee varies, the plan counts the highest one.",
@@ -189,12 +191,12 @@ class _Planner:
 
         order = sorted(
             chosen.values(),
-            key=lambda rule: (schedule.starts[rule.id], schedule.finishes[rule.obtains], rule.id),
+            key=lambda rule: (schedule.starts[rule.id], schedule.ready[rule.obtains], rule.id),
         )
         made_by = {rule.obtains: rule.id for rule in order}
         steps = []
         for number, rule in enumerate(order, start=1):
-            start = schedule.starts[rule.id]
+            start, order_in_day = schedule.starts[rule.id]
             used = items_used(rule, schedule)
             waited_for = sorted({item for items in used for item in items} - self.held)
             steps.append(
@@ -204,8 +206,9 @@ class _Planner:
                     title=rule.title,
                     office=rule.office,
                     obtains=rule.obtains,
-                    bucket=Bucket.DO_NOW if start == 0 else Bucket.DO_NEXT,
+                    bucket=Bucket.DO_NEXT if waited_for else Bucket.DO_NOW,
                     start_day=start,
+                    order_in_day=order_in_day,
                     finish_day=start + rule.duration.days,
                     duration_days=rule.duration.days,
                     duration_basis=rule.duration.basis,
@@ -236,8 +239,10 @@ class _Planner:
             goals=self.targets,
             steps=tuple(steps),
             stages=tuple(
-                Stage(day, tuple(step.route for step in steps if step.start_day == day))
-                for day in sorted({step.start_day for step in steps})
+                Stage(day, order, tuple(step.route for step in group))
+                for (day, order), group in groupby(
+                    steps, key=lambda step: (step.start_day, step.order_in_day)
+                )
             ),
             totals=plan_totals,
             processing_days=sum(step.duration_days for step in steps),

@@ -1,4 +1,9 @@
-"""Dates for a chosen set of routes. Every action starts as soon as what it needs is available."""
+"""Dates for a chosen set of routes. Every action starts as soon as what it needs is available.
+
+Several actions can follow each other on one day, when a result comes at once. A place in the plan
+is therefore a pair: the day, and the order within that day, which starts at 1 every day. Actions
+with the same place are independent of each other.
+"""
 
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
@@ -7,36 +12,39 @@ from app.engine.objectives import Totals
 from app.engine.reachability import requirements_met
 from app.rules.models import Rule, assign_distinct_items
 
+Place = tuple[int, int]  # Day (0 is the first), and order within the day (1 comes first).
+
 
 @dataclass(frozen=True)
 class Schedule:
-    starts: dict[str, int]  # By route ID. Day 0 is the first day.
-    finishes: dict[str, int]  # By item ID, 0 for what is held.
+    starts: dict[str, Place]  # By route ID: where the action begins.
+    ready: dict[str, Place]  # By item ID: the first place at which the item can be used.
 
     @property
     def elapsed_days(self) -> int:
-        return max(self.finishes.values(), default=0)
+        return max((day for day, _ in self.ready.values()), default=0)
 
 
 def build_schedule(rules: Iterable[Rule], held: Collection[str]) -> Schedule | None:
     """None if some route could never start, for example because two wait for each other."""
     waiting = sorted(rules, key=lambda rule: rule.id)
-    finishes = dict.fromkeys(sorted(held), 0)
-    starts: dict[str, int] = {}
-    day = 0
+    ready: dict[str, Place] = dict.fromkeys(sorted(held), (0, 1))
+    starts: dict[str, Place] = {}
+    now: Place = (0, 1)
     while waiting:
-        available = {item for item, finish in finishes.items() if finish <= day}
-        ready = [rule for rule in waiting if requirements_met(rule, available)]
-        for rule in ready:
-            starts[rule.id] = day
-            finish = day + rule.duration.days
-            finishes[rule.obtains] = min(finish, finishes.get(rule.obtains, finish))
+        available = {item for item, place in ready.items() if place <= now}
+        for rule in [rule for rule in waiting if requirements_met(rule, available)]:
+            starts[rule.id] = now
+            day, order = now
+            # What comes at once can be used next, but not by an action of the same place.
+            place = (day + rule.duration.days, 1) if rule.duration.days else (day, order + 1)
+            ready[rule.obtains] = min(place, ready.get(rule.obtains, place))
         waiting = [rule for rule in waiting if rule.id not in starts]
-        later = [finish for finish in finishes.values() if finish > day]
+        later = [place for place in ready.values() if place > now]
         if waiting and not later:
             return None
-        day = min(later, default=day)
-    return Schedule(starts, finishes)
+        now = min(later, default=now)
+    return Schedule(starts, ready)
 
 
 def totals(rules: Collection[Rule], schedule: Schedule) -> Totals:
@@ -50,15 +58,15 @@ def totals(rules: Collection[Rule], schedule: Schedule) -> Totals:
 def items_used(rule: Rule, schedule: Schedule) -> tuple[tuple[str, ...], ...]:
     """What to hand over for each group: what is held first, then whatever arrived earliest."""
     start = schedule.starts[rule.id]
-    ready = {item for item, finish in schedule.finishes.items() if finish <= start}
+    ready = {item for item, place in schedule.ready.items() if place <= start}
     if rule.one_item_per_group:
         assigned = assign_distinct_items(rule.requires, ready)
         if assigned is None:
             raise ValueError(f"{rule.id} is scheduled before its requirements are available")
         return assigned
 
-    def arrival(item: str) -> tuple[int, str]:
-        return schedule.finishes[item], item
+    def arrival(item: str) -> tuple[Place, str]:
+        return schedule.ready[item], item
 
     return tuple(
         tuple(sorted((i for i in group.items if i in ready), key=arrival)[: group.at_least])
@@ -88,6 +96,6 @@ def is_needed(
     rest = build_schedule((rule for key, rule in rules.items() if key != rule_id), held)
     if everything is None or rest is None:
         return True
-    if not set(goals) <= rest.finishes.keys():
+    if not set(goals) <= rest.ready.keys():
         return True
     return rest.elapsed_days > everything.elapsed_days

@@ -101,7 +101,7 @@ Do not store the description or the reply. How it works, languages and privacy: 
 | Goal selection | Items with `is_goal`. `verified_routes: 0` means only unverified leads exist |
 | Do Now, Do Next | `board.do_now` and `board.do_next`: route IDs, found in `result.plan.steps` |
 | On Hold | `board.on_hold`: reason, explanation, and what would unlock it |
-| Timeline | `start_day` and `finish_day` of each step; `result.plan.stages` groups parallel work |
+| Timeline | `start_day`, `order_in_day` and `finish_day` of each step; `result.plan.stages` groups what can be done at the same time |
 | Totals | `result.plan.totals`. `estimated` names the totals that contain estimates |
 | Alternatives | `result.alternatives`, each with `trade_off` |
 | Graph | `graph.nodes` and `graph.edges`. `logic` tells OR (`any`), AND (`all`) and `at_least` apart. To highlight the plan, match `node.rule` with the steps |
@@ -111,6 +111,18 @@ Do not store the description or the reply. How it works, languages and privacy: 
 | Replanning messages | `changes.notifications`, already in plain language |
 
 Always show `result.notices`. In demo mode they say that the data is synthetic.
+
+### Results that come at once
+
+A step with `is_immediate: true` has `duration_days: 0` and the same `start_day` and `finish_day`. Several such steps can follow each other on one day.
+
+- `order_in_day` starts at 1 every day. Steps with the same day and order do not wait for each other. `number` is the overall sequence, and `after` names the steps that must come first.
+- `stages` has one entry for each day **and** order, so one day can have several.
+- `totals.elapsed_days: 0` is a known answer: everything on the same day. An unknown time is never 0. A rule has `duration: null` then.
+- Say "same day", not "instantly".
+- `duration.post` of a rule is `included` if the days run until the post arrives, `extra` if the time of the post comes on top and is unknown (such a rule is always a draft), and `null` if the source does not mention it.
+
+**Changed on 29 December 2026:** `order_in_day` was added to steps and stages, `order_in_day_before` and `order_in_day_after` to moved actions, `post` to durations. `duration_days`, `finish_day - start_day` and `elapsed_days` can now be 0; before, an immediate step counted one day. `stages` no longer has only one entry per day, and `do_next` can contain steps of day 0. Requests did not change.
 
 ### `result.outcome`
 
@@ -132,7 +144,7 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 ### Changes after `/replan`
 
 - `removed_actions` have a `reason`: `already_held`, `refused`, `not_available`, `blocked`, `replaced`, `not_needed` or `no_plan`.
-- `added_actions`, `kept_actions`, `order_changed` and `moved_actions` describe the rest. Days count from the start of each plan.
+- `added_actions`, `kept_actions`, `order_changed` and `moved_actions` describe the rest. Days count from the start of each plan. A moved action can stay on its day and only change its order within it.
 - `remaining_days`, `remaining_cost_paise` and `remaining_visits` have `before`, `after` and `change`. `null` means there is no plan. It never means zero.
 - If `same_goals_planned` is false, the totals cover different goals, so a lower cost may only mean that less is recovered.
 - `goals_reached`, `goals_unlocked`, `goals_blocked`, `goals_added` and `goals_dropped` list item IDs.

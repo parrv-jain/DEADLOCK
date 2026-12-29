@@ -1,0 +1,1765 @@
+{
+ "flood": {
+  "fastest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_express",
+       "do_next",
+       1,
+       3
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       3,
+       13
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       13,
+       17
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       17,
+       20
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       20,
+       32
+      ]
+     ],
+     "totals": [
+      32,
+      230000,
+      5
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_by_post",
+       "do_next",
+       1,
+       16
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       16,
+       26
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       26,
+       30
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       30,
+       33
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       33,
+       45
+      ]
+     ],
+     "totals": [
+      45,
+      185000,
+      4
+     ],
+     "best_for": [
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "cheapest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_by_post",
+       "do_next",
+       1,
+       16
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       16,
+       26
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       26,
+       30
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       30,
+       33
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       33,
+       45
+      ]
+     ],
+     "totals": [
+      45,
+      185000,
+      4
+     ],
+     "best_for": [
+      "cheapest",
+      "fewest_visits"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_express",
+       "do_next",
+       1,
+       3
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       3,
+       13
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       13,
+       17
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       17,
+       20
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       20,
+       32
+      ]
+     ],
+     "totals": [
+      32,
+      230000,
+      5
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "fewest_visits": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_by_post",
+       "do_next",
+       1,
+       16
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       16,
+       26
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       26,
+       30
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       30,
+       33
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       33,
+       45
+      ]
+     ],
+     "totals": [
+      45,
+      185000,
+      4
+     ],
+     "best_for": [
+      "cheapest",
+      "fewest_visits"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_express",
+       "do_next",
+       1,
+       3
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       3,
+       13
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       13,
+       17
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       17,
+       20
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       20,
+       32
+      ]
+     ],
+     "totals": [
+      32,
+      230000,
+      5
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "balanced": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_by_post",
+       "do_next",
+       1,
+       16
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       16,
+       26
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       26,
+       30
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       30,
+       33
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       33,
+       45
+      ]
+     ],
+     "totals": [
+      45,
+      185000,
+      4
+     ],
+     "best_for": [
+      "cheapest",
+      "fewest_visits",
+      "balanced"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "loss_report_online",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "birth_record_express",
+       "do_next",
+       1,
+       3
+      ],
+      [
+       3,
+       "citizen_card_interview",
+       "do_next",
+       3,
+       13
+      ],
+      [
+       4,
+       "bank_booklet_reissue",
+       "do_next",
+       13,
+       17
+      ],
+      [
+       5,
+       "address_letter_from_bank",
+       "do_next",
+       17,
+       20
+      ],
+      [
+       6,
+       "travel_permit_replacement",
+       "do_next",
+       20,
+       32
+      ]
+     ],
+     "totals": [
+      32,
+      230000,
+      5
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  }
+ },
+ "plan_choices": {
+  "fastest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_fast",
+       "do_next",
+       5,
+       7
+      ]
+     ],
+     "totals": [
+      7,
+      217000,
+      6
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_cheap",
+       "do_next",
+       5,
+       35
+      ]
+     ],
+     "totals": [
+      35,
+      17000,
+      5
+     ],
+     "best_for": [
+      "cheapest"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_no_visit",
+       "do_next",
+       5,
+       25
+      ]
+     ],
+     "totals": [
+      25,
+      167000,
+      3
+     ],
+     "best_for": [
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "cheapest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_cheap",
+       "do_next",
+       5,
+       35
+      ]
+     ],
+     "totals": [
+      35,
+      17000,
+      5
+     ],
+     "best_for": [
+      "cheapest"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_fast",
+       "do_next",
+       5,
+       7
+      ]
+     ],
+     "totals": [
+      7,
+      217000,
+      6
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_no_visit",
+       "do_next",
+       5,
+       25
+      ]
+     ],
+     "totals": [
+      25,
+      167000,
+      3
+     ],
+     "best_for": [
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "fewest_visits": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_no_visit",
+       "do_next",
+       5,
+       25
+      ]
+     ],
+     "totals": [
+      25,
+      167000,
+      3
+     ],
+     "best_for": [
+      "fewest_visits"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_fast",
+       "do_next",
+       5,
+       7
+      ]
+     ],
+     "totals": [
+      7,
+      217000,
+      6
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_cheap",
+       "do_next",
+       5,
+       35
+      ]
+     ],
+     "totals": [
+      35,
+      17000,
+      5
+     ],
+     "best_for": [
+      "cheapest"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "balanced": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_balanced",
+       "do_next",
+       5,
+       13
+      ]
+     ],
+     "totals": [
+      13,
+      67000,
+      4
+     ],
+     "best_for": [
+      "balanced"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_fast",
+       "do_next",
+       5,
+       7
+      ]
+     ],
+     "totals": [
+      7,
+      217000,
+      6
+     ],
+     "best_for": [
+      "fastest"
+     ]
+    },
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       3
+      ],
+      [
+       2,
+       "b",
+       "do_now",
+       0,
+       5
+      ],
+      [
+       3,
+       "d",
+       "do_next",
+       3,
+       7
+      ],
+      [
+       4,
+       "c_cheap",
+       "do_next",
+       5,
+       35
+      ]
+     ],
+     "totals": [
+      35,
+      17000,
+      5
+     ],
+     "best_for": [
+      "cheapest"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  }
+ },
+ "shared_prerequisite": {
+  "fastest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       3,
+       "c",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       4,
+       "d",
+       "do_next",
+       2,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      4000,
+      4
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "cheapest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       3,
+       "c",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       4,
+       "d",
+       "do_next",
+       2,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      4000,
+      4
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "fewest_visits": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       3,
+       "c",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       4,
+       "d",
+       "do_next",
+       2,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      4000,
+      4
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "balanced": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       3,
+       "c",
+       "do_next",
+       1,
+       2
+      ],
+      [
+       4,
+       "d",
+       "do_next",
+       2,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      4000,
+      4
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits",
+      "balanced"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  }
+ },
+ "deadlock": {
+  "fastest": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ]
+   ]
+  },
+  "cheapest": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ]
+   ]
+  },
+  "fewest_visits": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ]
+   ]
+  },
+  "balanced": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ]
+   ]
+  }
+ },
+ "cycle_with_exit": {
+  "fastest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a_from_evidence",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ]
+     ],
+     "totals": [
+      2,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "cheapest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a_from_evidence",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ]
+     ],
+     "totals": [
+      2,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "fewest_visits": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a_from_evidence",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ]
+     ],
+     "totals": [
+      2,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "balanced": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a_from_evidence",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "b",
+       "do_next",
+       1,
+       2
+      ]
+     ],
+     "totals": [
+      2,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits",
+      "balanced"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  }
+ },
+ "two_deadlocks": {
+  "fastest": {
+   "outcome": "partial",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "f",
+       "do_now",
+       0,
+       1
+      ]
+     ],
+     "totals": [
+      1,
+      1000,
+      1
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular",
+    "DOC_C": "circular",
+    "DOC_D": "circular",
+    "DOC_E": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ],
+    [
+     "DOC_C",
+     "DOC_D"
+    ]
+   ]
+  },
+  "cheapest": {
+   "outcome": "partial",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "f",
+       "do_now",
+       0,
+       1
+      ]
+     ],
+     "totals": [
+      1,
+      1000,
+      1
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular",
+    "DOC_C": "circular",
+    "DOC_D": "circular",
+    "DOC_E": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ],
+    [
+     "DOC_C",
+     "DOC_D"
+    ]
+   ]
+  },
+  "fewest_visits": {
+   "outcome": "partial",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "f",
+       "do_now",
+       0,
+       1
+      ]
+     ],
+     "totals": [
+      1,
+      1000,
+      1
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular",
+    "DOC_C": "circular",
+    "DOC_D": "circular",
+    "DOC_E": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ],
+    [
+     "DOC_C",
+     "DOC_D"
+    ]
+   ]
+  },
+  "balanced": {
+   "outcome": "partial",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "f",
+       "do_now",
+       0,
+       1
+      ]
+     ],
+     "totals": [
+      1,
+      1000,
+      1
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits",
+      "balanced"
+     ]
+    }
+   ],
+   "blocked": {
+    "DOC_A": "circular",
+    "DOC_B": "circular",
+    "DOC_C": "circular",
+    "DOC_D": "circular",
+    "DOC_E": "circular"
+   },
+   "deadlocks": [
+    [
+     "DOC_A",
+     "DOC_B"
+    ],
+    [
+     "DOC_C",
+     "DOC_D"
+    ]
+   ]
+  }
+ },
+ "refusal_with_alternative": {
+  "fastest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "c_fast",
+       "do_next",
+       1,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "cheapest": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "c_fast",
+       "do_next",
+       1,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "fewest_visits": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "c_fast",
+       "do_next",
+       1,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  },
+  "balanced": {
+   "outcome": "complete",
+   "plans": [
+    {
+     "steps": [
+      [
+       1,
+       "a",
+       "do_now",
+       0,
+       1
+      ],
+      [
+       2,
+       "c_fast",
+       "do_next",
+       1,
+       3
+      ]
+     ],
+     "totals": [
+      3,
+      2000,
+      2
+     ],
+     "best_for": [
+      "fastest",
+      "cheapest",
+      "fewest_visits",
+      "balanced"
+     ]
+    }
+   ],
+   "blocked": {},
+   "deadlocks": []
+  }
+ },
+ "eligibility": {
+  "fastest": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "eligibility_unknown"
+   },
+   "deadlocks": []
+  },
+  "cheapest": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "eligibility_unknown"
+   },
+   "deadlocks": []
+  },
+  "fewest_visits": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "eligibility_unknown"
+   },
+   "deadlocks": []
+  },
+  "balanced": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "eligibility_unknown"
+   },
+   "deadlocks": []
+  }
+ },
+ "draft_only": {
+  "fastest": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "no_verified_route"
+   },
+   "deadlocks": []
+  },
+  "cheapest": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "no_verified_route"
+   },
+   "deadlocks": []
+  },
+  "fewest_visits": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "no_verified_route"
+   },
+   "deadlocks": []
+  },
+  "balanced": {
+   "outcome": "blocked",
+   "plans": [],
+   "blocked": {
+    "DOC_A": "no_verified_route"
+   },
+   "deadlocks": []
+  }
+ }
+}

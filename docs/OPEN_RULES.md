@@ -388,7 +388,7 @@ Rule `police_lost_report_online`, delhi. Office: Delhi Police (online)
 - [ ] **Email address, where the signed report is sent:** An email address that you can open
 - [ ] **Mobile number, which the form asks for:** 1 of: Any mobile number that can receive messages / Mobile number that receives Aadhaar OTPs
 - [ ] **Fee:** **unknown**. This does not mean free.
-- [ ] **Time:** immediate (stated by the source). A plan counts one day.
+- [ ] **Time:** immediate (stated by the source). A plan counts it as the same day.
 - [ ] **Visits:** 0 (our estimate). The FAQ says that the report can be lodged from anywhere and need not be taken to a station.
 - [ ] **Limitation:** Only for items lost in Delhi.
 - [ ] **Limitation:** Not for theft or any other crime. In that case report the crime instead.
@@ -498,7 +498,7 @@ Rule `school_certificate_duplicate_cbse_online`, national. Office: Central Board
 - [ ] **Who it is for:** Was the certificate issued by CBSE?: yes
 - [ ] **Aadhaar card to upload to CBSE:** 1 of: Aadhaar card / e-Aadhaar (download) / Copy of Aadhaar card
 - [ ] **Fee:** Rs 250 to Rs 2000 (stated by the source). Rs 250 up to 5 years after passing, Rs 500 up to 10, Rs 1,000 up to 20 and Rs 2,000 after that. Rs 500 more if urgent.
-- [ ] **Time:** 14 days (stated by the source). Two weeks from receipt of the application, then post.
+- [ ] **Time:** 14 days plus the post, whose time is **unknown** (stated by the source). Two weeks from receipt of the application, then post.
 - [ ] **Visits:** 0 (stated by the source)
 - [ ] **Limitation:** Only for people who passed from a CBSE school. Other boards set their own rules.
 - [ ] **Limitation:** The document is sent by post after the two weeks.

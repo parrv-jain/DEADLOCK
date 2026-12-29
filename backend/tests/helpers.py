@@ -122,3 +122,25 @@ def random_problem(seed: int) -> tuple[list[Rule], list[str], frozenset[str]]:
             rule = make_rule(f"r{number}", target, groups)
         rules.append(rule)
     return rules, items, frozenset(rng.sample(items, rng.choice([0, 0, 1])))
+
+
+def timed_rule(
+    rule_id: str,
+    obtains: str,
+    requires: Iterable[Group] = (),
+    *,
+    days: int = 0,
+    fee: int = 0,
+    visits: int = 0,
+    **more: Any,
+) -> Rule:
+    """A route with known values. Without `days`, its result comes at once."""
+    return make_rule(
+        rule_id,
+        obtains,
+        requires,
+        fee={"paise": fee, "basis": "official"},
+        duration={"days": days, "immediate": days == 0, "basis": "official"},
+        visits={"count": visits, "basis": "official"},
+        **more,
+    )

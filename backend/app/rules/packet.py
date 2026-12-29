@@ -11,7 +11,16 @@ from datetime import date
 from app.config import BACKEND_DIR, DOCS_DIR
 from app.engine.explain import Explainer
 from app.rules.loader import load_rules
-from app.rules.models import Duration, Fee, RequirementGroup, Rule, RuleSet, Source, Visits
+from app.rules.models import (
+    Duration,
+    Fee,
+    PostalTime,
+    RequirementGroup,
+    Rule,
+    RuleSet,
+    Source,
+    Visits,
+)
 
 PACKET = DOCS_DIR / "VERIFICATION_PACKET.md"
 OPEN_RULES = DOCS_DIR / "OPEN_RULES.md"
@@ -276,9 +285,14 @@ def _duration(duration: Duration | None, *, short: bool = False) -> str:
         return "**unknown**"
     if duration.immediate:
         text = "immediate" + _note(duration, short)
-        return text if short else text + ". A plan counts one day."
+        return text if short else text + ". A plan counts it as the same day."
     unit = "day" if duration.days == 1 else "days"
-    return f"{duration.days} {unit}" + _note(duration, short)
+    post = {
+        PostalTime.INCLUDED: " including the post",
+        PostalTime.EXTRA: " plus the post, whose time is **unknown**",
+        None: "",
+    }[duration.post]
+    return f"{duration.days} {unit}{post}" + _note(duration, short)
 
 
 def _visits(visits: Visits | None, *, short: bool = False) -> str:

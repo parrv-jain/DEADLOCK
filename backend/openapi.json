@@ -1854,6 +1854,7 @@
              "obtains": "EX_LOSS_REPORT",
              "bucket": "do_now",
              "start_day": 0,
+             "order_in_day": 1,
              "finish_day": 1,
              "duration_days": 1,
              "duration_basis": "estimate",
@@ -1889,6 +1890,7 @@
              "obtains": "EX_BIRTH_RECORD",
              "bucket": "do_next",
              "start_day": 1,
+             "order_in_day": 1,
              "finish_day": 3,
              "duration_days": 2,
              "duration_basis": "estimate",
@@ -1931,6 +1933,7 @@
              "obtains": "EX_CITIZEN_CARD",
              "bucket": "do_next",
              "start_day": 3,
+             "order_in_day": 1,
              "finish_day": 13,
              "duration_days": 10,
              "duration_basis": "estimate",
@@ -1976,18 +1979,21 @@
            "stages": [
             {
              "start_day": 0,
+             "order_in_day": 1,
              "routes": [
               "loss_report_online"
              ]
             },
             {
              "start_day": 1,
+             "order_in_day": 1,
              "routes": [
               "birth_record_express"
              ]
             },
             {
              "start_day": 3,
+             "order_in_day": 1,
              "routes": [
               "citizen_card_interview"
              ]
@@ -2035,6 +2041,7 @@
               "obtains": "EX_LOSS_REPORT",
               "bucket": "do_now",
               "start_day": 0,
+              "order_in_day": 1,
               "finish_day": 1,
               "duration_days": 1,
               "duration_basis": "estimate",
@@ -2070,6 +2077,7 @@
               "obtains": "EX_BIRTH_RECORD",
               "bucket": "do_next",
               "start_day": 1,
+              "order_in_day": 1,
               "finish_day": 16,
               "duration_days": 15,
               "duration_basis": "estimate",
@@ -2112,6 +2120,7 @@
               "obtains": "EX_CITIZEN_CARD",
               "bucket": "do_next",
               "start_day": 16,
+              "order_in_day": 1,
               "finish_day": 26,
               "duration_days": 10,
               "duration_basis": "estimate",
@@ -2157,18 +2166,21 @@
             "stages": [
              {
               "start_day": 0,
+              "order_in_day": 1,
               "routes": [
                "loss_report_online"
               ]
              },
              {
               "start_day": 1,
+              "order_in_day": 1,
               "routes": [
                "birth_record_by_post"
               ]
              },
              {
               "start_day": 16,
+              "order_in_day": 1,
               "routes": [
                "citizen_card_interview"
               ]
@@ -2235,7 +2247,7 @@
           "assumptions": [
            "Applications that do not depend on each other run at the same time.",
            "Each application starts on the day everything it needs is available.",
-           "Durations are calendar days. The shortest is one day, even for an instant online service.",
+           "Durations are calendar days. Where an official source says that a result comes at once, it counts as the same day. That does not mean within seconds.",
            "Every application counts its own visits. Visits to the same office are not combined.",
            "Costs are official fees only, without travel, copies or taxes charged on top.",
            "Where a fee varies, the plan counts the highest one.",
@@ -3605,6 +3617,7 @@
              "obtains": "EX_LOSS_REPORT",
              "bucket": "do_now",
              "start_day": 0,
+             "order_in_day": 1,
              "finish_day": 1,
              "duration_days": 1,
              "duration_basis": "estimate",
@@ -3640,6 +3653,7 @@
              "obtains": "EX_BIRTH_RECORD",
              "bucket": "do_next",
              "start_day": 1,
+             "order_in_day": 1,
              "finish_day": 16,
              "duration_days": 15,
              "duration_basis": "estimate",
@@ -3682,6 +3696,7 @@
              "obtains": "EX_CITIZEN_CARD",
              "bucket": "do_next",
              "start_day": 16,
+             "order_in_day": 1,
              "finish_day": 26,
              "duration_days": 10,
              "duration_basis": "estimate",
@@ -3727,18 +3742,21 @@
            "stages": [
             {
              "start_day": 0,
+             "order_in_day": 1,
              "routes": [
               "loss_report_online"
              ]
             },
             {
              "start_day": 1,
+             "order_in_day": 1,
              "routes": [
               "birth_record_by_post"
              ]
             },
             {
              "start_day": 16,
+             "order_in_day": 1,
              "routes": [
               "citizen_card_interview"
              ]
@@ -3804,7 +3822,7 @@
           "assumptions": [
            "Applications that do not depend on each other run at the same time.",
            "Each application starts on the day everything it needs is available.",
-           "Durations are calendar days. The shortest is one day, even for an instant online service.",
+           "Durations are calendar days. Where an official source says that a result comes at once, it counts as the same day. That does not mean within seconds.",
            "Every application counts its own visits. Visits to the same office are not combined.",
            "Costs are official fees only, without travel, copies or taxes charged on top.",
            "Where a fee varies, the plan counts the highest one.",
@@ -4875,6 +4893,7 @@
              "obtains": "EX_LOSS_REPORT",
              "bucket": "do_now",
              "start_day": 0,
+             "order_in_day": 1,
              "finish_day": 1,
              "duration_days": 1,
              "duration_basis": "estimate",
@@ -4910,6 +4929,7 @@
              "obtains": "EX_BIRTH_RECORD",
              "bucket": "do_next",
              "start_day": 1,
+             "order_in_day": 1,
              "finish_day": 3,
              "duration_days": 2,
              "duration_basis": "estimate",
@@ -4952,6 +4972,7 @@
              "obtains": "EX_CITIZEN_CARD",
              "bucket": "do_next",
              "start_day": 3,
+             "order_in_day": 1,
              "finish_day": 13,
              "duration_days": 10,
              "duration_basis": "estimate",
@@ -4997,18 +5018,21 @@
            "stages": [
             {
              "start_day": 0,
+             "order_in_day": 1,
              "routes": [
               "loss_report_online"
              ]
             },
             {
              "start_day": 1,
+             "order_in_day": 1,
              "routes": [
               "birth_record_express"
              ]
             },
             {
              "start_day": 3,
+             "order_in_day": 1,
              "routes": [
               "citizen_card_interview"
              ]
@@ -5066,6 +5090,8 @@
             "number_after": 3,
             "start_day_before": 3,
             "start_day_after": 16,
+            "order_in_day_before": 1,
+            "order_in_day_after": 1,
             "bucket_before": "do_next",
             "bucket_after": "do_next"
            }
@@ -6257,13 +6283,23 @@
     "properties": {
      "days": {
       "type": "integer",
-      "minimum": 1.0,
+      "minimum": 0.0,
       "title": "Days"
      },
      "immediate": {
       "type": "boolean",
       "title": "Immediate",
       "default": false
+     },
+     "post": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PostalTime"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "basis": {
       "type": "string",
@@ -6292,7 +6328,8 @@
      "days",
      "basis"
     ],
-    "title": "Duration"
+    "title": "Duration",
+    "description": "Calendar days until the person has the result. An unknown time is null, never 0.\n\n0 days means that the result comes on the day of the application. It is a statement about the\ncalendar, not a promise of seconds, and it needs an official source that says so."
    },
    "EdgeType": {
     "type": "string",
@@ -7573,6 +7610,14 @@
       "type": "integer",
       "title": "Start Day After"
      },
+     "order_in_day_before": {
+      "type": "integer",
+      "title": "Order In Day Before"
+     },
+     "order_in_day_after": {
+      "type": "integer",
+      "title": "Order In Day After"
+     },
      "bucket_before": {
       "$ref": "#/components/schemas/Bucket"
      },
@@ -7589,11 +7634,13 @@
      "number_after",
      "start_day_before",
      "start_day_after",
+     "order_in_day_before",
+     "order_in_day_after",
      "bucket_before",
      "bucket_after"
     ],
     "title": "MovedAction",
-    "description": "In both plans, but at another time. Days count from the start of each plan."
+    "description": "In both plans, but at another place: another day, or earlier or later within the day.\n\nDays count from the start of each plan."
    },
    "NodeType": {
     "type": "string",
@@ -8269,6 +8316,10 @@
       "type": "integer",
       "title": "Start Day"
      },
+     "order_in_day": {
+      "type": "integer",
+      "title": "Order In Day"
+     },
      "finish_day": {
       "type": "integer",
       "title": "Finish Day"
@@ -8380,6 +8431,7 @@
      "obtains",
      "bucket",
      "start_day",
+     "order_in_day",
      "finish_day",
      "duration_days",
      "duration_basis",
@@ -8399,6 +8451,15 @@
      "explanation"
     ],
     "title": "PlanStep"
+   },
+   "PostalTime": {
+    "type": "string",
+    "enum": [
+     "included",
+     "extra"
+    ],
+    "title": "PostalTime",
+    "description": "How delivery by post relates to the stated days."
    },
    "PreferenceSuggestion": {
     "properties": {
@@ -9460,6 +9521,10 @@
       "type": "integer",
       "title": "Start Day"
      },
+     "order_in_day": {
+      "type": "integer",
+      "title": "Order In Day"
+     },
      "routes": {
       "items": {
        "type": "string"
@@ -9471,10 +9536,11 @@
     "type": "object",
     "required": [
      "start_day",
+     "order_in_day",
      "routes"
     ],
     "title": "Stage",
-    "description": "Actions that can begin on the same day, independently of each other."
+    "description": "Actions that can begin at the same time, independently of each other.\n\nOne day has several stages if results of that day are used on the same day."
    },
    "SuggestedEvent": {
     "properties": {

@@ -85,7 +85,7 @@ Delhi Police says that the report can be used to get a duplicate, and its [chart
 
 ### 5. Immediate steps
 
-They still count one day. The reasons, the alternatives and a recommended design are in the [scheduling proposal](SCHEDULING_PROPOSAL.md). Nothing was changed.
+When the rules were reviewed, they still counted one day. After that the project owner approved the [scheduling design](SCHEDULING_PROPOSAL.md), and they now take 0 days: the result comes on the same day. The wording of the sources and the status of the rules did not change.
 
 ### Other corrections
 
@@ -201,7 +201,8 @@ Ruled out:
 - **Only what shows all 12 digits counts as knowing the number**: the card, an unmasked copy or an e-Aadhaar. A printout from a centre does not. It is enough to link a mobile at a centre, which keeps the app from reporting a deadlock between number and mobile that does not exist.
 - **Online does not mean without a visit.** Where no page speaks of visits, the number is an estimate and says why.
 - **Free only if a source says so.** Otherwise the fee is unknown, and the rule stays a draft.
-- **Immediate results** are labelled immediate, but a plan counts one day. The day keeps documents in a loop from supporting each other. Several immediate steps in a row therefore look longer than they are.
+- **Immediate results** need a source that says so, and take 0 days: the same calendar day. Without one, a quick result is an estimate of at least 1 day.
+- **Post** is part of the time only if the source says so. CBSE's two weeks end when the document is posted, so that time is incomplete and the rule stays a draft.
 - **Fees that vary** are stored as a range. A plan counts the highest, so no plan is cheaper on paper than at the counter, and the total is marked as an estimate.
 
 ## Do the real rules contain a deadlock?
@@ -215,7 +216,7 @@ The demonstration with a genuine deadlock therefore stays in the invented countr
 | Situation | Today | If only the two A rules were approved | If all 10 waiting rules were approved |
 |---|---|---|---|
 | Fire, scans survived online | Leads | Aadhaar in 30 days for Rs 75. PAN and licence on hold | The same |
-| Flood, only a phone left | Leads | Nothing: the Aadhaar number is missing | Card and e-Aadhaar in 32 days for Rs 150. Licence and voter ID on hold |
+| Flood, only a phone left | Leads | Nothing: the Aadhaar number is missing | Card and e-Aadhaar in 31 days for Rs 150. Licence and voter ID on hold |
 | Bag stolen, Aadhaar number not known | Leads | Nothing | Aadhaar card in 31 days for Rs 75. PAN and voter ID on hold |
 | The helpline does not help | Leads | Nothing | Card in 62 days for Rs 190: printout, new mobile, number by SMS, card |
 | Licence lost, Lost Report already filed | Leads | On hold | On hold |

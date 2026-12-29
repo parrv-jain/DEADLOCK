@@ -615,3 +615,73 @@ def test_scenarios_come_only_from_synthetic_files():
     for scenario in source.scenarios():
         case = scenario.case()
         assert source.load(case.mode, scenario.id).rule_set.dataset == "synthetic"
+
+
+# Results that come on the same day
+
+
+def places(response: dict) -> dict[str, tuple[int, int, int]]:
+    steps = response["result"]["plan"]["steps"]
+    return {s["route"]: (s["start_day"], s["order_in_day"], s["finish_day"]) for s in steps}
+
+
+def test_same_day_steps_over_http():
+    response = plan(demo("same_day"))
+    assert places(response) == {
+        "phone_number_at_shop": (0, 1, 0),
+        "digital_identity_by_phone": (0, 2, 0),
+        "address_download": (0, 3, 0),
+        "birth_record_download": (0, 3, 0),
+        "citizen_card_express": (0, 4, 3),
+        "digital_card_activation": (3, 1, 3),
+    }
+    result = response["result"]
+    assert result["plan"]["totals"]["elapsed_days"] == 3
+    assert result["plan"]["stages"][2] == {
+        "start_day": 0,
+        "order_in_day": 3,
+        "routes": ["address_download", "birth_record_download"],
+    }
+    # The identity and the birth record could open each other at once. That is no plan.
+    assert "digital_identity_by_record" not in places(response)
+    assert response["board"]["do_now"] == ["phone_number_at_shop"]
+
+
+def test_replanning_with_same_day_steps():
+    case = demo("same_day")
+    refused = replan(case, {"type": "route_refused", "route": "phone_number_at_shop"})
+    assert places(refused)["address_download"] == (4, 2, 4)
+    assert refused["changes"]["remaining_days"] == {"before": 3, "after": 7, "change": 4}
+
+    done = {"type": "item_recovered", "item": "EX_PHONE_NUMBER", "route": "phone_number_at_shop"}
+    after = replan(case, done)
+    assert after["board"]["do_now"] == ["digital_identity_by_phone"]
+    assert places(after)["digital_identity_by_phone"] == (0, 1, 0)
+    # The work of that day is behind the person: a visit and Rs 100, and a known 0 days.
+    (past,) = after["history"]["applications"]
+    assert past["days"] == {"value": 0, "basis": "from_rule"}
+    assert (after["history"]["paid_paise"], after["history"]["visits"]) == (10000, 1)
+    assert after["history"]["has_unknown_values"] is False
+    assert after["result"]["plan"]["totals"]["cost_paise"] == 90000
+    moved = {m["route"]: m for m in after["changes"]["moved_actions"]}
+    download = moved["address_download"]
+    assert (download["order_in_day_before"], download["order_in_day_after"]) == (3, 2)
+    assert download["start_day_before"] == download["start_day_after"] == 0
+
+
+def test_a_refused_only_way_in_leaves_a_deadlock_without_any_time():
+    """Two immediate downloads that need each other are still a deadlock, not a free plan."""
+    case = demo("same_day", refused_routes=["digital_identity_by_phone"])
+    result = plan(case)["result"]
+    assert (result["outcome"], result["plan"]) == ("blocked", None)
+    (deadlock,) = result["analysis"]["deadlocks"]
+    assert deadlock["items"] == ["EX_DIGITAL_BIRTH_RECORD", "EX_DIGITAL_IDENTITY"]
+
+
+def test_a_plan_without_days_and_every_objective():
+    goals = ["EX_DIGITAL_ADDRESS", "EX_DIGITAL_BIRTH_RECORD"]
+    case = demo("same_day", goals=goals, held=["EX_PHONE_NUMBER"])
+    for objective in ("fastest", "cheapest", "fewest_visits", "balanced"):
+        found = plan(case, objective)["result"]["plan"]
+        assert found["totals"] == {"elapsed_days": 0, "cost_paise": 0, "visits": 0}
+        assert found["solver"]["status"] == "optimal"

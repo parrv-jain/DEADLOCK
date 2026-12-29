@@ -32,9 +32,9 @@ If a source has changed, correct the rule or set it back to `draft`.
 | **B** | [`aadhaar_retrieve_by_phone`](#aadhaar_retrieve_by_phone) | You know your Aadhaar number | free | 1 day\* | 0\* |
 | **B** | [`aadhaar_print_at_centre`](#aadhaar_print_at_centre) | Aadhaar printout from a centre | Rs 30 to Rs 40 | 1 day\* | 1\* |
 | **B** | [`aadhaar_update_mobile`](#aadhaar_update_mobile) | Mobile number that receives Aadhaar OTPs | Rs 75 | 30 days | 1\* |
-| **B** | [`aadhaar_enrol_adult`](#aadhaar_enrol_adult) | Aadhaar card | free | 210 days\* | 1\* |
-| **B** | [`aadhaar_enrol_child_under_5`](#aadhaar_enrol_child_under_5) | Aadhaar card | free | 60 days\* | 1\* |
-| **B** | [`aadhaar_enrol_child_5_to_17`](#aadhaar_enrol_child_5_to_17) | Aadhaar card | free | 60 days\* | 1\* |
+| **B** | [`aadhaar_enrol_adult`](#aadhaar_enrol_adult) | Aadhaar card | free | 210 days including the post\* | 1\* |
+| **B** | [`aadhaar_enrol_child_under_5`](#aadhaar_enrol_child_under_5) | Aadhaar card | free | 60 days including the post\* | 1\* |
+| **B** | [`aadhaar_enrol_child_5_to_17`](#aadhaar_enrol_child_5_to_17) | Aadhaar card | free | 60 days including the post\* | 1\* |
 | **B** | [`digilocker_verified_account`](#digilocker_verified_account) | DigiLocker account verified with Aadhaar | free | 1 day\* | 0\* |
 | **C** | [`driving_licence_duplicate_delhi`](#driving_licence_duplicate_delhi) | Driving licence | Rs 400 | 3 days\* | 1\* |
 | **C** | [`driving_licence_duplicate_delhi_transport`](#driving_licence_duplicate_delhi_transport) | Driving licence | Rs 400 | 3 days\* | 1\* |
@@ -59,7 +59,7 @@ No material question is open.
 | Must have | Receive the one-time password: Mobile number that receives Aadhaar OTPs |
 | One of each | Identify your Aadhaar record: You know your Aadhaar number / Aadhaar enrolment slip or enrolment number (EID) / Aadhaar card / Copy of Aadhaar card (any 1) |
 | Fee | free (stated by the source) |
-| Time | immediate (stated by the source). A plan counts one day. |
+| Time | immediate (stated by the source). A plan counts it as the same day. |
 | Visits | 0 (our estimate). Everything happens online. The page names no visit. |
 | Sources disagree | No |
 | Still uncertain | Nothing material |
@@ -259,7 +259,7 @@ Your decision: ____________ Name: ____________ Date: ____________
 | Must have | No single item |
 | One of each | Proof of identity: Passport / Voter ID card / e-EPIC (digital voter ID) / Driving licence / School board certificate (any 1)<br>Proof of address: Passport / Voter ID card / e-EPIC (digital voter ID) / Recent electricity bill / Recent water bill / Recent landline or broadband bill (any 1) |
 | Fee | free (stated by the source) |
-| Time | 210 days (our estimate). Two stages, added up: up to 180 days until the number exists, then normally 30 days for the letter by post. UIDAI's charter gives 90 days for the first stage. |
+| Time | 210 days including the post (our estimate). Two stages, added up: up to 180 days until the number exists, then normally 30 days for the letter by post. UIDAI's charter gives 90 days for the first stage. |
 | Visits | 1 (our estimate). Enrolment takes a photograph, fingerprints and iris scans at a centre. UIDAI does not count visits. |
 | Sources disagree | For adults, the FAQ says up to 180 days, and the enrolment page also says 180. The Citizen's Charter 2026 says normally up to 90 days. All describe the same stage, so this is a real contradiction. The rule counts 180. |
 | Still uncertain | Is the current time for adults 90 or 180 days? Please ask 1947. The rule keeps the longer time until then.<br>Please check the lists of identity and address proofs against the ticks in UIDAI's table. They were read by eye. |
@@ -297,7 +297,7 @@ Your decision: ____________ Name: ____________ Date: ____________
 | Must have | Proof of relationship and date of birth: Birth certificate<br>Head of family's Aadhaar: Aadhaar of both parents, or of the guardian |
 | One of each | No choice |
 | Fee | free (stated by the source) |
-| Time | 60 days (our estimate). Two stages, added up. Normally up to 30 days until the number exists, then normally 30 days for the letter by post. |
+| Time | 60 days including the post (our estimate). Two stages, added up. Normally up to 30 days until the number exists, then normally 30 days for the letter by post. |
 | Visits | 1 (our estimate). The child and a parent go to a centre together. UIDAI does not count visits. |
 | Sources disagree | UIDAI's enrolment page gives a waiting time of 180 days without naming an age. Its FAQ and its Citizen's Charter 2026 name the age: up to 30 days for 0 to 18, and the longer time only for adults. The rule follows these two. |
 | Still uncertain | The total of 60 days is our sum of two official stages. UIDAI states no total, and calls both times normal, not guaranteed. Please accept it, or ask 1947 how long it takes until the letter arrives. |
@@ -335,7 +335,7 @@ Your decision: ____________ Name: ____________ Date: ____________
 | Must have | Head of family's Aadhaar: Aadhaar of both parents, or of the guardian |
 | One of each | Proof of relationship: Birth certificate / Passport (any 1) |
 | Fee | free (stated by the source) |
-| Time | 60 days (our estimate). Two stages, added up. Normally up to 30 days until the number exists, then normally 30 days for the letter by post. |
+| Time | 60 days including the post (our estimate). Two stages, added up. Normally up to 30 days until the number exists, then normally 30 days for the letter by post. |
 | Visits | 1 (our estimate). The child and a parent go to a centre together. UIDAI does not count visits. |
 | Sources disagree | UIDAI's enrolment page gives a waiting time of 180 days without naming an age. Its FAQ and its Citizen's Charter 2026 name the age: up to 30 days for 0 to 18, and the longer time only for adults. The rule follows these two. |
 | Still uncertain | The total of 60 days is our sum of two official stages. UIDAI states no total, and calls both times normal, not guaranteed. Please accept it, or ask 1947 how long it takes until the letter arrives. |

@@ -4,9 +4,10 @@ import type {
   Objective,
   Plan,
   PlanResponse,
+  PlanStep,
   SuggestedEvent,
 } from "@/lib/api/schema";
-import { count, rupees } from "@/lib/format";
+import { count, list, rupees } from "@/lib/format";
 import type { ReplanEvent } from "@/lib/session";
 
 export type NameOf = (item: string) => string;
@@ -83,6 +84,32 @@ export function changeText(
   return `${UNITS[unit](Math.abs(change))} ${change > 0 ? "more" : "less"}`;
 }
 
-export function dayText(day: number): string {
-  return day === 0 ? "Right away" : `Day ${day}`;
+/** How long a whole plan takes. Nought days is a known answer, so it is said in words. */
+export function elapsedText(days: number): string {
+  return days === 0 ? "Same day" : count(days, "day");
+}
+
+/** When a step begins. "Right away" only if nothing else comes first. */
+export function startText(step: PlanStep): string {
+  if (step.start_day > 0) return `Day ${step.start_day}`;
+  return step.order_in_day > 1 ? "Same day" : "Right away";
+}
+
+/** When its result is there. */
+export function endText(step: PlanStep): string {
+  return step.is_immediate ? "result at once" : `to day ${step.finish_day}`;
+}
+
+/** "step 1" or "steps 1 and 2", for the routes a step waits for. */
+export function stepNumbers(routes: string[], plan: Plan): string {
+  const numbers = plan.steps
+    .filter((step) => routes.includes(step.route))
+    .map((step) => String(step.number));
+  return `${numbers.length === 1 ? "step" : "steps"} ${list(numbers)}`;
+}
+
+/** The other steps that can be done at the same time, as the backend grouped them. */
+export function alongside(step: PlanStep, plan: Plan): string[] {
+  const stage = plan.stages.find(({ routes }) => routes.includes(step.route));
+  return stage?.routes.filter((route) => route !== step.route) ?? [];
 }

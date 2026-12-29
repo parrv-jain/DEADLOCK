@@ -5,19 +5,22 @@ import { Button } from "@/components/ui/button";
 import type { PlanStep } from "@/lib/api/schema";
 import { RULE_STATUS } from "@/lib/labels";
 import { stepMetrics } from "@/lib/rules";
-import { dayText, type NameOf } from "@/lib/view";
+import { endText, startText, type NameOf } from "@/lib/view";
 
 export type StepAction = "recovered" | "refused" | "requirements" | "source";
 
 /** One application, shaped like a queue token: when on the stub, what on the card. */
 export function ActionCard({
   step,
+  waitsFor,
   nameOf,
   fictional,
   busy,
   onAction,
 }: {
   step: PlanStep;
+  /** For example "steps 1 and 2", or null if everything needed is there. */
+  waitsFor: string | null;
   nameOf: NameOf;
   fictional: boolean;
   busy: boolean;
@@ -35,10 +38,10 @@ export function ActionCard({
           {step.number}
         </span>
         <span className="text-sm font-semibold">
-          {dayText(step.start_day)}
+          {startText(step)}
           <span className="font-normal text-muted-foreground sm:block">
             {" "}
-            to day {step.finish_day}
+            {endText(step)}
           </span>
         </span>
       </div>
@@ -58,7 +61,14 @@ export function ActionCard({
           {step.office}
         </p>
 
-        <p className="mt-3">
+        {waitsFor && (
+          <p className="mt-3">
+            <strong>First: </strong>
+            {waitsFor}
+            {step.order_in_day > 1 && ", then this on the same day"}
+          </p>
+        )}
+        <p className={waitsFor ? "mt-1" : "mt-3"}>
           <strong>Bring: </strong>
           {step.uses.length
             ? [...new Set(step.uses.flatMap((use) => use.items))]

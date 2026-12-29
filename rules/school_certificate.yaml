@@ -50,7 +50,7 @@ rules:
       basis: official
       note: >-
         Rs 250 up to 5 years after passing, Rs 500 up to 10, Rs 1,000 up to 20 and Rs 2,000 after that. Rs 500 more if urgent.
-    duration: {days: 14, basis: official, note: "Two weeks from receipt of the application, then post."}
+    duration: {days: 14, post: extra, basis: official, note: "Two weeks from receipt of the application, then post."}
     visits: {count: 0, basis: official}
     instructions:
       - Open the Duplicate Academic Document System (DADS) from the CBSE website.

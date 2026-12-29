@@ -16,8 +16,11 @@ export function feeText(fee: RuleInfo["fee"]): string {
 
 export function durationText(duration: RuleInfo["duration"]): string {
   if (!duration) return "Time unknown";
+  if (duration.immediate) return "Immediate, on the same day";
+  const post = { included: ", with the post", extra: ", plus the post" };
   return (
-    (duration.immediate ? "Immediate" : count(duration.days, "day")) +
+    count(duration.days, "day") +
+    (duration.post ? post[duration.post] : "") +
     estimated(duration.basis)
   );
 }
@@ -40,7 +43,7 @@ export function stepMetrics(step: PlanStep): string[] {
       : `${rupees(step.fee_lowest_paise)} to ${rupees(step.fee_paise)}`;
   return [
     step.is_immediate
-      ? "immediate, planned as 1 day"
+      ? "result at once"
       : about(step.duration_basis) + count(step.duration_days, "day"),
     step.fee_paise ? about(step.fee_basis) + fee : none("fee", step.fee_basis),
     step.visits

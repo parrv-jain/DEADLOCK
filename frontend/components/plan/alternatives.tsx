@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { Plan, PlanResponse, Preferences } from "@/lib/api/schema";
 import { count, list, rupees } from "@/lib/format";
 import { OBJECTIVES, SOLVER } from "@/lib/labels";
-import { winsOn, type NameOf } from "@/lib/view";
+import { elapsedText, winsOn, type NameOf } from "@/lib/view";
 
 /** Compares the plans of one reply. Fewer than three plans means that several goals coincide. */
 export function Alternatives({
@@ -124,7 +124,7 @@ function PlanOption({
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-3">
         {[
-          ["Time", count(plan.totals.elapsed_days, "day")],
+          ["Time", elapsedText(plan.totals.elapsed_days)],
           ["Fees", rupees(plan.totals.cost_paise)],
           ["Visits", String(plan.totals.visits)],
         ].map(([title, value]) => (
