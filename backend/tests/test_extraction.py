@@ -244,7 +244,7 @@ def test_missing_answers_stay_open_and_the_ones_for_the_goals_come_first():
     assert reply["facts"] == reply["items"] == []
     first, *others = reply["questions"]
     assert (first["id"], first["for_goals"]) == ("REGISTERED_VOTER", ["Voter ID card"])
-    assert len(others) == 12
+    assert len(others) == 16
 
 
 def test_answered_questions_are_not_asked_again():
@@ -449,7 +449,7 @@ def test_other_places_are_not_treated_as_delhi(place: str, jurisdiction: str | N
 def test_an_empty_answer_is_explained():
     reply = extract("Hello, how are you?", answer())
     assert codes(reply) == ["nothing_found"]
-    assert len(reply["questions"]) == 13
+    assert len(reply["questions"]) == 17
 
 
 # The two datasets

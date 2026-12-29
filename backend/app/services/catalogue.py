@@ -9,9 +9,11 @@ from pydantic import TypeAdapter
 
 from app.config import RULES_DIR, SCENARIOS_DIR, TEST_SCENARIOS_DIR
 from app.engine.case import Mode
+from app.engine.objectives import Objective
 from app.rules.loader import load_rules
-from app.rules.models import RuleSet
+from app.rules.models import Jurisdiction, RuleSet
 from app.schemas.case import CaseState, FactAnswer, Preferences, RequestModel
+from app.schemas.extraction import IncidentType
 from app.schemas.responses import SuggestedEvent
 from app.services.errors import FieldProblem, InvalidCase, UnknownScenario
 
@@ -19,7 +21,7 @@ from app.services.errors import FieldProblem, InvalidCase, UnknownScenario
 SYNTHETIC_TODAY = date(2026, 1, 31)
 NOTICES = {
     Mode.DEMO: "Synthetic demonstration data. These are not real procedures.",
-    Mode.VERIFIED: "Only verified rules enter a plan. Drafts are unchecked leads.",
+    Mode.VERIFIED: "Only verified rules enter a plan. All others are unconfirmed leads.",
 }
 
 
@@ -46,6 +48,32 @@ class Scenario(RequestModel):
         return Preferences()
 
 
+class ExampleCase(RequestModel):
+    """An invented person whose documents are recovered under the real rules."""
+
+    id: str
+    title: str
+    description: str
+    incident: IncidentType
+    jurisdiction: Jurisdiction = Jurisdiction.DELHI
+    held: list[str] = []
+    goals: list[str]
+    facts: dict[str, FactAnswer] = {}
+    objective: Objective = Objective.FASTEST
+
+    def case(self) -> CaseState:
+        return CaseState(
+            mode=Mode.VERIFIED,
+            jurisdiction=self.jurisdiction,
+            held=self.held,
+            goals=self.goals,
+            facts=self.facts,
+        )
+
+    def preferences(self) -> Preferences:
+        return Preferences(objective=self.objective)
+
+
 @dataclass(frozen=True)
 class LoadedRules:
     """One dataset, with the day its rules are judged on."""
@@ -65,6 +93,11 @@ class RuleCatalogue:
         text = (SCENARIOS_DIR / "scenarios.yaml").read_text(encoding="utf-8")
         entries = TypeAdapter(list[Scenario]).validate_python(yaml.safe_load(text))
         self._scenarios = {entry.id: entry for entry in entries}
+        text = (SCENARIOS_DIR / "example_cases.yaml").read_text(encoding="utf-8")
+        self._examples = TypeAdapter(list[ExampleCase]).validate_python(yaml.safe_load(text))
+
+    def examples(self) -> list[ExampleCase]:
+        return self._examples
 
     def scenarios(self) -> list[Scenario]:
         return list(self._scenarios.values())

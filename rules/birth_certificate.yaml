@@ -1,64 +1,170 @@
-# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
-# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
 dataset: official
 rules:
-  - id: birth_certificate_copy_ndmc
-    title: Get a copy of a registered birth certificate from NDMC
+  - id: birth_certificate_download_mcd
+    title: Download a registered birth certificate from the MCD portal
     obtains: BIRTH_CERTIFICATE
     jurisdiction: delhi
-    office: New Delhi Municipal Council, Birth and Death Registration
+    office: Municipal Corporation of Delhi, Registration of Birth and Death (online)
+    apply_by: [online]
+    application_url: https://mcdonline.nic.in/
     eligibility:
       - {fact: BIRTH_REGISTERED, equals: true}
-      - {fact: BORN_IN_NDMC_AREA, equals: true}
-    requires: []
+      - {fact: BORN_IN_NDMC_AREA, equals: false}
+    requires:
+      - purpose: Mobile number for signing in
+        items: [WORKING_MOBILE]
+      - purpose: Email address for signing up
+        items: [PERSONAL_EMAIL]
     sources:
-      - url: https://www.ndmc.gov.in/faq/birth_death_faqs.aspx
-        title: Birth and Death Certificate Registration FAQs, NDMC
+      - &manual
+        url: https://mcdonline.nic.in/rbd/web/citizen/hospital/downloadRBDdocuments/rbdusercitmanual
+        title: RBD Portal, Citizen Informant User Manual, version 2.0, MCD
+        authority: Municipal Corporation of Delhi
+        section: Sections 3.2.1 and 3.3.1
         wording: >-
-          To get Birth or Death Certificate, one can submit the prescribed application. It generally takes
-          4 to 7 working days. For Birth Certificate, Rs. 20/- will be charged for one copy as a fee. To
-          Search any old record, Rs. 7/- will be charged as a fee.
-    fee: {paise: 2700, basis: official}
-    duration: {days: 11, basis: estimate}
-    visits: {count: 1, basis: estimate}
+          Mobile Number (this becomes your login ID) Email Address [...] By Personal Details Date of Birth, Gender, Mother's
+          Name, Father's Name (all mandatory) [...] View & Download Certificate
+        supports: [result, eligibility, requires, procedure]
+        accessed_on: 2026-12-29
+      - url: https://mcdonline.nic.in/rbd/web/citizen/hospital/downloadRBDdocuments/rbdsop
+        title: Standard Operating Procedure, Registration of Birth and Death, MCD
+        authority: Municipal Corporation of Delhi
+        section: Legacy data
+        wording: >-
+          The Legacy data (old data) will be available as per digitization. (Data prior to 2008 has not been digitized).
+        supports: [eligibility]
+        accessed_on: 2026-12-29
+    fee: null
+    duration: null
+    visits: {count: 0, basis: estimate, note: "The manual calls the process online and faceless."}
     instructions:
-      - Submit the prescribed application at the NDMC birth and death centre.
-      - For a birth more than one year ago, use the centre at Mandir Marg.
+      - Sign up on the MCD portal under "Registration of Birth & Death" and sign in with the one-time password.
+      - Search the old records by registration number, or by date of birth, gender and both parents' names.
+      - Choose "View & Download Certificate".
     limitations:
-      - The fee is Rs 20 for one copy plus Rs 7 to search an old record.
-      - NDMC states 4 to 7 working days. Eleven calendar days allows for weekends.
+      - MCD says that records from before 2008 are not digitised. For these, use the Central Record Room.
+      - Births in the Delhi Cantonment are handled by the Cantonment Board.
+    review_notes:
+      - The downloaded certificate is modelled as the certificate itself, because it is what MCD issues now.
     open_questions:
-      - The page does not say what identity proof the applicant must show.
+      - The manual lists fees for late registration and for adding a name, but says nothing about downloading an old certificate.
+      - It does not say whether the download is immediate.
     status: draft
 
   - id: birth_certificate_copy_mcd
-    title: Get a copy of a registered birth certificate from MCD
+    title: Ask MCD's Central Record Room for a birth certificate that is not online
     obtains: BIRTH_CERTIFICATE
     jurisdiction: delhi
-    office: Municipal Corporation of Delhi, Registrar of Births and Deaths
+    office: Municipal Corporation of Delhi, Central Record Room
+    apply_by: [in_person]
     eligibility:
       - {fact: BIRTH_REGISTERED, equals: true}
       - {fact: BORN_IN_NDMC_AREA, equals: false}
     requires: []
     sources:
-      - &late_registration
+      - <<: *manual
+        section: Section 3.3.1, Record not found
+        wording: >-
+          If your record is not found in the system, please visit or contact the Central Record Room (CRR) of MCD with your
+          original documents for assistance.
+        supports: [result, eligibility, procedure]
+      - &revenue
         url: https://revenue.delhi.gov.in/revenue/issue-orders-delayed-registration-birthdeath
         title: Issue of Orders for Delayed Registration of Birth/Death, Delhi Revenue Department
+        authority: Revenue Department, Government of NCT of Delhi
         wording: >-
-          The Birth and Death Certificates in Delhi are issued by the Local Bodies namely MCD, NDMC, Delhi
-          Cantonment Board within 7 days from the date of receipt of application from the applicant provided
-          the birth /death has already been registered.
+          The Birth and Death Certificates in Delhi are issued by the Local Bodies namely MCD, NDMC, Delhi Cantonment Board
+          within 7 days from the date of receipt of application from the applicant provided the birth /death has already been
+          registered.
+        supports: [result, duration]
+        accessed_on: 2026-12-29
     fee: null
     duration: {days: 7, basis: official}
-    visits: {count: 1, basis: estimate}
+    visits: {count: 1, basis: estimate, note: The manual says to visit or contact the record room.}
     instructions:
-      - Look for the record on the MCD birth and death portal.
-      - If it is not there, apply to the MCD registrar for the area where the birth took place.
+      - Look for the record on the MCD portal first.
+      - If it is not there, contact the Central Record Room. The MCD helpline is 155305.
     limitations:
       - Births in the Delhi Cantonment are handled by the Cantonment Board.
     open_questions:
+      - The manual says to bring "your original documents" without naming them. What if they were lost too?
       - The Revenue Department page gives an old fee (Rs 5 per copy plus search charges). What does MCD charge now?
-      - Neither page says what the applicant must show.
+    status: draft
+
+  - id: birth_certificate_digitise_mcd
+    title: Turn a copy of an old paper birth certificate into a digital one
+    obtains: BIRTH_CERTIFICATE
+    jurisdiction: delhi
+    office: Municipal Corporation of Delhi, Registration of Birth and Death (online)
+    apply_by: [online]
+    application_url: https://mcdonline.nic.in/
+    eligibility:
+      - {fact: BIRTH_REGISTERED, equals: true}
+      - {fact: BORN_IN_NDMC_AREA, equals: false}
+    requires:
+      - purpose: Scan of the old certificate
+        items: [BIRTH_CERTIFICATE_COPY]
+      - purpose: Mobile number for signing in
+        items: [WORKING_MOBILE]
+      - purpose: Email address for signing up
+        items: [PERSONAL_EMAIL]
+    sources:
+      - <<: *manual
+        section: Section 4, Digitize Old / Manual Certificates
+        wording: >-
+          This feature is only for certificates ISSUED BEFORE 10 June 2004 that exist only in manual/paper form. [...] Upload
+          a scanned copy of the original certificate and other required documents. [...] Upon approval by MCD officials, the
+          digital certificate will be available for download
+        supports: [result, eligibility, requires, procedure]
+    fee: null
+    duration: null
+    visits: {count: 0, basis: estimate, note: "The manual calls the process online and faceless."}
+    instructions:
+      - Sign in to the MCD portal and choose "Digitize Your Manual Old Certificate".
+      - Enter the details as on the old certificate and upload the scan there. DEADLOCK never asks for it.
+    limitations:
+      - Only for certificates issued before 10 June 2004.
+    open_questions:
+      - Which "other required documents" are needed?
+      - Is a scan of a photocopy accepted when the original is lost?
+      - The manual states no fee and no time for this.
+    status: draft
+
+  - id: birth_certificate_copy_ndmc
+    title: Get a copy of a registered birth certificate from NDMC
+    obtains: BIRTH_CERTIFICATE
+    jurisdiction: delhi
+    office: New Delhi Municipal Council, Birth and Death Registration
+    apply_by: [in_person]
+    eligibility:
+      - {fact: BIRTH_REGISTERED, equals: true}
+      - {fact: BORN_IN_NDMC_AREA, equals: true}
+    requires: []
+    sources:
+      - &ndmc
+        url: https://www.ndmc.gov.in/faq/birth_death_faqs.aspx
+        title: Birth and Death Certificate Registration FAQs, NDMC
+        authority: New Delhi Municipal Council
+        wording: >-
+          To get Birth or Death Certificate, one can submit the prescribed application [...] For Birth Certificate, Rs. 20/-
+          will be charged for one copy as a fee. [...] To Search any old record, Rs. 7/- will be charged as a fee.
+        supports: [result, eligibility, fee, duration, procedure]
+        accessed_on: 2026-12-29
+    fee: {paise: 2700, basis: official, note: Rs 20 for one copy and Rs 7 to search an old record.}
+    duration:
+      days: 11
+      basis: estimate
+      note: NDMC states 4 to 7 working days. Eleven calendar days allow for two weekends.
+    visits: {count: 1, basis: estimate, note: One visit to submit the application. NDMC does not count visits.}
+    instructions:
+      - Submit the prescribed application at the NDMC birth and death centre.
+      - For a birth more than one year ago, use the centre at Mandir Marg.
+    conflicts:
+      - The Delhi Revenue Department names Rs 5 per copy and Rs 2 per search. The rule follows NDMC, which issues the certificate.
+    open_questions:
+      - The page does not say what identity proof the applicant must show.
     status: draft
 
   - id: birth_sdm_order
@@ -66,6 +172,7 @@ rules:
     obtains: SDM_BIRTH_ORDER
     jurisdiction: delhi
     office: Sub-Divisional Magistrate for the place of birth
+    apply_by: [in_person]
     eligibility:
       - {fact: BIRTH_REGISTERED, equals: false}
       - {fact: AGE_YEARS, minimum: 1}
@@ -77,23 +184,31 @@ rules:
       - purpose: Copy of ration card
         items: [RATION_CARD, RATION_CARD_COPY]
     sources:
-      - url: https://revenue.delhi.gov.in/revenue/issue-orders-delayed-registration-birthdeath
-        title: Issue of Orders for Delayed Registration of Birth/Death, Delhi Revenue Department
+      - <<: *revenue
+        section: Which papers do I take with me
         wording: >-
-          Application on a plain paper. Proof of Birth/Death of the person in respect of whom certificate is
-          required. Affidavit specifying place, date and time of birth/death of the person. Copy of Ration
-          Card. School leaving certificate, if any, showing date of birth (in the case of birth certificate
-          only). All documents to be attested by a Gazetted Officer. You should be getting a response
+          Proof of Birth/Death of the person in respect of whom certificate is required. [...] Affidavit specifying place,
+          date and time of birth/death of the person. [...] Copy of Ration Card. [...] You should be getting a response
           normally within 21 days.
+        supports: [result, eligibility, requires, duration]
+      - url: https://delhi.gov.in/sites/default/files/documents/EslaNotification%281%29_1.pdf
+        title: Consolidated List of Services covered under e-SLA, Government of NCT of Delhi
+        authority: Department of Information Technology, Government of NCT of Delhi
+        section: Issuance of delayed birth order
+        wording: "Issuance Of Delayed Birth Order Thirty days"
+        supports: [duration]
+        accessed_on: 2026-12-29
     fee: null
-    duration: {days: 21, basis: official}
-    visits: {count: 1, basis: estimate}
+    duration: {days: 30, basis: official, note: The longer of two official limits. See the conflict.}
+    visits: {count: 1, basis: estimate, note: One visit to submit the papers. The page does not count visits.}
     instructions:
       - Write an application on plain paper.
       - Have all documents attested by a Gazetted Officer.
       - Submit them to the SDM office for the area where the birth took place.
     limitations:
       - The police verify the claim, except when the order is based on a school leaving certificate.
+    conflicts:
+      - The Revenue Department says normally within 21 days, Delhi's list of service time limits says 30. The rule counts 30.
     open_questions:
       - Does a school certificate replace other proof of birth, or is it additional?
       - Is a downloaded e-Ration card accepted as the copy? What if the family has no ration card?
@@ -104,7 +219,9 @@ rules:
     title: Register a birth with MCD after one year
     obtains: BIRTH_CERTIFICATE
     jurisdiction: delhi
-    office: Municipal Corporation of Delhi, Registrar of Births and Deaths
+    office: Municipal Corporation of Delhi, Registrar of Births and Deaths (online)
+    apply_by: [online]
+    application_url: https://mcdonline.nic.in/
     eligibility:
       - {fact: BIRTH_REGISTERED, equals: false}
       - {fact: BORN_IN_NDMC_AREA, equals: false}
@@ -114,20 +231,60 @@ rules:
         items: [SDM_BIRTH_ORDER]
       - purpose: Identity of father and mother
         items: [PARENTS_ID]
+      - purpose: Mobile number for signing in
+        items: [WORKING_MOBILE]
+      - purpose: Email address for signing up
+        items: [PERSONAL_EMAIL]
     sources:
       - url: https://rbd.mcdonline.nic.in/rbd/web/citizen/info
         title: Registration of Birth and Death, MCD
+        authority: Municipal Corporation of Delhi
+        section: Time of registration
+        wording: UID of Informant and Father & Mother, SDM order Copy
+        supports: [result, eligibility, requires]
+        accessed_on: 2026-12-29
+      - <<: *manual
+        section: Sections 3.2.1 and 7.1
         wording: >-
-          After 1 year from the event. Rs 10/- only. UID of Informant and Father & Mother, SDM order Copy.
+          Mobile Number (this becomes your login ID) Email Address [...] After 1 year (365 days+) Rs. 10/-
+        supports: [requires, fee, procedure]
     fee: {paise: 1000, basis: official}
     duration: null
-    visits: {count: 1, basis: estimate}
+    visits: {count: 0, basis: estimate, note: "The manual calls the process online and faceless."}
     instructions:
-      - Apply on the MCD portal in the zone where the birth took place.
-      - Attach the SDM order and identity proof of the informant and both parents.
+      - Sign in to the MCD portal and choose birth registration.
+      - Attach the SDM order and identity proof of the informant and both parents there.
     limitations:
       - MCD accepts several documents as identity proof, including a ration card, voter ID, Aadhaar, passport and bank passbook.
       - The informant's own identity proof is also needed.
     open_questions:
-      - The page does not state how long registration takes.
+      - No page states how long registration takes.
+    status: draft
+
+  - id: birth_register_late_ndmc
+    title: Register a birth with NDMC after one year
+    obtains: BIRTH_CERTIFICATE
+    jurisdiction: delhi
+    office: New Delhi Municipal Council, Registrar of Births and Deaths
+    apply_by: [in_person]
+    eligibility:
+      - {fact: BIRTH_REGISTERED, equals: false}
+      - {fact: BORN_IN_NDMC_AREA, equals: true}
+      - {fact: AGE_YEARS, minimum: 1}
+    requires:
+      - purpose: SDM order
+        items: [SDM_BIRTH_ORDER]
+    sources:
+      - <<: *ndmc
+        wording: >-
+          After 1 year of the occurrence of Birth/Death - SDM Order from local area + Rs. 15/- will be charged as a late fee.
+        supports: [result, eligibility, requires, fee]
+    fee: {paise: 1500, basis: official}
+    duration: null
+    visits: {count: 1, basis: estimate, note: One visit to submit the order. NDMC does not count visits.}
+    instructions:
+      - Take the SDM order to the NDMC Registrar of Births and Deaths at Mandir Marg.
+    open_questions:
+      - Does NDMC ask for the parents' identity proof as well, as MCD does?
+      - The page does not state how long late registration takes.
     status: draft

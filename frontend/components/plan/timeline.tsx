@@ -35,6 +35,8 @@ export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
         {plan.estimated.includes("elapsed_days") &&
           "These are estimates, not promised dates. "}
         Weekends, holidays and appointments are not included.
+        {plan.steps.some((step) => step.is_immediate) &&
+          " A result that comes immediately is still planned as one day."}
       </p>
       <div className="mt-6 flex gap-4 text-sm" aria-hidden>
         <span className="flex items-center gap-2">
@@ -74,8 +76,10 @@ export function Timeline({ plan, nameOf }: { plan: Plan; nameOf: NameOf }) {
                   {nameOf(step.obtains)}
                 </p>
                 <p className="text-sm">
-                  {when}, {step.duration_basis === "estimate" && "about "}
-                  {count(step.duration_days, "day")}
+                  {when},{" "}
+                  {step.is_immediate
+                    ? "comes immediately"
+                    : `${step.duration_basis === "estimate" ? "about " : ""}${count(step.duration_days, "day")}`}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {after.length ? `After: ${list(after)}` : "Needs no other step"}

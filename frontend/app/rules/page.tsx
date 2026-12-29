@@ -9,8 +9,8 @@ export default function RulesPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageTitle title="The rules behind the plans">
-        Every route the planner knows, with its source. Only verified rules enter
-        a plan.
+        Every route the planner knows, with its official source, its status and
+        what is still unclear. Only verified rules enter a plan.
       </PageTitle>
       <RuleBrowser />
     </div>

@@ -69,6 +69,11 @@ def _check_step(step: PlanStep, rule: Rule, available: set[str]) -> list[str]:
     shown = (step.obtains, step.duration_days, step.fee_paise, step.visits)
     if shown != (rule.obtains, rule.duration.days, rule.fee.paise, rule.visits.count):
         problems.append(f"{rule.id}: its details differ from the rule")
+    if (step.is_immediate, step.fee_lowest_paise) != (
+        rule.duration.immediate,
+        rule.fee.lowest_paise,
+    ):
+        problems.append(f"{rule.id}: its labels differ from the rule")
     if step.finish_day != step.start_day + step.duration_days:
         problems.append(f"{rule.id}: its dates do not match its duration")
 

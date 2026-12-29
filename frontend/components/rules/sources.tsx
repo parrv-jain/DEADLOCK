@@ -1,7 +1,8 @@
 import { ExternalLink } from "lucide-react";
 
 import type { Dataset, Source } from "@/lib/api/schema";
-import { date } from "@/lib/format";
+import { date, list } from "@/lib/format";
+import { SUPPORTS } from "@/lib/labels";
 
 /** Fictional sources have no page to open, so they are shown without a link. */
 export function Sources({
@@ -30,13 +31,26 @@ export function Sources({
               <span className="sr-only">(opens in a new tab)</span>
             </a>
           )}
+          {(source.authority || source.section) && (
+            <p className="text-sm">
+              {[source.authority, source.section].filter(Boolean).join(". ")}
+            </p>
+          )}
           <blockquote className="mt-1 text-muted-foreground">
             “{source.wording}”
           </blockquote>
           <p className="text-sm text-muted-foreground">
-            {source.checked_on
-              ? `Checked on ${date(source.checked_on)}`
-              : "Not checked by a person yet"}
+            {[
+              source.supports.length > 0 &&
+                `Evidence for ${list(source.supports.map((part) => SUPPORTS[part]))}`,
+              source.published_on && `Published on ${date(source.published_on)}`,
+              source.accessed_on && `Read on ${date(source.accessed_on)}`,
+              source.checked_on
+                ? `Checked by a person on ${date(source.checked_on)}`
+                : "Not checked by a person yet",
+            ]
+              .filter(Boolean)
+              .join(". ")}
           </p>
         </li>
       ))}

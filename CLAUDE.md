@@ -13,7 +13,7 @@ Phases and current status: see [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Work 
 1. **AI extracts, it never decides.** The LLM only turns the user's description into structured facts. It never states government rules, suggests routes, or writes or orders plan steps.
 2. **The graph and solver decide the plan.** Same facts + same rules + same preference = same plan.
 3. **Every real-world rule has an official source URL and a verification date.** Never write a rule from memory, including Claude's own. If the official page has not been read, the rule stays `draft`.
-4. **Only `verified` rules enter a guaranteed plan.** Filter once, where rules are loaded for planning. `draft` and `stale` rules may appear only as clearly labelled unverified leads.
+4. **Only `verified` rules enter a guaranteed plan.** Filter once, where rules are loaded for planning. `draft`, `review_ready` and `stale` rules may appear only as clearly labelled unverified leads, `rejected` ones never.
 5. **No sensitive data.** Never collect, store, log or send to the LLM: Aadhaar or other ID numbers, biometrics, document scans. No upload feature. Record *that* a user knows a number, never the number.
 6. **Runs locally on Windows.** No step may require WSL, Docker or a Unix shell.
 7. **No deployment** until the user asks. GitHub is in use; follow the Git workflow below.
@@ -63,7 +63,7 @@ backend/
     schemas/      API request/response models
     config.py
   live/           Opt-in checks that ask the real Gemini service
-  scenarios/      Synthetic demonstrations offered by the API
+  scenarios/      Synthetic demonstrations, and invented people under real rules (example_cases.yaml)
   migrations/     Alembic
   tests/
 frontend/
@@ -74,6 +74,7 @@ frontend/
   tests/          Unit and rendering tests on Node's own test runner
   e2e/            Browser walkthrough with the installed Chrome or Edge
 rules/            Rule YAML files, the source of truth
+docs/             Research report, scheduling proposal, and the generated lists of rules to verify
 ```
 
 **Dependency rule:** `engine/` imports nothing from `api`, `services`, `db` or `extraction`, and does no I/O. It takes plain typed inputs and returns plain typed outputs. A test enforces this.
@@ -90,9 +91,11 @@ rules/            Rule YAML files, the source of truth
 - **Case**: confirmed facts, target items, preference and event log.
 - **Plan**: an immutable, versioned result. Replanning creates a new version.
 
-Rule status: `draft` (not checked), `verified` (source read, date recorded), `stale` (verification older than the configured limit).
+Rule status: `draft` (something is unknown), `review_ready` (complete, awaiting a person), `verified` (a person compared it with the source), `stale` (verification older than the configured limit), `rejected` (not a route, kept as a record).
 
-Fees and durations carry their own provenance, `official` or `estimate`. Sources often state requirements but not processing times. Estimates must be labelled in the UI; "guaranteed" covers requirements, never dates or an office's decision.
+**Only the user verifies rules.** Claude may prepare a rule up to `review_ready`, and never sets `checked_on`, `verified_by` or `verified`, or adds to `APPROVED` in `test_real_rules.py`, without the user's explicit approval of that rule. After changing a rule, run `python -m app.rules.packet`.
+
+Fees and durations carry their own provenance, `official` or `estimate`. Sources often state requirements but not processing times. Estimates must be labelled in the UI; "guaranteed" covers requirements, never dates or an office's decision. Unknown is `null`, never zero; free needs a source. Immediate results still count one day in a plan.
 
 ## Engine rules
 
@@ -166,6 +169,7 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 ```
 
 - After changing the API, run `python -m app.export_openapi` from `backend`. It writes `openapi.json` and `frontend/lib/api/schema.ts`. A test fails if either is out of date.
+- `backend/tests/approved.py` simulates approval of real rules. It is for tests only and must never reach `app/`.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
 - Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.

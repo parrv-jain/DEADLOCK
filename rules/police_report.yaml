@@ -1,5 +1,6 @@
-# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
-# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
+# A Lost Report and an FIR are different documents. A route accepts one for the other only where its source says so.
 dataset: official
 rules:
   - id: police_lost_report_online
@@ -7,25 +8,109 @@ rules:
     obtains: POLICE_LOST_REPORT
     jurisdiction: delhi
     office: Delhi Police (online)
-    requires: []
+    apply_by: [online]
+    application_url: https://lostfound.delhipolice.gov.in/
+    eligibility:
+      - {fact: LOST_IN_DELHI, equals: true}
+      - {fact: DOCUMENTS_STOLEN, equals: false}
+    requires:
+      - purpose: Email address, where the signed report is sent
+        items: [PERSONAL_EMAIL]
+      - purpose: Mobile number, which the form asks for
+        items: [WORKING_MOBILE, AADHAAR_LINKED_MOBILE]
     sources:
       - url: https://lostfound.delhipolice.gov.in/LostApp/faq.pdf
         title: Delhi Police Lost Report, Frequently Asked Questions
+        authority: Delhi Police
+        section: Questions 3, 5, 6, 11 and 12
         wording: >-
-          This service can be used to lodge a `LOST REPORT' for any article/document lost in Delhi.
-          A digitally signed `LOST REPORT' will be instantaneously sent back on the complainant's
-          mobile phone and e-mail address.
+          A digitally signed `LOST REPORT' will be instantaneously sent back on the complainant's mobile phone and e-mail
+          address. [...] This service can be used to lodge a `LOST REPORT' for any article/document lost in Delhi. [...]
+          Missing/lost articles are related to any crime. [...] Except the fields of day (DD), time (HH- MM) and mobile number
+          all other fields are mandatory. [...] Yes, it is digitally signed and can be verified online by the authority which
+          has to reissue a lost document.
+        supports: [result, eligibility, requires, duration, procedure]
+        accessed_on: 2026-12-29
+      - url: https://delhipolice.gov.in/doc/standing-order/430.pdf
+        title: Standing Order 430/2014, police report for articles and documents lost in Delhi
+        authority: Delhi Police
+        wording: >-
+          The report so generated can be used for record or re-issue of duplicate lost document/article after obtaining
+          identity proof for any authority. No enquiry or investigation is required to be conducted on the information
+          received about the lost articles. This facility is not available for any loss due to theft or any crime and
+          complainant shall contact police station in such cases.
+        supports: [result, eligibility, procedure]
+        accessed_on: 2026-12-29
+      - url: https://lostfound.delhipolice.gov.in/LostApp/Index.aspx
+        title: Police Report of Article/Document Lost in Delhi, the form
+        authority: Delhi Police
+        wording: This application is for lodging report of Article/Document lost in Delhi.
+        supports: [eligibility, requires]
+        accessed_on: 2026-12-29
     fee: null
-    duration: {days: 1, basis: official}
-    visits: {count: 0, basis: official}
+    duration: {days: 1, immediate: true, basis: official}
+    visits: {count: 0, basis: estimate, note: The FAQ says that the report can be lodged from anywhere and need not be taken to a station.}
     instructions:
       - Open the Lost Report service on the Delhi Police website.
       - Enter your details and list every document you lost.
       - Save the signed report and its LR number.
     limitations:
       - Only for items lost in Delhi.
-      - Not for theft or any other crime. In that case contact the nearest police station.
-      - The report arrives immediately. One day is the shortest time a plan can use.
+      - Not for theft or any other crime. In that case report the crime instead.
+      - The police only keep a record. They do not investigate.
+    conflicts:
+      - The FAQ says that the mobile number is optional. The form marks it as required. The rule follows the form.
+    review_notes:
+      - >-
+        The form asks for the place of loss in Delhi and has room for a house or flat, so a loss at home seems possible.
+        No page confirms it.
+      - Delhi Police says that no office visit or police enquiry follows. An office that issues a duplicate may still ask for proof of identity.
     open_questions:
-      - The page does not say whether there is a fee.
+      - >-
+        Is it free? The FAQ, the form and Standing Order 430 name no fee, but none of them says that it is free. The last
+        step was not tried, because that would file a report.
+      - Is it meant for documents destroyed by fire or flood? Every page speaks only of lost articles and documents.
+      - Which offices accept it instead of an FIR or an NCR? Delhi Police can only speak for its own report.
+    status: draft
+
+  - id: police_theft_fir_online
+    title: Report stolen documents online (theft e-FIR)
+    obtains: POLICE_FIR
+    jurisdiction: delhi
+    office: Delhi Police (online)
+    apply_by: [online]
+    application_url: https://propertytheft.delhipolice.gov.in/
+    eligibility:
+      - {fact: LOST_IN_DELHI, equals: true}
+      - {fact: DOCUMENTS_STOLEN, equals: true}
+    requires: []
+    sources:
+      - url: https://delhipolice.gov.in/doc/Citizen_Charter.pdf
+        title: Citizen's Charter, Delhi Police
+        authority: Delhi Police
+        section: Cognizable offence, (a) and (b)
+        wording: >-
+          a copy of the FIR will be given to the complainant free of cost [...] If the complaint pertains to the theft of a
+          motor vehicle or property, the complainant will have the option to lodge an e-FIR by logging on to Delhi Police
+          website
+        supports: [result, eligibility, fee, procedure]
+        accessed_on: 2026-12-29
+      - url: https://propertytheft.delhipolice.gov.in/
+        title: Property theft e-FIR, Delhi Police
+        authority: Delhi Police
+        wording: Please lodge your report through Lost Report app, if your property has been lost or you do not remember where you had kept it.
+        supports: [eligibility]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration: null
+    visits: {count: 0, basis: estimate, note: The charter describes an online report.}
+    instructions:
+      - Open the theft report service of Delhi Police and choose "Stolen report".
+      - List every stolen document, and keep a copy of the FIR.
+      - If someone was hurt or threatened, or you know who did it, go to a police station instead.
+    limitations:
+      - Only for theft. A lost document needs a Lost Report instead.
+    open_questions:
+      - The form behind the first page could not be opened (too many redirects). What does it ask for, and who may not use it?
+      - No page read says how soon the FIR is issued.
     status: draft

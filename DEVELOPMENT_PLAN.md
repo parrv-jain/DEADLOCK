@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Not started: verified rules (Phase 4; all 19 real rules are drafts awaiting verification by a person), persistence and deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: rule verification, once instructed.
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Not started: persistence and deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
 
 **Priority now:** a fully working end-to-end application before the deadline.
 
@@ -95,7 +95,20 @@ First version counts visits per application. Combining errands at one office is 
 
 Candidate documents: Aadhaar, PAN, voter ID, driving licence, passport, birth certificate, bank passbook, ration card, and the police lost-document report. Start with 5 or 6 well-verified ones, for Delhi (NCT), using national rules where they apply. The target is 8 to 10.
 
-Drafts with quoted sources exist from Phase 1. What remains is resolving their `open_questions` and verifying them. Known gaps: passport routes, Aadhaar for ages 5 to 17, Aadhaar without a working mobile number, late birth registration in the NDMC area, banks other than SBI, boards other than CBSE.
+- [x] Audit of the 19 drafts from Phase 1
+- [x] Research on official pages, with quotes, contradictions and open questions: [report](docs/RULE_RESEARCH.md)
+- [x] Statuses for rules that await review or were ruled out, with checks that evidence is complete
+- [x] [Verification packet](docs/VERIFICATION_PACKET.md), generated from the rules
+- [x] Rules page with evidence and filters, and example cases under the real rules
+- [x] Final review of the 12 proposed rules: 2 can be approved (A), 8 need an official answer first (B), 2 driving licence rules are drafts again (C)
+- [x] Design for immediate steps, [proposed](docs/SCHEDULING_PROPOSAL.md) but not implemented
+- [ ] The project owner decides on the 2 rules with grade A (not approved as of 29 December 2026)
+- [ ] Official answers for the 8 rules with grade B: [questions to ask](docs/RULE_RESEARCH.md#questions-to-ask)
+- [ ] The Transport Department settles the police report, address proof, time and visits for the driving licence
+- [ ] The project owner decides on the scheduling proposal (it would change Phase 3)
+- [ ] Open questions of the other drafts, where an office can answer them
+
+Known gaps: passport routes, banks other than SBI, boards other than CBSE, the Delhi Cantonment area, a current disaster relief scheme.
 
 For each rule:
 

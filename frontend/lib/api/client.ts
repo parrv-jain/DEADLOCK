@@ -4,6 +4,7 @@ import type {
   ErrorResponse,
   ExtractRequest,
   ExtractResponse,
+  ExampleCaseList,
   PlanRequest,
   PlanResponse,
   ReplanRequest,
@@ -62,6 +63,7 @@ export const paths = {
   scenarios: (): Path<ScenarioList> => "scenarios",
   scenario: (id: string): Path<ScenarioDetail> =>
     `scenarios/${encodeURIComponent(id)}`,
+  exampleCases: (): Path<ExampleCaseList> => "example-cases",
   aiStatus: (): Path<AiStatus> => "ai/status",
 };
 

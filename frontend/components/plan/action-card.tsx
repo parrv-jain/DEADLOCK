@@ -3,17 +3,11 @@ import { Building2, CircleCheck, Flag } from "lucide-react";
 import { Status } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import type { PlanStep } from "@/lib/api/schema";
-import { count, rupees } from "@/lib/format";
 import { RULE_STATUS } from "@/lib/labels";
+import { stepMetrics } from "@/lib/rules";
 import { dayText, type NameOf } from "@/lib/view";
 
 export type StepAction = "recovered" | "refused" | "requirements" | "source";
-
-/** An estimate is always recognisable as one, also when it is zero. */
-const roughly = (text: string, basis: string) =>
-  basis === "estimate" ? `about ${text}` : text;
-const none = (what: string, basis: string) =>
-  basis === "estimate" ? `no ${what} (estimate)` : `no ${what}`;
 
 /** One application, shaped like a queue token: when on the stub, what on the card. */
 export function ActionCard({
@@ -80,16 +74,7 @@ export function ActionCard({
           </ul>
         )}
         <p className="mt-3 text-muted-foreground">
-          {[
-            roughly(count(step.duration_days, "day"), step.duration_basis),
-            step.fee_paise
-              ? roughly(rupees(step.fee_paise), step.fee_basis)
-              : none("fee", step.fee_basis),
-            step.visits
-              ? roughly(count(step.visits, "visit"), step.visits_basis)
-              : none("visit", step.visits_basis),
-          ].join(" · ")}{" "}
-          ·{" "}
+          {stepMetrics(step).join(" · ")} ·{" "}
           {fictional ? "Fictional rule" : RULE_STATUS[step.rule_status]}
         </p>
 

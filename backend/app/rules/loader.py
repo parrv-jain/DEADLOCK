@@ -17,6 +17,7 @@ from app.rules.models import (
     ItemKind,
     Rule,
     RuleSet,
+    evidence_gaps,
 )
 
 SECTIONS = ("dataset", "items", "rules")
@@ -101,12 +102,14 @@ def load_rules(path: Path, today: date) -> RuleSet:
         if all_readable:
             problems += _check_references(rule, known, written_ids)
         problems += _check_sources(rule, dataset_of.get(rule.file), today)
+        problems += _check_evidence(rule, dataset_of.get(rule.file))
     if problems:
         raise RuleLoadError(problems)
     return RuleSet(
         dataset=datasets[0].value,
         items=known,
-        rules={entry.value.id: entry.value for entry in rules},
+        rules={e.value.id: e.value for e in rules if e.value.status != "rejected"},
+        rejected={e.value.id: e.value for e in rules if e.value.status == "rejected"},
     )
 
 
@@ -242,9 +245,19 @@ def _check_sources(
         if source.checked_on and source.checked_on > today:
             message = f"{source.checked_on} is in the future"
             yield Problem(entry.file, f"{field}.checked_on", message)
+        if source.accessed_on and source.accessed_on > today:
+            message = f"{source.accessed_on} is in the future"
+            yield Problem(entry.file, f"{field}.accessed_on", message)
         is_placeholder = (source.url.host or "").endswith(SYNTHETIC_HOST_SUFFIX)
         if dataset is Dataset.SYNTHETIC and not is_placeholder:
             message = f"synthetic rules must use a {SYNTHETIC_HOST_SUFFIX} address"
             yield Problem(entry.file, f"{field}.url", message)
         if dataset is Dataset.OFFICIAL and is_placeholder:
             yield Problem(entry.file, f"{field}.url", "official rules need a real address")
+
+
+def _check_evidence(entry: _Located[Rule], dataset: Dataset | None) -> Iterator[Problem]:
+    """A real rule must show what each part rests on. Invented ones have nothing to show."""
+    if dataset is Dataset.OFFICIAL and entry.value.status == "verified":
+        for gap in evidence_gaps(dict(entry.value)):
+            yield Problem(entry.file, f"{entry.field}.status", f"cannot be verified: {gap}")

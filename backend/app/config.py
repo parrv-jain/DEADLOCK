@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 RULES_DIR = BACKEND_DIR.parent / "rules"
+DOCS_DIR = BACKEND_DIR.parent / "docs"
 SCENARIOS_DIR = BACKEND_DIR / "scenarios"
 TEST_SCENARIOS_DIR = BACKEND_DIR / "tests" / "fixtures" / "rules"
 

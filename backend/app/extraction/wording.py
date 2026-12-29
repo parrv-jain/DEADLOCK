@@ -91,6 +91,10 @@ _QUESTIONS: dict[str, tuple[str, str]] = {  # Hindi, Hinglish
         "क्या इस व्यक्ति ने कभी आधार के लिए नामांकन कराया है?",
         "Kya is vyakti ne kabhi Aadhaar ke liye enrol kiya hai?",
     ),
+    "AADHAAR_ADDRESS_GETS_POST": (
+        "क्या आपको आधार में लिखे पते पर डाक मिल सकती है?",
+        "Kya aapko Aadhaar mein likhe address par post mil sakti hai?",
+    ),
     "BIRTH_REGISTERED": (
         "क्या जन्म का पंजीकरण हुआ था?",
         "Kya janm ka registration hua tha?",
@@ -122,6 +126,18 @@ _QUESTIONS: dict[str, tuple[str, str]] = {  # Hindi, Hinglish
     "HAS_DELHI_LICENCE": (
         "क्या ड्राइविंग लाइसेंस दिल्ली में जारी हुआ था?",
         "Kya driving licence Delhi mein jaari hua tha?",
+    ),
+    "HAS_TRANSPORT_LICENCE": (
+        "क्या लाइसेंस परिवहन (कमर्शियल) वाहनों के लिए भी है?",
+        "Kya licence transport (commercial) vehicles ke liye bhi hai?",
+    ),
+    "DOCUMENTS_STOLEN": (
+        "क्या दस्तावेज़ चोरी हुए थे?",
+        "Kya documents chori hue the?",
+    ),
+    "LOST_IN_DELHI": (
+        "क्या दस्तावेज़ दिल्ली में खोए या चोरी हुए थे?",
+        "Kya documents Delhi mein khoye ya chori hue the?",
     ),
     "HAS_SBI_ACCOUNT": (
         "क्या खाता भारतीय स्टेट बैंक (SBI) में है?",

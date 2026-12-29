@@ -3,6 +3,7 @@
 import random
 import time
 from dataclasses import astuple, replace
+from datetime import date
 from fractions import Fraction
 from itertools import chain, combinations
 from pathlib import Path
@@ -351,10 +352,14 @@ def test_unverified_routes_never_enter_a_plan(status: str):
     assert solve([unverified], "DOC_A").outcome is Outcome.BLOCKED
 
 
-def test_real_drafts_never_produce_a_plan():
-    rule_set = load_rules(BACKEND_DIR.parent / "rules", TODAY)
+def test_real_rules_without_approval_never_produce_a_plan():
+    today = date.today()
+    loaded = load_rules(BACKEND_DIR.parent / "rules", today)
+    unapproved = {key: rule for key, rule in loaded.rules.items() if rule.status != "verified"}
+    assert {rule.status for rule in unapproved.values()} == {"draft", "review_ready"}
+    rule_set = replace(loaded, rules=unapproved)
     goals = frozenset(rule.obtains for rule in rule_set.rules.values())
-    context = CONTEXT | {"mode": Mode.VERIFIED}
+    context = CONTEXT | {"mode": Mode.VERIFIED, "today": today}
     result = make_plan(rule_set, Case(goals=goals), FASTEST, **context)
     assert (result.outcome, result.plan) == (Outcome.BLOCKED, None)
     with pytest.raises(CaseError, match="cannot use the official dataset"):

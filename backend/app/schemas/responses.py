@@ -4,7 +4,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl
 
 from app.engine.case import Mode
 from app.engine.compare import PlanChanges
@@ -15,6 +15,7 @@ from app.engine.results import Analysis, BlockReason
 from app.engine.view import GraphView
 from app.rules.models import (
     AnswerType,
+    ApplyBy,
     Dataset,
     DocumentForm,
     Duration,
@@ -33,6 +34,7 @@ from app.schemas.case import (
     Preferences,
     ReplanEvent,
 )
+from app.schemas.extraction import IncidentType
 
 # Errors
 
@@ -77,7 +79,9 @@ class RuleCounts(BaseModel):
     total: int
     verified: int
     draft: int
+    review_ready: int
     stale: int
+    rejected: int  # Not included in `total`.
 
 
 class ApiHealth(BaseModel):
@@ -121,7 +125,10 @@ class RuleInfo(BaseModel):
     obtains_name: str
     jurisdiction: Jurisdiction
     office: str
+    apply_by: list[ApplyBy]
+    application_url: HttpUrl | None
     status: RuleStatus
+    status_reason: str | None  # Only for a rejected route.
     usable_in_plans: bool
     verified_on: date | None  # The oldest check among its sources.
     eligibility: list[EligibilityCondition]
@@ -132,6 +139,8 @@ class RuleInfo(BaseModel):
     visits: Visits | None
     instructions: list[str]
     limitations: list[str]
+    conflicts: list[str]  # Where official sources disagree.
+    review_notes: list[str]  # What a reviewer should confirm.
     open_questions: list[str]
     sources: list[Source]
 
@@ -144,6 +153,7 @@ class RuleList(BaseModel):
     notice: str
     counts: RuleCounts
     rules: list[RuleInfo]
+    rejected: list[RuleInfo]  # Looked into and ruled out. Never offered, not even as a lead.
 
 
 class ScenarioSummary(BaseModel):
@@ -158,6 +168,22 @@ class ScenarioList(BaseModel):
     dataset: Literal[Dataset.SYNTHETIC]
     notice: str
     scenarios: list[ScenarioSummary]
+
+
+class ExampleCaseInfo(BaseModel):
+    id: str
+    title: str
+    description: str
+    incident: IncidentType
+    case: CaseState  # Uses the real rules. Ready for /analyse, /plan and /replan.
+    preferences: Preferences
+
+
+class ExampleCaseList(BaseModel):
+    """Invented people under the real rules. Not demonstrations, whose rules are invented too."""
+
+    notice: str
+    examples: list[ExampleCaseInfo]
 
 
 class SuggestedEvent(BaseModel):

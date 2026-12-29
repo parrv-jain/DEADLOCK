@@ -1,10 +1,10 @@
 """The rule file format. Field order matters: a validator can only see the fields above it."""
 
-from collections.abc import Container
-from dataclasses import dataclass
+from collections.abc import Container, Mapping
+from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -60,9 +60,30 @@ class Jurisdiction(StrEnum):
 
 
 class RuleStatus(StrEnum):
-    DRAFT = "draft"
-    VERIFIED = "verified"
-    STALE = "stale"
+    DRAFT = "draft"  # Something is unknown or unclear.
+    REVIEW_READY = "review_ready"  # Complete, but no person has compared it with its sources.
+    VERIFIED = "verified"  # A person has. The only status that planning accepts.
+    STALE = "stale"  # Worked out from dates, never written in a file.
+    REJECTED = "rejected"  # Checked and found not to be a route. Kept so nobody adds it again.
+
+
+class ApplyBy(StrEnum):
+    ONLINE = "online"
+    PHONE = "phone"
+    POST = "post"
+    IN_PERSON = "in_person"
+
+
+class Supports(StrEnum):
+    """What a source is evidence for."""
+
+    RESULT = "result"  # That this route gives the item.
+    ELIGIBILITY = "eligibility"
+    REQUIRES = "requires"
+    FEE = "fee"
+    DURATION = "duration"
+    VISITS = "visits"
+    PROCEDURE = "procedure"
 
 
 class Item(_Model):
@@ -150,22 +171,53 @@ class Source(_Model):
     url: HttpUrl
     title: Text
     wording: Text  # The relevant passage, copied from the page.
-    checked_on: date | None = None
+    authority: Text | None = None  # Who publishes it.
+    section: Text | None = None  # Where on the page, for example "Question 12" or "page 9".
+    supports: tuple[Supports, ...] = ()
+    published_on: date | None = None  # As stated by the source. None if it gives no date.
+    accessed_on: date | None = None  # When the research read it. This is not a verification.
+    checked_on: date | None = None  # When a person compared the rule with it.
 
 
 class Fee(_Model):
-    paise: WholeNumber
+    paise: WholeNumber  # What a plan counts. For a range, the most that the source states.
+    lowest_paise: WholeNumber | None = None  # Only if the fee varies.
     basis: Basis
+    note: Text | None = None  # What the fee depends on, or how an estimate was made.
+
+    @model_validator(mode="after")
+    def _range_goes_up(self) -> Self:
+        if self.lowest_paise is not None and self.lowest_paise >= self.paise:
+            raise ValueError("lowest_paise must be below paise, the highest fee")
+        return self
 
 
 class Duration(_Model):
     days: PositiveNumber  # At least 1, so that two steps can never support each other.
+    immediate: bool = Field(default=False, strict=True)
     basis: Basis
+    note: Text | None = None
+
+    @model_validator(mode="after")
+    def _immediate_counts_one_day(self) -> Self:
+        if self.immediate and self.days != 1:
+            raise ValueError("an immediate result is planned as 1 day")
+        return self
 
 
 class Visits(_Model):
     count: WholeNumber
     basis: Basis
+    note: Text | None = None
+
+
+class Recommendation(_Model):
+    """What the research advises the person who verifies. It is not an approval."""
+
+    # A: ready for approval, nothing material is open. B: needs a further official confirmation.
+    # C: cannot be approved at present.
+    grade: Literal["A", "B", "C"]
+    reason: Text
 
 
 class Rule(_Model):
@@ -176,6 +228,8 @@ class Rule(_Model):
     obtains: ItemId
     jurisdiction: Jurisdiction
     office: Text
+    apply_by: tuple[ApplyBy, ...] = ()  # Any of these ways works.
+    application_url: HttpUrl | None = None  # Where to apply, if that is online.
     eligibility: tuple[EligibilityCondition, ...] = ()  # All must hold.
     one_item_per_group: bool = Field(default=False, strict=True)
     requires: tuple[RequirementGroup, ...]  # No default: "needs nothing" must be written as [].
@@ -186,9 +240,13 @@ class Rule(_Model):
     visits: Visits | None
     instructions: tuple[Text, ...] = ()
     limitations: tuple[Text, ...] = ()
+    conflicts: tuple[Text, ...] = ()  # Where official sources disagree, and what the rule follows.
+    review_notes: tuple[Text, ...] = ()  # Readings of the source that the reviewer should confirm.
     open_questions: tuple[Text, ...] = ()  # What the source leaves unclear. Blocks verification.
+    recommendation: Recommendation | None = None
     verified_by: Text | None = None
-    status: Literal["draft", "verified"]  # `stale` is worked out from dates, never written.
+    status_reason: Text | None = None  # Why a rule was rejected.
+    status: Literal["draft", "review_ready", "verified", "rejected"]
 
     @field_validator("eligibility")
     @classmethod
@@ -224,32 +282,92 @@ class Rule(_Model):
 
     @field_validator("status")
     @classmethod
-    def _verified_needs_evidence(cls, status: str, info: ValidationInfo) -> str:
+    def _status_needs_evidence(cls, status: str, info: ValidationInfo) -> str:
         # A missing key means that field already failed and has its own error.
+        sources = info.data.get("sources")
+        by_a_person = info.data.get("verified_by") or any(s.checked_on for s in sources or ())
         if status == "verified":
-            sources = info.data.get("sources")
             if sources == ():
                 raise ValueError("a verified rule needs at least one source")
             if sources and any(source.checked_on is None for source in sources):
                 raise ValueError("a verified rule needs checked_on for every source")
             if "verified_by" in info.data and info.data["verified_by"] is None:
                 raise ValueError("a verified rule needs verified_by, the person who checked it")
-            unknown = [
-                name
-                for name in ("fee", "duration", "visits")
-                if name in info.data and info.data[name] is None
-            ]
+        elif status == "review_ready":
+            if by_a_person:
+                raise ValueError(
+                    "verified_by and checked_on record a person's check; once every source is "
+                    "checked, the status is 'verified'"
+                )
+            if gaps := evidence_gaps(info.data):
+                raise ValueError(f"not ready for review: {'; '.join(gaps)}")
+        if status in ("verified", "review_ready"):
+            unknown = [name for name in METRICS if name in info.data and info.data[name] is None]
             if unknown:
-                raise ValueError(f"a verified rule needs a value for: {', '.join(unknown)}")
+                raise ValueError(f"a {status} rule needs a value for: {', '.join(unknown)}")
             if info.data.get("open_questions"):
-                raise ValueError("a verified rule cannot have open_questions; resolve them first")
+                raise ValueError(f"a {status} rule cannot have open_questions; resolve them first")
+        if "status_reason" in info.data:
+            has_reason = info.data["status_reason"] is not None
+            if has_reason != (status == "rejected"):
+                raise ValueError("status_reason belongs to a rejected rule, which must have one")
+        if status == "rejected" and sources == ():
+            raise ValueError("a rejected rule needs the source that rules it out")
+        if advice := info.data.get("recommendation"):
+            _check_recommendation(advice.grade, status, info.data)
         return status
+
+
+def _check_recommendation(grade: str, status: str, values: Mapping[str, Any]) -> None:
+    if grade != "A":
+        if grade == "C" and status not in ("draft", "rejected"):
+            raise ValueError("a rule with grade C cannot be approved, so it must stay a draft")
+        return
+    if status not in ("review_ready", "verified"):
+        raise ValueError("a rule with grade A must be ready for review")
+    if values.get("review_notes"):
+        raise ValueError("a rule with grade A cannot have review_notes; they are still open")
+    for name in ("fee", "duration"):
+        if (value := values.get(name)) is not None and value.basis != "official":
+            raise ValueError(f"a rule with grade A needs an official {name}, not an estimate")
+
+
+METRICS = ("fee", "duration", "visits")
+
+
+def evidence_gaps(values: Mapping[str, Any]) -> list[str]:
+    """What a reviewer would miss when comparing this rule with its sources.
+
+    `values` are the fields of a rule. Fields that failed their own validation are left out.
+    """
+    sources: tuple[Source, ...] = values.get("sources", ())
+    supported = {field for source in sources for field in source.supports}
+    gaps = []
+    if not sources:
+        gaps.append("no source")
+    if any(source.accessed_on is None for source in sources):
+        gaps.append("accessed_on is missing for a source")
+    if not values.get("apply_by"):
+        gaps.append("apply_by is missing")
+    needed = [Supports.RESULT, Supports.REQUIRES]
+    if values.get("eligibility"):
+        needed.append(Supports.ELIGIBILITY)
+    for name in METRICS:
+        value = values.get(name)
+        if value is not None and value.basis == "official":
+            needed.append(Supports(name))
+        elif value is not None and value.note is None:
+            gaps.append(f"{name} is an estimate without a note on how it was made")
+    unsupported = [field for field in needed if field not in supported]
+    if sources and unsupported:
+        gaps.append(f"no source supports: {', '.join(unsupported)}")
+    return gaps
 
 
 def effective_status(rule: Rule, today: date, max_age_days: int) -> RuleStatus:
     """Status to use for planning. The least recently checked source decides staleness."""
-    if rule.status == "draft":
-        return RuleStatus.DRAFT
+    if rule.status != "verified":
+        return RuleStatus(rule.status)
     oldest = min(source.checked_on for source in rule.sources if source.checked_on)
     return RuleStatus.STALE if (today - oldest).days > max_age_days else RuleStatus.VERIFIED
 
@@ -259,6 +377,8 @@ class RuleSet:
     dataset: Dataset
     items: dict[str, Item]
     rules: dict[str, Rule]
+    # Kept apart from `rules`, so that no part of the planner can ever offer one, even as a lead.
+    rejected: dict[str, Rule] = field(default_factory=dict)
 
 
 def verified_rules(rule_set: RuleSet, today: date, max_age_days: int) -> dict[str, Rule]:

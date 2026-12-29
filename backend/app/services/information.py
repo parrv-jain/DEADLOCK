@@ -8,6 +8,8 @@ from app.rules.models import ItemKind, Jurisdiction, Rule, RuleStatus, effective
 from app.schemas.responses import (
     Catalogue,
     CatalogueItem,
+    ExampleCaseInfo,
+    ExampleCaseList,
     RuleCounts,
     RuleInfo,
     RuleList,
@@ -57,7 +59,16 @@ def list_rules(
     rules: LoadedRules, obtains: str | None = None, status: RuleStatus | None = None
 ) -> RuleList:
     """`counts` covers the whole dataset, whatever the filters."""
-    infos = [_rule_info(rule, rules) for rule in rules.rule_set.rules.values()]
+
+    def shown(group: dict[str, Rule]) -> list[RuleInfo]:
+        infos = [_rule_info(rule, rules) for rule in group.values()]
+        return [
+            info
+            for info in infos
+            if (obtains is None or info.obtains == obtains)
+            and (status is None or info.status is status)
+        ]
+
     return RuleList(
         mode=rules.mode,
         dataset=rules.rule_set.dataset,
@@ -65,12 +76,8 @@ def list_rules(
         as_of=rules.today,
         notice=rules.notice,
         counts=count_rules(rules),
-        rules=[
-            info
-            for info in infos
-            if (obtains is None or info.obtains == obtains)
-            and (status is None or info.status is status)
-        ],
+        rules=shown(rules.rule_set.rules),
+        rejected=shown(rules.rule_set.rejected),
     )
 
 
@@ -80,7 +87,9 @@ def count_rules(rules: LoadedRules) -> RuleCounts:
         total=counts.total(),
         verified=counts[RuleStatus.VERIFIED],
         draft=counts[RuleStatus.DRAFT],
+        review_ready=counts[RuleStatus.REVIEW_READY],
         stale=counts[RuleStatus.STALE],
+        rejected=len(rules.rule_set.rejected),
     )
 
 
@@ -99,6 +108,23 @@ def describe_scenario(scenario_id: str, catalogue: RuleCatalogue) -> ScenarioDet
         suggested_events=scenario.suggested_events,
         catalogue=describe_catalogue(rules),
         rules=list_rules(rules).rules,
+    )
+
+
+def list_examples(catalogue: RuleCatalogue) -> ExampleCaseList:
+    return ExampleCaseList(
+        notice="These people are invented. The rules are the real ones, with their real status.",
+        examples=[
+            ExampleCaseInfo(
+                id=example.id,
+                title=example.title,
+                description=example.description,
+                incident=example.incident,
+                case=example.case(),
+                preferences=example.preferences(),
+            )
+            for example in catalogue.examples()
+        ],
     )
 
 

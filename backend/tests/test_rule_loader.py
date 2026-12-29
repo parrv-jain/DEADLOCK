@@ -241,10 +241,43 @@ def test_datasets_cannot_be_mixed(tmp_path: Path):
 
 
 def test_official_rules_cannot_use_a_placeholder_source(tmp_path: Path):
-    text = ITEMS.replace("synthetic", "official") + "rules:\n" + rule_yaml()
+    text = ITEMS.replace("synthetic", "official") + "rules:\n" + draft_yaml()
     assert problems(tmp_path, x=text) == [
         "x.yaml: rules[0] (a).sources[0].url: official rules need a real address"
     ]
+
+
+# Evidence
+
+
+def draft_yaml(**fields: str) -> str:
+    return (
+        rule_yaml(**fields)
+        .replace("status: verified", "status: draft")
+        .replace("    verified_by: Test\n", "")
+    )
+
+
+def test_an_official_rule_cannot_be_verified_without_its_evidence(tmp_path: Path):
+    text = ITEMS.replace("synthetic", "official") + "rules:\n" + rule_yaml(host="example.org")
+    found = problems(tmp_path, x=text)
+    assert len(found) == 6
+    assert all(".status: cannot be verified: " in problem for problem in found)
+    assert any("no source supports: result, requires" in problem for problem in found)
+
+
+def test_a_page_cannot_have_been_read_in_the_future(tmp_path: Path):
+    text = draft_yaml().replace("checked_on: 2026-01-01", "accessed_on: 2026-02-01")
+    assert problems(tmp_path, x=ITEMS + "rules:\n" + text) == [
+        "x.yaml: rules[0] (a).sources[0].accessed_on: 2026-02-01 is in the future"
+    ]
+
+
+def test_rejected_rules_are_kept_apart(tmp_path: Path):
+    ruled_out = draft_yaml().replace("draft", "rejected\n    status_reason: Not a route")
+    rule_set = load(tmp_path, x=ITEMS + "rules:\n" + ruled_out + draft_yaml(rule_id="b"))
+    assert (list(rule_set.rules), list(rule_set.rejected)) == (["b"], ["a"])
+    assert verified_rules(rule_set, TODAY, 90) == {}
 
 
 # Command line

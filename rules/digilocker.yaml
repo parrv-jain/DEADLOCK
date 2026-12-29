@@ -1,0 +1,45 @@
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
+dataset: official
+rules:
+  - id: digilocker_verified_account
+    title: Open a DigiLocker account and verify it with Aadhaar
+    obtains: DIGILOCKER_ACCOUNT
+    jurisdiction: national
+    office: DigiLocker (online)
+    apply_by: [online]
+    application_url: https://www.digilocker.gov.in/
+    requires:
+      - purpose: Aadhaar number
+        items: [AADHAAR_NUMBER_KNOWN, E_AADHAAR, AADHAAR_CARD, AADHAAR_CARD_COPY]
+      - purpose: Receive the one-time password
+        items: [AADHAAR_LINKED_MOBILE]
+    sources:
+      - url: https://www.digilocker.gov.in/web/about/faq
+        title: Frequently Asked Questions, DigiLocker
+        authority: Ministry of Electronics and Information Technology
+        wording: >-
+          verifying your account using Aadhaar or another supported Government ID unlocks additional features such as: [...]
+          Fetch issued documents [...] Yes, DigiLocker is completely free for citizens of India [...] For linking your
+          DigiLocker account with Aadhaar, your mobile must be linked with your Aadhaar number.
+        supports: [result, requires, fee, procedure]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration:
+      days: 1
+      basis: estimate
+      note: Sign-up is online, with a one-time password and a PIN. No waiting time is stated.
+    visits: {count: 0, basis: estimate, note: Everything happens online.}
+    instructions:
+      - Sign up on the DigiLocker website or app with your mobile or Aadhaar number.
+      - Set a PIN, then link your Aadhaar number to verify the account.
+    limitations:
+      - The page also mentions "another supported Government ID" and a face scan. These ways are not modelled.
+      - A masked Aadhaar is not enough. You need all 12 digits.
+    review_notes:
+      - DigiLocker states no waiting time. The one day is our estimate. Please accept it, or try the sign-up once.
+      - Does an account verified with another Government ID also give access to issued documents? The FAQ does not name the IDs.
+    recommendation:
+      grade: B
+      reason: Requirements and fee are official. The time is our own estimate, and a second way to verify is not modelled.
+    status: review_ready

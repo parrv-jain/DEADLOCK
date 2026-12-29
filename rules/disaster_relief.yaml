@@ -1,5 +1,5 @@
-# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
-# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
 dataset: official
 rules:
   - id: disaster_relief_house_damage_delhi
@@ -7,23 +7,28 @@ rules:
     obtains: DISASTER_RELIEF
     jurisdiction: delhi
     office: Deputy Commissioner (Revenue) of your district
+    apply_by: [in_person]
     eligibility:
       - {fact: HOME_DAMAGED_BY_DISASTER, equals: true}
     requires: []
     sources:
       - url: https://ddma.delhi.gov.in/sites/default/files/ddma/universal/delhi_draft_state_plan_09042015_part_iii.pdf
         title: Delhi Disaster Management Plan, Volume 2, Annexure I (draft, 2014-15)
+        authority: Delhi Disaster Management Authority
+        section: Annexure I
         wording: >-
           the power to sanction of relief to victims has been delegated to Deputy Commissioners of Revenue in the
-          Districts. Damage to residential unit (in riots/fire/ natural calamities / Other than Jhuggies)
+          Districts. [...] Damage to residential unit (in riots/fire/ natural calamities / Other than Jhuggies)
+        supports: [result, eligibility]
+        accessed_on: 2026-12-29
     fee: null
     duration: null
-    visits: {count: 1, basis: estimate}
+    visits: {count: 1, basis: estimate, note: One visit to ask. The source does not count visits.}
     instructions:
       - Contact the office of the Deputy Commissioner (Revenue) for your district and ask how to claim.
     limitations:
       - Relief is decided by the government. It is not guaranteed.
     open_questions:
-      - The source is a draft plan from 2014-15. Which scheme and amounts apply now?
+      - The source is a draft plan from 2014-15. Which scheme and amounts apply now? The Revenue Department's relief pages name none for damaged homes.
       - No application form, document list, deadline or processing time was found.
     status: draft

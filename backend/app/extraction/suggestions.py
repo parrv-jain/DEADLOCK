@@ -33,9 +33,16 @@ from app.schemas.responses import Catalogue
 # "No" to the question cannot be true for someone who has, or had, one of these. This is only
 # used to ask again. It never answers the question.
 NEEDS_YES = {
-    "ENROLLED_FOR_AADHAAR": ("AADHAAR_CARD", "AADHAAR_CARD_COPY", "AADHAAR_NUMBER_KNOWN"),
-    "HAS_PAN": ("PAN_CARD", "PAN_CARD_COPY", "PAN_NUMBER_KNOWN"),
-    "BIRTH_REGISTERED": ("BIRTH_CERTIFICATE",),
+    "ENROLLED_FOR_AADHAAR": (
+        "AADHAAR_CARD",
+        "E_AADHAAR",
+        "AADHAAR_CENTRE_PRINTOUT",
+        "AADHAAR_CARD_COPY",
+        "AADHAAR_NUMBER_KNOWN",
+        "AADHAAR_ENROLMENT_ID",
+    ),
+    "HAS_PAN": ("PAN_CARD", "E_PAN", "PAN_CARD_COPY", "PAN_NUMBER_KNOWN"),
+    "BIRTH_REGISTERED": ("BIRTH_CERTIFICATE", "BIRTH_CERTIFICATE_COPY"),
     "EX_BIRTH_REGISTERED": ("EX_BIRTH_RECORD",),
 }
 MAX_NAMED = 8

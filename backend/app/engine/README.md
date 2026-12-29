@@ -81,7 +81,7 @@ Variables: whether a route is used, which item fills which place in a requiremen
 - A picked item is held, or delivered by a used route no later than the action starts.
 - With `one_item_per_group`, an item is picked once per route. Otherwise one item may fill several groups.
 
-Every action takes at least one day, so an item is always ready later than everything it was made from. This is why items in a loop cannot support each other.
+Every action takes at least one day, so an item is always ready later than everything it was made from. This is why items in a loop cannot support each other. A result that comes at once (`immediate` in the rule) also takes one day here, and `is_immediate` on the step says so. Several immediate steps in a row therefore overstate the time.
 
 ### Objectives
 
@@ -107,6 +107,7 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
 - `elapsed_days` runs from start to finish. `processing_days` adds up all durations, so it is larger when work overlaps.
 - Independent applications run in parallel. Days are calendar days, and each action takes at least one.
 - A shared prerequisite is obtained, paid for and counted once. Visits to one office are not combined.
+- A fee range counts with its highest value, and its total is marked as an estimate. `fee_lowest_paise` keeps the lowest.
 - Costs are official fees only. `estimated` names the totals that include estimates.
 - A route with an unknown fee, duration or number of visits raises an error. It never counts as zero.
 

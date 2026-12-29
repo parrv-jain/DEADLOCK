@@ -1,113 +1,245 @@
-# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
-# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
 dataset: official
 rules:
   - id: pan_reprint_protean
     title: Reprint a PAN card through Protean
     obtains: PAN_CARD
     jurisdiction: national
-    office: Protean PAN services (online)
+    office: Protean PAN services (online), for the Income Tax Department
+    apply_by: [online]
+    application_url: https://onlineservices.proteantech.in/paam/ReprintEPan.html
     eligibility:
       - {fact: PAN_FROM_PROTEAN, equals: true}
     requires:
-      - purpose: Identify your PAN record
-        items: [PAN_NUMBER_KNOWN]
+      - purpose: PAN
+        items: [PAN_NUMBER_KNOWN, PAN_CARD_COPY, PAN_INTIMATION_LETTER]
+      - purpose: Aadhaar number
+        items: [AADHAAR_NUMBER_KNOWN, E_AADHAAR, AADHAAR_CARD, AADHAAR_CARD_COPY]
+      - purpose: Receive the one-time password
+        items: [PAN_REGISTERED_MOBILE, PAN_REGISTERED_EMAIL]
     sources:
-      - url: https://tinpan.proteantech.in/faqs/pan/faq-pan-reqfornewpan.html
-        title: Reprint of PAN Card, Change or Correction in PAN Data, Protean
+      - url: https://onlineservices.proteantech.in/paam/ReprintEPan.html
+        title: Request for Reprint of PAN Card, Protean
+        authority: Protean eGov Technologies, appointed by the Income Tax Department
+        section: Instructions and form
         wording: >-
-          This facility is only available for those PAN holders whose latest PAN application was processed
-          through Protean e-Gov and / or e-Filing portal of Income Tax Department. There is no requirement of
-          submitting any application form along with supporting documents for processing this PAN card reprint
-          request.
-    fee: {paise: 5000, basis: official}
+          This facility can be availed by those PAN holders whose latest PAN application was processed through
+          Protean [...] For dispatch of PAN card within India(inclusive of taxes) - Rs 50.00 [...] PAN card will be
+          dispatched to the communication address as per the latest details available with Income Tax Department.
+          PAN* Aadhaar(Only for Individual)* Date of Birth*
+        supports: [result, eligibility, requires, fee]
+        accessed_on: 2026-12-29
+      - url: https://tinpan.proteantech.in/downloads/GUIDELINES_FOR_REPRINT_OF_PAN_CARD_THROUGH_SEPARATE_ONLINE_LINK.pdf
+        title: Guidelines for Reprint of PAN Card, Protean
+        authority: Protean eGov Technologies, appointed by the Income Tax Department
+        section: Guideline 3
+        wording: >-
+          Either mobile number or e-mail ID must be present in ITD PAN database for receiving One Time PIN (OTP).
+          Else, the applicant would be required to submit his/her application using PAN Change Request form.
+        supports: [requires, procedure]
+        accessed_on: 2026-12-29
+    fee: {paise: 5000, basis: official, note: Rs 959 for an address outside India.}
     duration: null
-    visits: {count: 0, basis: estimate}
+    visits: {count: 0, basis: estimate, note: The request is online and the card comes by post.}
     instructions:
       - Open the PAN reprint page on the Protean website.
-      - Check that the address on record is one where you can receive post.
-      - Pay online.
+      - Check that the address on record is one where you can receive post. It cannot be changed here.
+      - Confirm with the one-time password and pay online.
     limitations:
       - Only when nothing on the card has to change.
-      - The card goes to the address on record. The fee is Rs 959 for an address outside India.
+      - Also for a PAN obtained as an Instant e-PAN.
+      - If neither your mobile nor your email is in the PAN records, use the application with documents instead.
     open_questions:
-      - The page does not give a delivery time.
-      - Which details does the form ask for? The UTIITSL form asks for the Aadhaar number too.
+      - No official page states how long the reprint or its delivery takes.
     status: draft
 
   - id: pan_reprint_utiitsl
     title: Reprint a PAN card through UTIITSL
     obtains: PAN_CARD
     jurisdiction: national
-    office: UTIITSL PAN services (online)
+    office: UTIITSL PAN services (online), for the Income Tax Department
+    apply_by: [online]
+    application_url: https://www.pan.utiitsl.com/PAN_ONLINE/reprintHome
     eligibility:
       - {fact: PAN_FROM_UTIITSL, equals: true}
     requires:
       - purpose: PAN
-        items: [PAN_NUMBER_KNOWN]
-      - purpose: Aadhaar number
-        items: [AADHAAR_NUMBER_KNOWN]
+        items: [PAN_NUMBER_KNOWN, PAN_CARD_COPY, PAN_INTIMATION_LETTER]
     sources:
       - url: https://www.pan.utiitsl.com/PAN_ONLINE/reprintHome
         title: Facility for reprint PAN Card, UTIITSL
+        authority: UTIITSL, appointed by the Income Tax Department
+        section: Instructions and form
         wording: >-
-          This facility is available for the users where in PAN application processed and PAN card is
-          dispatched through UTIITSL or PAN is obtained using Instant e-PAN facility through Income Tax
-          Department. To avail this facility, the applicants need to apply and pay by making an online fee
-          payment of Rs.50.00 (inclusive of taxes) for delivery to an Indian address.
-    fee: {paise: 5000, basis: official}
+          This facility is available for the users where in PAN application processed and PAN card is dispatched
+          through UTIITSL or PAN is obtained using Instant e-PAN facility through Income Tax Department. To avail
+          this facility, the applicants need to apply and pay by making an online fee payment of Rs.50.00 (inclusive
+          of taxes) for delivery to an Indian address
+        supports: [result, eligibility, requires, fee]
+        accessed_on: 2026-12-29
+    fee: {paise: 5000, basis: official, note: Rs 959 for an address outside India.}
     duration: null
-    visits: {count: 0, basis: estimate}
+    visits: {count: 0, basis: estimate, note: The request is online and the card comes by post.}
     instructions:
       - Open the PAN reprint page on the UTIITSL website.
       - Fill in the form and pay online.
     limitations:
       - Only when nothing on the card has to change.
-      - The card goes to the address on record. The fee is Rs 959 for an address outside India.
+      - The card goes to the address on record.
+      - The form also has a field for the Aadhaar number. It is not marked as mandatory.
     open_questions:
-      - The page does not give a delivery time.
-      - The Aadhaar field is on the form but is not clearly marked as compulsory.
+      - No official page states how long the reprint or its delivery takes.
+      - Does the form send a one-time password to the mobile or email on record, as Protean's does?
+    status: draft
+
+  - id: pan_download_utiitsl
+    title: Get the e-PAN by email from UTIITSL
+    obtains: E_PAN
+    jurisdiction: national
+    office: UTIITSL PAN services (online), for the Income Tax Department
+    apply_by: [online]
+    application_url: https://www.pan.utiitsl.com/PAN_ONLINE/ePANCardHome
+    eligibility:
+      - {fact: PAN_FROM_UTIITSL, equals: true}
+    requires:
+      - purpose: PAN
+        items: [PAN_NUMBER_KNOWN, PAN_CARD_COPY, PAN_INTIMATION_LETTER]
+      - purpose: Receive the one-time password and the e-PAN
+        items: [PAN_REGISTERED_EMAIL]
+    sources:
+      - url: https://www.pan.utiitsl.com/PAN_ONLINE/ePANCardHome
+        title: Facility for download of e-PAN Card, UTIITSL
+        authority: UTIITSL, appointed by the Income Tax Department
+        section: Notes under the form
+        wording: >-
+          The ePAN will be send only on the eMail ID available as per PAN records with Income Tax Department. [...]
+          For requests received after one month of last issuance of their e-PAN, the Applicant shall have to make an
+          online payment of Rs.8.26 (inclusive of taxes) against every request of their e-PAN. [...] The request for
+          e-PAN will be verified with OTP based authentication through email only.
+        supports: [result, eligibility, requires, fee]
+        accessed_on: 2026-12-29
+      - url: https://tinpan.proteantech.in/faqs/pan/faq-pan-general.html
+        title: General questions about PAN, Protean
+        authority: Protean eGov Technologies, appointed by the Income Tax Department
+        wording: e-PAN is a digitally signed PAN card issued in electronic form and it is a valid proof of allotment of PAN.
+        supports: [result]
+        accessed_on: 2026-12-29
+    fee:
+      paise: 826
+      lowest_paise: 0
+      basis: official
+      note: Free within one month of the last issue of the e-PAN, Rs 8.26 after that.
+    duration: null
+    visits: {count: 0, basis: estimate, note: The request is online and the e-PAN comes by email.}
+    instructions:
+      - Open the e-PAN page on the UTIITSL website.
+      - Enter your PAN and your month and year of birth, and confirm with the password sent to your email.
+    limitations:
+      - Only for a PAN applied for or corrected through UTIITSL.
+      - If your email is not in the PAN records, it must be added with a correction request first.
+    open_questions:
+      - The page does not say how soon the e-PAN arrives.
     status: draft
 
   - id: pan_new_card_same_number
-    title: Apply for a new PAN card with documents
+    title: Apply for a new PAN card with documents (Form PAN CR-01)
     obtains: PAN_CARD
     jurisdiction: national
-    office: Protean PAN services
+    office: Protean or UTIITSL PAN services, for the Income Tax Department
+    apply_by: [post, in_person]
+    application_url: https://tinpan.proteantech.in/services/pan/instructionscorr.html
     eligibility:
       - {fact: HAS_PAN, equals: true}
     requires:
       - purpose: Proof of identity
-        items: [AADHAAR_CARD, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, RATION_CARD]
+        items: [AADHAAR_CARD, E_AADHAAR, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, RATION_CARD]
       - purpose: Proof of address
-        items: [AADHAAR_CARD, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, ELECTRICITY_BILL, WATER_BILL, LANDLINE_BILL]
+        items: [AADHAAR_CARD, E_AADHAAR, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, ELECTRICITY_BILL, WATER_BILL, LANDLINE_BILL]
       - purpose: Proof of date of birth
-        items: [AADHAAR_CARD, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, SCHOOL_CERTIFICATE, BIRTH_CERTIFICATE]
-      - purpose: Proof of PAN, or a police report of its loss
-        items: [PAN_CARD_COPY, PAN_INTIMATION_LETTER, POLICE_FIR]
+        items: [AADHAAR_CARD, E_AADHAAR, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, SCHOOL_CERTIFICATE, BIRTH_CERTIFICATE]
+      - purpose: Proof of PAN, or an FIR about its loss
+        items: [PAN_CARD_COPY, E_PAN, PAN_INTIMATION_LETTER, POLICE_FIR]
+      - purpose: Two photographs
+        items: [PASSPORT_PHOTO]
+      - purpose: Mobile number for the form
+        items: [WORKING_MOBILE]
+      - purpose: Email address for the form
+        items: [PERSONAL_EMAIL]
     sources:
+      - url: https://www.pan.utiitsl.com/downloadFile?FileName=PAN%20CR%20Instruction%20-%20Individuals.pdf
+        title: Instructions for Form PAN CR-01, UTIITSL
+        authority: UTIITSL, appointed by the Income Tax Department
+        section: Instructions (b), (c) and (e), and item 7
+        wording: >-
+          In case of loss of PAN card, a copy of FIR to [...] Aadhaar number is mandatory except for exempt category.
+          Every Person who possesses Aadhaar shall mandatorily quote Aadhaar in the application. [...] should affix two
+          recent colour photographs [...] It is mandatory for the applicants to mention their "Mobile Number" and "e-mail id".
+        supports: [requires, procedure]
+        accessed_on: 2026-12-29
       - url: https://tinpan.proteantech.in/services/pan/instructionscorr.html
         title: Instructions for PAN Correction, Protean
+        authority: Protean eGov Technologies, appointed by the Income Tax Department
         wording: >-
-          In case of loss of PAN card, a copy of FIR to be submitted along with this form. If proof of PAN (as
-          stated above) is not submitted, the application will be processed on a 'good effort' basis even
-          without a copy of FIR.
+          In case of loss of PAN card, a copy of FIR to be submitted along with this form. [...] If proof of PAN (as
+          stated above) is not submitted, the application will be processed on a 'good effort' basis even without a copy of FIR.
+        supports: [result, eligibility, requires]
+        accessed_on: 2026-12-29
       - url: https://tinpan.proteantech.in/faqs/pan/faq-pan-reqfornewpan.html
         title: Reprint of PAN Card, Change or Correction in PAN Data, Protean
-        wording: >-
-          PAN applications submitted Online using physical mode (i.e. Physical documents forwarded to Protean
-          e-Gov.) Dispatch of physical PAN Card in India (Communication address is Indian address) 107
-    fee: {paise: 10700, basis: official}
+        authority: Protean eGov Technologies, appointed by the Income Tax Department
+        section: Fee table
+        wording: Dispatch of physical PAN Card in India (Communication address is Indian address)
+        supports: [fee]
+        accessed_on: 2026-12-29
+    fee:
+      paise: 10700
+      lowest_paise: 10100
+      basis: official
+      note: Rs 107 with papers sent by post or at a centre, Rs 101 for the paperless way. Rs 1,017 for an address outside India.
     duration: null
-    visits: {count: 0, basis: estimate}
+    visits: {count: 0, basis: estimate, note: The papers can be sent by post.}
     instructions:
-      - Fill in "Request for New PAN Card or/and Changes or Correction in PAN Data".
-      - Attach copies of your proofs and post them to Protean.
+      - Fill in Form PAN CR-01. Since 1 April 2026 the older "Request for New PAN Card" form is not accepted.
+      - Affix two colour photographs and sign.
+      - Attach copies of your proofs and post them, or hand them in at a PAN centre.
     limitations:
       - This gives a new card with the same PAN. It is not a new PAN.
-      - More documents are accepted than are listed here. The ration card must carry your photograph.
+      - If you have an Aadhaar number, you must write it on the form.
+      - More documents are accepted than are listed here. A ration card must carry your photograph.
       - Without proof of PAN or an FIR, Protean may still try, but the fee is lost if the details do not match.
+    conflicts:
+      - >-
+        The instructions first ask for an FIR after a loss, and then say that an application without proof of PAN or
+        an FIR is processed on a "good effort" basis. The rule asks for one of them.
     open_questions:
-      - Is the Delhi Police online Lost Report accepted in place of an FIR?
-      - The pages do not give a processing time.
+      - The pages say "FIR". Is the Delhi Police online Lost Report accepted instead? No official page says so.
+      - No official page states a processing time.
     status: draft
+
+  - id: pan_instant_epan_for_lost_card
+    title: Get an Instant e-PAN through Aadhaar after losing a PAN card
+    obtains: E_PAN
+    jurisdiction: national
+    office: Income Tax Department e-Filing portal
+    apply_by: [online]
+    eligibility:
+      - {fact: HAS_PAN, equals: true}
+    requires: []
+    sources:
+      - url: https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-01/FAQ%20on%20e-PAN.pdf
+        title: FAQs on ePAN, Income Tax Department
+        authority: Income Tax Department
+        section: Question 1
+        wording: >-
+          I have a PAN but I have lost it. Can I get a new e-PAN through Aadhaar? Resolution: No. This service can only be
+          used if you do not have a PAN, but have a valid Aadhaar and your KYC details are updated.
+        supports: [result]
+        accessed_on: 2026-12-29
+    fee: null
+    duration: null
+    visits: null
+    instructions:
+      - Do not use Instant e-PAN for a lost card. Ask for a reprint instead.
+    status_reason: The Income Tax Department says that Instant e-PAN is only for people who were never given a PAN.
+    status: rejected

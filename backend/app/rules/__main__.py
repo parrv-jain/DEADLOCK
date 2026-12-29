@@ -22,6 +22,8 @@ def main() -> int:
     counts = Counter(effective_status(rule, today, limit) for rule in rule_set.rules.values())
     summary = ", ".join(f"{count} {status}" for status, count in sorted(counts.items())) or "none"
     totals = f"{len(rule_set.items)} items, {len(rule_set.rules)} rules ({summary})"
+    if rule_set.rejected:
+        totals += f", {len(rule_set.rejected)} ruled out"
     print(f"OK, {rule_set.dataset} dataset: {totals}")
     return 0
 
