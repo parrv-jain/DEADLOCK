@@ -2,14 +2,19 @@
   "name": "deadlock-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/pin-inline-scripts.mjs",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --import ./tests/setup.mjs --test \"tests/*.test.ts\" \"tests/*.test.tsx\"",
     "test:e2e": "node e2e/run.mjs && node e2e/describe.mjs && node e2e/same-day.mjs && node e2e/real-rules.mjs",
-    "test:e2e:saved": "node e2e/saved.mjs && node e2e/progress.mjs && node e2e/security.mjs"
+    "test:e2e:saved": "node e2e/saved.mjs && node e2e/progress.mjs && node e2e/security.mjs",
+    "test:e2e:all": "node e2e/all.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

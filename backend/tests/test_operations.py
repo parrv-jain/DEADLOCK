@@ -230,6 +230,45 @@ def test_the_check_before_deployment_examines_the_role(limited: Database, databa
     assert "administrator" in found(database) and "database_roles.sql" in found(database)
     # Everything else is as it should be on the server that these tests use.
     assert found(limited) == ""
+    verified = [f.text for f in check_production.check_database(settings, limited)]
+    assert any("neither tables nor old plans" in text for text in verified)
+
+
+def test_the_script_makes_a_role_that_the_server_can_use(engine: Engine, folder: Path):
+    """`folder` skips this where PostgreSQL's own programs are missing."""
+    role, password = f"deadlock_test_{token_hex(8)}", token_hex(32)
+    refuse_unless_disposable(role)
+    url = engine.url
+
+    def run(secret: str | None) -> subprocess.CompletedProcess[str]:
+        own = {"PGPASSWORD": url.password or ""} | ({"APP_PASSWORD": secret} if secret else {})
+        script = str(BACKEND_DIR / "ops" / "app_role.sql")
+        command = [
+            backup._find("psql"), "--no-psqlrc", "-h", url.host, "-p", str(url.port or 5432),
+            "-U", url.username, "-d", url.database, "-v", f"app_role={role}", "-f", script,
+        ]  # fmt: skip
+        return subprocess.run(command, env=os.environ | own, capture_output=True, text=True)
+
+    try:
+        assert run(None).returncode != 0
+        for secret in ("an-earlier-one", password):  # Again, with a new password.
+            done = run(secret)
+            assert done.returncode == 0, done.stderr
+            assert secret not in done.stdout + done.stderr
+        address = url.set(username=role, password=password).render_as_string(hide_password=False)
+        own = build_engine(address, get_settings())
+        try:
+            server = Database(own)
+            assert save(server).session.id
+            with pytest.raises(DatabaseError, match="42501"), server.transaction() as db:
+                db.execute(text("UPDATE plans SET outcome = 'complete'"))
+        finally:
+            own.dispose()
+    finally:
+        with engine.begin() as connection:
+            if connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": role}):
+                connection.exec_driver_sql(f'DROP OWNED BY "{role}"')
+                connection.exec_driver_sql(f'DROP ROLE "{role}"')
 
 
 # Backups
@@ -346,7 +385,9 @@ def test_old_backups_go_but_never_the_last_one(folder: Path):
     now = datetime(2026, 12, 29, tzinfo=UTC)
     names = {}
     for days in (0, 3, 8, 30):
-        names[days] = f"deadlock-{(now - timedelta(days=days)).strftime(backup.TIME)}.dump"
+        encrypted = ".age" if days in (3, 30) else ""
+        when = (now - timedelta(days=days)).strftime(backup.TIME)
+        names[days] = f"deadlock-{when}.dump{encrypted}"
         (folder / names[days]).touch()
     (folder / "holiday.dump").touch()  # Not ours.
     assert {path.name for path in backup.prune(folder, 7, now)} == {names[8], names[30]}

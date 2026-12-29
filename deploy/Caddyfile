@@ -1,0 +1,55 @@
+# The only entrance. Caddy gets and renews the certificate and sends HTTP to HTTPS by itself.
+# For `localhost` it makes a certificate of its own.
+{
+	admin off
+	# Its own certificates, for `localhost`, are nobody else's business.
+	skip_install_trust
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 20s
+			write 90s
+			idle 2m
+		}
+	}
+	# Errors can name a request. Leave out who sent it and what it was about.
+	log default {
+		format filter {
+			request>client_ip delete
+			request>remote_ip delete
+			request>remote_port delete
+			request>headers delete
+			request>uri delete
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
+	header -Server
+	request_body {
+		max_size 64KiB
+	}
+
+	# Caddy replaces X-Forwarded-For with the address that it sees. So TRUSTED_PROXY_HOPS is 1.
+	handle /api/* {
+		reverse_proxy backend:8000 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 70s
+			}
+		}
+	}
+	handle {
+		reverse_proxy frontend:3000 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 30s
+			}
+		}
+	}
+}
+
+# Only for the health check of this container. Its port is not published.
+http://127.0.0.1:8080 {
+	respond "ok"
+}
