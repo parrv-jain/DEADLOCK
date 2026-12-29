@@ -105,6 +105,9 @@ web "$api/scenarios/flood" | jq --arg id "$(cat /proc/sys/kernel/random/uuid)" \
   '{case, preferences, request_id: $id}' > "$WORK/case.json"
 case_id=$(web "${jar[@]}" --data "@$WORK/case.json" "$api/sessions" | jq -r .id)
 is "Saved" "$(code "${jar[@]}" "$api/sessions/$case_id")" 200
+key=$(awk '/__Host-deadlock_key/ {print $7}' "$WORK/jar")
+[ ${#key} -ge 40 ] || wrong "no key was found in the cookie"
+mine() { code --header "Cookie: __Host-deadlock_key=$key" "$api/sessions/$case_id"; }
 ./deadlock.sh stop
 compose down
 ./deadlock.sh start
@@ -124,6 +127,7 @@ is "Deleted after the backup" "$(code "${jar[@]}" --request DELETE "$api/session
 set_to DATABASE_NAME deadlock_restored
 ./deadlock.sh start
 ./deadlock.sh clean
+is "The restored case opens with its old key" "$(mine)" 200
 
 at "Update and rollback"
 is "Before" "$(owner 'SELECT count(*) FROM recovery_sessions')" 1
@@ -134,6 +138,7 @@ is "Versions" "$(wc -l < .releases)" 2
 ./deadlock.sh rollback
 is "Version after the rollback" "$(tail -n 1 .releases)" "$release"
 is "The case is still there" "$(owner 'SELECT count(*) FROM recovery_sessions')" 1
+is "And opens" "$(mine)" 200
 
 at "In a real browser"
 (cd ../frontend && SITE_URL=$SITE BROWSER_ARGS="--ignore-certificate-errors" node e2e/run.mjs)
@@ -143,10 +148,11 @@ head -c 70000 /dev/zero | tr '\0' ' ' > "$WORK/large"
 is "A large body" "$(code --header 'Content-Type: application/json' --data-binary "@$WORK/large" "$api/plan")" 413
 last=
 for i in $(seq 400); do
-  last=$(code --header "X-Forwarded-For: 9.9.9.$((i % 250))" "$api/health")
+  last=$(code --ipv4 --header "X-Forwarded-For: 9.9.9.$((i % 250))" "$api/health")
   [ "$last" = 200 ] || break
 done
 is "Many requests, with invented addresses" "$last" 429
+is "A visitor with IPv6 at the same time" "$(code --ipv6 "$api/health")" 200
 is "Somebody else at the same time" "$(docker run --rm --network deadlock_edge "deadlock-tools:$release" \
   python -c 'import ssl, socket, http.client as h
 c = ssl._create_unverified_context()
@@ -156,9 +162,10 @@ r = h.HTTPResponse(s); r.begin(); print(r.status)')" 200
 
 at "Logs name nobody"
 compose logs > "$WORK/logs.txt" 2>&1
-key=$(awk '/deadlock_key/ {print $7}' "$WORK/jar")
+grep -q "route=/api/v1/sessions/{case_id}" "$WORK/logs.txt" || wrong "the logs do not cover the saved case"
 for private in "$case_id" "$(value OWNER_PASSWORD)" "$(value APP_PASSWORD)" "9.9.9." "$key"; do
-  if [ -n "$private" ] && grep -qF -- "$private" "$WORK/logs.txt"; then wrong "a private value is in the logs"; fi
+  [ -n "$private" ] || wrong "nothing to look for"
+  if grep -qF -- "$private" "$WORK/logs.txt"; then wrong "a private value is in the logs"; fi
 done
 echo "ok      $(wc -l < "$WORK/logs.txt") lines"
 

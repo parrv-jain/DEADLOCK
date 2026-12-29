@@ -62,7 +62,7 @@ Dependabot alerts are switched on. [dependabot.yml](../.github/dependabot.yml) p
 
 ## Minutes
 
-The repository is private on GitHub's free plan, which has a monthly quota of minutes. One full run takes about MINUTES of them. Nothing may be bought for more. If the quota is used up, run the checks from the table on your own computer and say so in the pull request.
+The repository is private on GitHub's free plan, which has a monthly quota of minutes. One full run takes about 23 of them: 20 for CI, 2 to 3 for Security. Nothing may be bought for more. If the quota is used up, run the checks from the table on your own computer and say so in the pull request.
 
 ## Protection of branches
 
