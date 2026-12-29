@@ -29,7 +29,7 @@ def test_health_reports_tables_of_another_version(engine: Engine):
         answer = health_with(Database(engine))
     finally:
         with engine.begin() as connection:
-            connection.execute(text("UPDATE alembic_version SET version_num = '0002'"))
+            connection.execute(text("UPDATE alembic_version SET version_num = '0003'"))
     assert answer == (503, {"status": "degraded", "database": "needs_migration"})
 
 

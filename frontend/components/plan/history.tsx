@@ -11,7 +11,7 @@ export function History({
   log: LogEntry[];
 }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
       <Panel aria-labelledby="log">
         <h2 id="log" className="text-xl font-bold">
           How your plan changed
@@ -32,6 +32,14 @@ export function History({
           ))}
         </ol>
       </Panel>
+      <PastWork history={history} />
+    </div>
+  );
+}
+
+/** What the user has already done and paid. Never part of what remains. */
+export function PastWork({ history }: { history: HistorySummary }) {
+  return (
       <Panel aria-labelledby="done">
         <h2 id="done" className="text-xl font-bold">
           Applications behind you
@@ -63,7 +71,6 @@ export function History({
           </>
         )}
       </Panel>
-    </div>
   );
 }
 

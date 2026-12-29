@@ -94,11 +94,14 @@ export function Notice({
 export function Problem({
   problem,
   onRetry,
+  onReload,
   onDismiss,
   note,
 }: {
   problem: ApiProblem;
   onRetry?: () => void;
+  /** Shows what is saved now, in place of what is on the screen. */
+  onReload?: () => void;
   onDismiss?: () => void;
   note?: string;
 }) {
@@ -122,6 +125,11 @@ export function Problem({
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry}>
           Try again
+        </Button>
+      )}
+      {onReload && (
+        <Button variant="outline" size="sm" onClick={onReload}>
+          Load the newest version
         </Button>
       )}
       {onDismiss && (

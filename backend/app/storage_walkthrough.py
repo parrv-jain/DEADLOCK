@@ -6,7 +6,7 @@ Uses DATABASE_URL. It creates its own session and deletes only that one, also af
 import sys
 
 from app.db.records import SavedPlan
-from app.db.repository import SessionNotFound
+from app.db.repository import OwnerNotFound
 from app.db.session import DatabaseError, DatabaseStatus, get_database
 from app.engine.explain import rupees
 from app.schemas.case import RouteRefused
@@ -67,8 +67,8 @@ def _run(sessions: RecoverySessions) -> None:
         sessions.delete(*owner)
     try:
         sessions.load(*owner)
-    except SessionNotFound:
-        print("Session deleted")
+    except OwnerNotFound:
+        print("Session and access key deleted")
 
 
 if __name__ == "__main__":

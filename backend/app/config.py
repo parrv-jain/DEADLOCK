@@ -48,6 +48,18 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
     )
 
+    # Saved cases. The time counts from the last use, and is shown to the user.
+    session_retention_days: int = Field(default=30, ge=1, le=365)
+    sessions_per_browser: int = Field(default=20, ge=1, le=200)
+
+    @property
+    def uses_local_site(self) -> bool:
+        """Whether the website runs on this computer without HTTPS. Anything else needs HTTPS."""
+        local = ("http://localhost", "http://127.0.0.1", "http://[::1]")
+        return bool(self.cors_origins) and all(
+            origin.rpartition(":")[0] in local or origin in local for origin in self.cors_origins
+        )
+
     @field_validator("database_url")
     @classmethod
     def _postgresql_only(cls, value: SecretStr | None) -> SecretStr | None:

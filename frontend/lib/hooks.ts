@@ -19,15 +19,15 @@ type Loaded<T> = {
   retry: () => void;
 };
 
-/** Reads from the API. Pass null to wait. */
-export function useApi<T>(path: Path<T> | null): Loaded<T> {
+/** Reads from the API, and again when `version` changes. Pass null to wait. */
+export function useApi<T>(path: Path<T> | null, version = 0): Loaded<T> {
   const [attempt, setAttempt] = useState(0);
   const [reply, setReply] = useState<{
     key: string;
     data: T | null;
     problem: ApiProblem | null;
   } | null>(null);
-  const key = `${attempt}:${path}`;
+  const key = `${version}:${attempt}:${path}`;
 
   useEffect(() => {
     if (path === null) return;

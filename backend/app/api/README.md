@@ -2,7 +2,7 @@
 
 Base URL: `http://localhost:8000`. Swagger UI: `/docs`. Specification: [openapi.json](../../openapi.json), from which TypeScript types can be generated. After changing the API, run `python -m app.export_openapi` from `backend`; a test fails if the file is out of date.
 
-The API stores nothing. The client keeps the `case`, sends it with every request, and replaces it with the one that `/replan` returns.
+These endpoints store nothing. The client keeps the `case`, sends it with every request, and replaces it with the one that `/replan` returns. Only [saved cases](#saved-cases) are stored.
 
 | Endpoint | Purpose |
 |---|---|
@@ -93,6 +93,28 @@ Send the case as it was **before** the event. The API works out the previous pla
 
 Do not store the description or the reply. How it works, languages and privacy: [extraction/README.md](../extraction/README.md).
 
+## Saved cases
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/sessions` | The cases of this browser, with status and progress. Without a key: an empty list |
+| `POST /api/v1/sessions` | Plan a confirmed case and save both. Sets the cookie. **Ask the user first** |
+| `POST /api/v1/sessions/key` | Give the browser its key, before the first save. Stores nothing about a case |
+| `GET /api/v1/sessions/{id}` | The current case with its newest plan |
+| `PUT /api/v1/sessions/{id}` | Replace the answers. The plan is then out of date |
+| `DELETE /api/v1/sessions/{id}` | Delete everything about the case |
+| `POST /api/v1/sessions/{id}/plans` | Plan the current answers with the current rules |
+| `POST /api/v1/sessions/{id}/events` | Apply one event, plan again, save both |
+| `GET /api/v1/sessions/{id}/history` | Every plan, what led to it and what changed |
+| `GET /api/v1/sessions/{id}/plans/{version}` | One earlier plan as it was, compared with the newest |
+
+- **Address.** Call them under the address of the website, not of the backend, so that the browser sends the cookie. Next.js passes them on. Swagger UI can read but not change anything here, because it is not the website.
+- **Before following a plan**, read `plan.check`. Unless `is_current` is true, offer a new plan. `changed_routes` and `unusable_routes` name the steps concerned.
+- **Changes name what they are based on:** `based_on` is the `revision` for `PUT` and the `plan.version` for events. After a 409 `saved_case_changed`, load the case again and let the user decide.
+- **Repeating:** `POST` of a case or an event needs a `request_id`, a new random UUID. Send the same one only when sending the same thing again.
+
+How the key, the cookie and expiry work: [db/README.md](../db/README.md#ownership).
+
 ## Where each screen finds its data
 
 | Screen | Field |
@@ -174,6 +196,14 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 | 429 | `ai_rate_limited` | Too many descriptions in a minute. See `Retry-After` |
 | 429 | `ai_quota_reached` | The quota of the key is used up. Waiting a minute does not help |
 | 422 | `ai_refused` | The AI service refused the text |
+| 401 | `no_saved_cases` | Saved cases: the cookie is missing, unknown or expired |
+| 403 | `origin_not_allowed` | Saved cases: the request does not come from the website |
+| 404 | `saved_case_not_found`, `saved_plan_not_found` | Not a saved case of this browser, or no such plan |
+| 409 | `saved_case_changed` | Something else was saved first. Nothing was overwritten |
+| 409 | `saved_plan_outdated` | Make a new plan before recording events |
+| 409 | `too_many_saved_cases`, `request_reused` | |
+| 503 | `storage_unavailable` | The database cannot be reached. Saved cases are not lost. See `Retry-After` |
+| 500 | `storage_failed`, `saved_case_unreadable` | Nothing was changed |
 | 500 | `internal_error` | Details are only in the server log |
 
 ## Limits
@@ -184,4 +214,4 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 
 ## Structure
 
-`api/` handles HTTP, `services/` connects it to the engine, `schemas/` holds the request and response models. Rules reach the services only through `RuleCatalogue` in `services/catalogue.py`, which reads the YAML files. Stored sessions have no endpoints yet: see [db/README.md](../db/README.md).
+`api/` handles HTTP, `services/` connects it to the engine, `schemas/` holds the request and response models. Rules reach the services only through `RuleCatalogue` in `services/catalogue.py`, which reads the YAML files. Saved cases have their own router, `sessions.py`, and storage: see [db/README.md](../db/README.md).

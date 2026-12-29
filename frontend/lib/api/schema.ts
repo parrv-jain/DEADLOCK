@@ -105,6 +105,8 @@ export type CaseState = {
   history: PastApplication[];
 };
 
+export type CaseStatus = "recovered" | "under_way" | "partly_on_hold" | "on_hold" | "needs_plan";
+
 export type Catalogue = {
   mode: Mode;
   dataset: Dataset;
@@ -212,7 +214,7 @@ export type EligibilityCondition = {
 };
 
 export type ErrorBody = {
-  code: "bad_request" | "invalid_request" | "invalid_case" | "unknown_scenario" | "not_found" | "method_not_allowed" | "request_too_large" | "busy" | "ai_not_available" | "ai_demonstration_only" | "ai_unavailable" | "ai_timeout" | "ai_rate_limited" | "ai_quota_reached" | "ai_refused" | "ai_invalid_answer" | "internal_error";
+  code: "bad_request" | "invalid_request" | "invalid_case" | "unknown_scenario" | "not_found" | "method_not_allowed" | "request_too_large" | "busy" | "ai_not_available" | "ai_demonstration_only" | "ai_unavailable" | "ai_timeout" | "ai_rate_limited" | "ai_quota_reached" | "ai_refused" | "ai_invalid_answer" | "origin_not_allowed" | "no_saved_cases" | "saved_case_not_found" | "saved_plan_not_found" | "saved_case_changed" | "saved_plan_outdated" | "too_many_saved_cases" | "request_reused" | "storage_unavailable" | "storage_failed" | "saved_case_unreadable" | "internal_error";
   message: string;
   details: ErrorDetail[];
 };
@@ -294,6 +296,12 @@ export type Fee = {
 
 export type GoalBasis = "stated" | "lost";
 
+export type GoalProgress = {
+  item: string;
+  name: string;
+  state: GoalState;
+};
+
 export type GoalResult = {
   item: string;
   status: GoalStatus;
@@ -302,6 +310,8 @@ export type GoalResult = {
   unlock_options: UnlockOptions | null;
   explanation: string;
 };
+
+export type GoalState = "recovered" | "planned" | "on_hold" | "open";
 
 export type GoalStatus = "held" | "achievable" | "blocked";
 
@@ -356,6 +366,30 @@ export type GroupResult = {
 export type Health = {
   status: "ok" | "degraded";
   database: DatabaseStatus;
+};
+
+export type HistoricalPlan = {
+  plan: SavedPlanInfo;
+  is_newest: boolean;
+  comparison: PlanComparison | null;
+};
+
+export type HistoryEntry = {
+  version: number;
+  created_at: string;
+  cause: PlanCause;
+  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged | null;
+  outcome: Outcome;
+  headline: string;
+  totals: Totals | null;
+  steps: number;
+  goals_planned: string[];
+  goals_blocked: string[];
+  changes: PlanChanges | null;
+  as_of: string;
+  rules_version: string;
+  rules_changed: boolean;
+  is_newest: boolean;
 };
 
 export type HistorySummary = {
@@ -506,6 +540,8 @@ export type Plan = {
   trade_off: string | null;
 };
 
+export type PlanCause = "first" | "event" | "case_edited" | "planned_again";
+
 export type PlanChanges = {
   removed_actions: RemovedAction[];
   added_actions: ActionChange[];
@@ -522,6 +558,11 @@ export type PlanChanges = {
   goals_added: string[];
   goals_dropped: string[];
   notifications: Notification[];
+};
+
+export type PlanComparison = {
+  previous: PreviousPlan;
+  changes: PlanChanges;
 };
 
 export type PlanRequest = {
@@ -609,6 +650,19 @@ export type PreviousPlan = {
   outcome: Outcome;
   headline: string;
   plan: Plan | null;
+};
+
+export type RecordEventRequest = {
+  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  based_on: number;
+  request_id: string;
+};
+
+export type RecordedEvent = {
+  saved: SavedCase;
+  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  previous: PreviousPlan;
+  changes: PlanChanges;
 };
 
 export type RemovalReason = "already_held" | "refused" | "not_available" | "blocked" | "replaced" | "not_needed" | "no_plan";
@@ -719,6 +773,71 @@ export type RuleList = {
 
 export type RuleStatus = "draft" | "review_ready" | "verified" | "stale" | "rejected";
 
+export type SaveCaseRequest = {
+  case: CaseState;
+  preferences: Preferences;
+  incident?: IncidentType | null;
+  request_id: string;
+};
+
+export type SavedCase = {
+  id: string;
+  mode: Mode;
+  scenario_id: string | null;
+  scenario_title: string | null;
+  incident: IncidentType | null;
+  created_at: string;
+  updated_at: string;
+  expires_at: string;
+  revision: number;
+  case: CaseState;
+  preferences: Preferences;
+  plan: SavedPlanInfo | null;
+};
+
+export type SavedCaseList = {
+  retention_days: number;
+  most_cases: number;
+  cases: SavedCaseSummary[];
+};
+
+export type SavedCaseSummary = {
+  id: string;
+  mode: Mode;
+  scenario_title: string | null;
+  incident: IncidentType | null;
+  created_at: string;
+  updated_at: string;
+  expires_at: string;
+  status: CaseStatus;
+  goals: GoalProgress[];
+  applications_done: number;
+  steps_left: number | null;
+  days_left: number | null;
+};
+
+export type SavedHistory = {
+  entries: HistoryEntry[];
+  names: Record<string, string>;
+};
+
+export type SavedPlanCheck = {
+  is_current: boolean;
+  case_changed: boolean;
+  rules_changed: boolean;
+  verifications_changed: boolean;
+  changed_routes: string[];
+  unusable_routes: string[];
+};
+
+export type SavedPlanInfo = {
+  version: number;
+  created_at: string;
+  rules_version: string;
+  response: PlanResponse;
+  check: SavedPlanCheck;
+};
+
 export type ScenarioDetail = {
   id: string;
   title: string;
@@ -791,6 +910,13 @@ export type Totals = {
 export type UnlockOptions = {
   sets: string[][];
   complete: boolean;
+};
+
+export type UpdateCaseRequest = {
+  case: CaseState;
+  preferences: Preferences;
+  incident?: IncidentType | null;
+  based_on: number;
 };
 
 export type Use = {

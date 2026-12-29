@@ -2,9 +2,9 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): the backend can store sessions, plans and events in PostgreSQL, but no endpoint or page uses it yet. Not started: deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Not started: deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
 
-**Priority now:** a fully working end-to-end application before the deadline.
+**Priority now:** a complete, fully working application. Optional refinements come after that.
 
 **Deadline: 29 December 2026.** The submission needs a GitHub repository, a live demo link and a demonstration video.
 
@@ -131,19 +131,23 @@ The API comes first and keeps nothing, so the application works without a databa
 - [x] Walkthrough against a running server: `python -m app.walkthrough`
 - [x] TypeScript types generated from `backend/openapi.json` (with Phase 6)
 
-Persistence, internal to the backend:
+Persistence:
 
 - [x] Tables for sessions, case revisions, plans, alternatives, actions and events, with an Alembic migration
 - [x] Plans store the exact rules they used, as a hashed copy of the YAML rules. This replaces the planned tables for items, rules and sources: rules are only read as a whole, and the files stay the source
 - [x] A loaded plan says whether its case, rules and verifications are still current
-- [x] Access only with a secret key per session
+- [x] Access only with a secret key
 - [x] Tests on a disposable PostgreSQL database
 
-Next, to let people return to their case:
+Returning to a case, without an account:
 
-- [ ] Decide how the browser keeps the key, then add protected endpoints with rate limits
-- [ ] Save and continue in the web app, and delete from there
-- [ ] Automatic deletion of old sessions
+- [x] One key per browser in an `HttpOnly` cookie, reached through the website's own address
+- [x] Protected endpoints: list, save, open, edit, plan, record events, history, delete
+- [x] Protection against other websites, strangers, lost updates and requests that are sent twice
+- [x] My cases, save, continue, replan and delete in the web app
+- [x] Expiry after 30 days without use, and a command that deletes expired cases
+- [x] Walkthrough in real browsers with restarts, no database, two tabs and expiry
+- [ ] With deployment: HTTPS, limits per address at the proxy, a daily run of the clean-up, backups that expire
 
 Contract: [backend/app/api/README.md](backend/app/api/README.md). Database: [backend/app/db/README.md](backend/app/db/README.md).
 
@@ -182,7 +186,7 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md). Database: [bac
 - [ ] Extra requirements reported by a user
 - [x] Replanning in the UI
 - [x] Stored event log and plan versions, in the backend
-- [ ] Stored history in the UI
+- [x] Stored history in the UI, with earlier plans and comparisons
 
 **Done when:** a refusal yields a valid alternative or an explained deadlock, without altering shared rules or losing progress.
 

@@ -2,7 +2,11 @@ import { ArrowRight, LockKeyhole } from "lucide-react";
 import type { Ref } from "react";
 
 import { Button } from "@/components/ui/button";
-import type { DeadlockResult } from "@/lib/api/schema";
+import type {
+  DeadlockResult,
+  PlanChanges,
+  PreviousPlan,
+} from "@/lib/api/schema";
 import type { Session } from "@/lib/session";
 import { list } from "@/lib/format";
 import { REMOVALS } from "@/lib/labels";
@@ -26,23 +30,6 @@ export function ChangeSummary({
   ref?: Ref<HTMLElement>;
 }) {
   const { changes, previous, label } = latest;
-  const rows = [
-    { title: "Time left", unit: "days", values: changes.remaining_days },
-    { title: "Fees left", unit: "cost", values: changes.remaining_cost_paise },
-    { title: "Visits left", unit: "visits", values: changes.remaining_visits },
-  ] as const;
-  const goals = [
-    ["Recovered", changes.goals_reached],
-    ["Within reach again", changes.goals_unlocked],
-    ["Now on hold", changes.goals_blocked],
-    ["Added", changes.goals_added],
-    ["Dropped", changes.goals_dropped],
-  ] as const;
-  const quiet =
-    !goals.some(([, items]) => items.length) &&
-    !changes.removed_actions.length &&
-    !changes.added_actions.length &&
-    !changes.moved_actions.length;
   return (
     <section
       ref={ref}
@@ -53,7 +40,9 @@ export function ChangeSummary({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="changes" className="text-2xl font-bold">
-            {quiet ? "Your steps stay the same" : "Your plan has changed"}
+            {isQuiet(changes)
+              ? "Your steps stay the same"
+              : "Your plan has changed"}
           </h2>
           <p className="mt-1 text-lg">{label}</p>
         </div>
@@ -61,6 +50,52 @@ export function ChangeSummary({
           Got it
         </Button>
       </div>
+      <Changes
+        changes={changes}
+        previous={previous}
+        headline={headline}
+        deadlocks={deadlocks}
+        nameOf={nameOf}
+      />
+    </section>
+  );
+}
+
+const goalChanges = (changes: PlanChanges) =>
+  [
+    ["Recovered", changes.goals_reached],
+    ["Within reach again", changes.goals_unlocked],
+    ["Now on hold", changes.goals_blocked],
+    ["Added", changes.goals_added],
+    ["Dropped", changes.goals_dropped],
+  ] as const;
+
+const isQuiet = (changes: PlanChanges) =>
+  !goalChanges(changes).some(([, items]) => items.length) &&
+  !changes.removed_actions.length &&
+  !changes.added_actions.length &&
+  !changes.moved_actions.length;
+
+export function Changes({
+  changes,
+  previous,
+  headline,
+  deadlocks,
+  nameOf,
+}: {
+  changes: PlanChanges;
+  previous: PreviousPlan;
+  headline: string;
+  deadlocks: DeadlockResult[];
+  nameOf: NameOf;
+}) {
+  const rows = [
+    { title: "Time left", unit: "days", values: changes.remaining_days },
+    { title: "Fees left", unit: "cost", values: changes.remaining_cost_paise },
+    { title: "Visits left", unit: "visits", values: changes.remaining_visits },
+  ] as const;
+  return (
+    <>
       <p className="mt-2 text-muted-foreground">
         {previous.headline === headline ? (
           headline
@@ -107,8 +142,8 @@ export function ChangeSummary({
               Genuine deadlock: {list(deadlock.items.map(nameOf))}
             </li>
           ))}
-          {quiet && <li>No step was added, removed or moved.</li>}
-          {goals.map(([title, items]) =>
+          {isQuiet(changes) && <li>No step was added, removed or moved.</li>}
+          {goalChanges(changes).map(([title, items]) =>
             items.length ? (
               <li key={title}>
                 <strong>{title}: </strong>
@@ -145,6 +180,6 @@ export function ChangeSummary({
           ))}
         </ul>
       </div>
-    </section>
+    </>
   );
 }

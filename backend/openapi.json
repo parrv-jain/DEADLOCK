@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "DEADLOCK API",
-  "description": "\nPlans the recovery of lost documents. A deterministic graph and solver decide every plan.\n\nThe API is stateless: each request carries the whole case, and nothing is stored.\n**Never send ID numbers, biometrics or document scans.** Record only that a number is known.\n\nDemo mode uses synthetic data, which describes no real procedure.\n\n`/extract` sends a description to an external AI service and returns suggestions to confirm. AI\nnever plans, and everything else works without it.\n",
+  "description": "\nPlans the recovery of lost documents. A deterministic graph and solver decide every plan.\n\nPlanning is stateless: each request carries the whole case, and nothing is stored. Only\n`/sessions` stores a case, when the user asks for it, and only that browser can open it again.\n**Never send ID numbers, biometrics or document scans.** Record only that a number is known.\n\nDemo mode uses synthetic data, which describes no real procedure.\n\n`/extract` sends a description to an external AI service and returns suggestions to confirm. AI\nnever plans, and everything else works without it.\n",
   "version": "0.2.0"
  },
  "paths": {
@@ -5189,6 +5189,905 @@
      }
     }
    }
+  },
+  "/api/v1/sessions": {
+   "get": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "List Cases",
+    "description": "The saved cases of this browser. A browser without a valid key has none.",
+    "operationId": "listSavedCases",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedCaseList"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Save Case",
+    "description": "Plans a confirmed case, saves both, and gives this browser the only access.\n\n**Ask the user first.** The access key is set as an HttpOnly cookie. If it is lost, nobody can\nopen the case again. Sending the same `request_id` again saves nothing twice.",
+    "operationId": "saveCase",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveCaseRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedCase"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Too many saved cases, or a reused request ID",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sessions/key": {
+   "post": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Prepare Saving",
+    "description": "Gives this browser its key, if it has none. Call it when the user has decided to save.\n\nThen a save whose answer was lost can be repeated safely. Stores nothing about a case.",
+    "operationId": "prepareSaving",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sessions/{case_id}": {
+   "get": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Get Case",
+    "description": "The current case with its newest plan. Read `plan.check` before following the plan.",
+    "operationId": "getSavedCase",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Not a secret, and no proof of ownership.",
+       "title": "Case Id"
+      },
+      "description": "Not a secret, and no proof of ownership."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedCase"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No valid access key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not a saved case of this browser, or no such plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Update Case",
+    "description": "Replaces the answers. The newest plan is then out of date: make a new one next.",
+    "operationId": "updateSavedCase",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Not a secret, and no proof of ownership.",
+       "title": "Case Id"
+      },
+      "description": "Not a secret, and no proof of ownership."
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateCaseRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedCase"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No valid access key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not a saved case of this browser, or no such plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Changed elsewhere, or the plan is out of date. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Delete Case",
+    "description": "Deletes the case with all its plans and events, for good.",
+    "operationId": "deleteSavedCase",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Not a secret, and no proof of ownership.",
+       "title": "Case Id"
+      },
+      "description": "Not a secret, and no proof of ownership."
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No valid access key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not a saved case of this browser, or no such plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sessions/{case_id}/plans": {
+   "post": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Plan Case",
+    "description": "Plans the current answers with the current rules. The earlier plan stays in the history.\n\nChanges nothing if the newest plan is still current.",
+    "operationId": "planSavedCase",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Not a secret, and no proof of ownership.",
+       "title": "Case Id"
+      },
+      "description": "Not a secret, and no proof of ownership."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedCase"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No valid access key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not a saved case of this browser, or no such plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Changed elsewhere, or the plan is out of date. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sessions/{case_id}/plans/{version}": {
+   "get": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Get Plan",
+    "description": "One version as it was, and how the newest plan differs from it.",
+    "operationId": "getSavedPlan",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Not a secret, and no proof of ownership.",
+       "title": "Case Id"
+      },
+      "description": "Not a secret, and no proof of ownership."
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "maximum": 1000000,
+       "minimum": 1,
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HistoricalPlan"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No valid access key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not a saved case of this browser, or no such plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sessions/{case_id}/events": {
+   "post": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Record Event",
+    "description": "Applies one event, plans again, and saves both together.\n\nThe events are those of `/replan`. Sending the same `request_id` again records nothing twice.",
+    "operationId": "recordEvent",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Not a secret, and no proof of ownership.",
+       "title": "Case Id"
+      },
+      "description": "Not a secret, and no proof of ownership."
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordEventRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordedEvent"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No valid access key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not a saved case of this browser, or no such plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Changed elsewhere, or the plan is out of date. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sessions/{case_id}/history": {
+   "get": {
+    "tags": [
+     "Saved cases"
+    ],
+    "summary": "Get History",
+    "description": "Every plan that was made, what led to it, and what changed. The newest first.",
+    "operationId": "getSavedHistory",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Not a secret, and no proof of ownership.",
+       "title": "Case Id"
+      },
+      "description": "Not a secret, and no proof of ownership."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedHistory"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The database cannot be reached, or too many plans are being made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request or case",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No valid access key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not a saved case of this browser, or no such plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -5766,6 +6665,17 @@
     ],
     "title": "CaseState",
     "description": "Everything confirmed by the user. Never put an ID number in any field."
+   },
+   "CaseStatus": {
+    "type": "string",
+    "enum": [
+     "recovered",
+     "under_way",
+     "partly_on_hold",
+     "on_hold",
+     "needs_plan"
+    ],
+    "title": "CaseStatus"
    },
    "Catalogue": {
     "properties": {
@@ -6425,6 +7335,17 @@
        "ai_quota_reached",
        "ai_refused",
        "ai_invalid_answer",
+       "origin_not_allowed",
+       "no_saved_cases",
+       "saved_case_not_found",
+       "saved_plan_not_found",
+       "saved_case_changed",
+       "saved_plan_outdated",
+       "too_many_saved_cases",
+       "request_reused",
+       "storage_unavailable",
+       "storage_failed",
+       "saved_case_unreadable",
        "internal_error"
       ],
       "title": "Code"
@@ -6864,6 +7785,28 @@
     ],
     "title": "GoalBasis"
    },
+   "GoalProgress": {
+    "properties": {
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "state": {
+      "$ref": "#/components/schemas/GoalState"
+     }
+    },
+    "type": "object",
+    "required": [
+     "item",
+     "name",
+     "state"
+    ],
+    "title": "GoalProgress"
+   },
    "GoalResult": {
     "properties": {
      "item": {
@@ -6915,6 +7858,16 @@
      "explanation"
     ],
     "title": "GoalResult"
+   },
+   "GoalState": {
+    "type": "string",
+    "enum": [
+     "recovered",
+     "planned",
+     "on_hold",
+     "open"
+    ],
+    "title": "GoalState"
    },
    "GoalStatus": {
     "type": "string",
@@ -7202,6 +8155,173 @@
      "database"
     ],
     "title": "Health"
+   },
+   "HistoricalPlan": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/SavedPlanInfo"
+     },
+     "is_newest": {
+      "type": "boolean",
+      "title": "Is Newest"
+     },
+     "comparison": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanComparison"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan",
+     "is_newest",
+     "comparison"
+    ],
+    "title": "HistoricalPlan",
+    "description": "One version from the history. `plan.check.is_current` says whether it may be followed."
+   },
+   "HistoryEntry": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "cause": {
+      "$ref": "#/components/schemas/PlanCause"
+     },
+     "event": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/RouteRefused"
+         },
+         {
+          "$ref": "#/components/schemas/ItemRecovered"
+         },
+         {
+          "$ref": "#/components/schemas/ItemFound"
+         },
+         {
+          "$ref": "#/components/schemas/FactCorrected"
+         },
+         {
+          "$ref": "#/components/schemas/GoalsChanged"
+         },
+         {
+          "$ref": "#/components/schemas/PreferencesChanged"
+         }
+        ],
+        "discriminator": {
+         "propertyName": "type",
+         "mapping": {
+          "fact_corrected": "#/components/schemas/FactCorrected",
+          "goals_changed": "#/components/schemas/GoalsChanged",
+          "item_found": "#/components/schemas/ItemFound",
+          "item_recovered": "#/components/schemas/ItemRecovered",
+          "preferences_changed": "#/components/schemas/PreferencesChanged",
+          "route_refused": "#/components/schemas/RouteRefused"
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event"
+     },
+     "outcome": {
+      "$ref": "#/components/schemas/Outcome"
+     },
+     "headline": {
+      "type": "string",
+      "title": "Headline"
+     },
+     "totals": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Totals"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "steps": {
+      "type": "integer",
+      "title": "Steps"
+     },
+     "goals_planned": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Goals Planned"
+     },
+     "goals_blocked": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Goals Blocked"
+     },
+     "changes": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanChanges"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "rules_version": {
+      "type": "string",
+      "title": "Rules Version"
+     },
+     "rules_changed": {
+      "type": "boolean",
+      "title": "Rules Changed"
+     },
+     "is_newest": {
+      "type": "boolean",
+      "title": "Is Newest"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "created_at",
+     "cause",
+     "event",
+     "outcome",
+     "headline",
+     "totals",
+     "steps",
+     "goals_planned",
+     "goals_blocked",
+     "changes",
+     "as_of",
+     "rules_version",
+     "rules_changed",
+     "is_newest"
+    ],
+    "title": "HistoryEntry"
    },
    "HistorySummary": {
     "properties": {
@@ -7978,6 +9098,16 @@
     ],
     "title": "Plan"
    },
+   "PlanCause": {
+    "type": "string",
+    "enum": [
+     "first",
+     "event",
+     "case_edited",
+     "planned_again"
+    ],
+    "title": "PlanCause"
+   },
    "PlanChanges": {
     "properties": {
      "removed_actions": {
@@ -8087,6 +9217,23 @@
      "notifications"
     ],
     "title": "PlanChanges"
+   },
+   "PlanComparison": {
+    "properties": {
+     "previous": {
+      "$ref": "#/components/schemas/PreviousPlan"
+     },
+     "changes": {
+      "$ref": "#/components/schemas/PlanChanges"
+     }
+    },
+    "type": "object",
+    "required": [
+     "previous",
+     "changes"
+    ],
+    "title": "PlanComparison",
+    "description": "From an older plan to the newest one."
    },
    "PlanRequest": {
     "properties": {
@@ -8544,6 +9691,120 @@
      "plan"
     ],
     "title": "PreviousPlan"
+   },
+   "RecordEventRequest": {
+    "properties": {
+     "event": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/RouteRefused"
+       },
+       {
+        "$ref": "#/components/schemas/ItemRecovered"
+       },
+       {
+        "$ref": "#/components/schemas/ItemFound"
+       },
+       {
+        "$ref": "#/components/schemas/FactCorrected"
+       },
+       {
+        "$ref": "#/components/schemas/GoalsChanged"
+       },
+       {
+        "$ref": "#/components/schemas/PreferencesChanged"
+       }
+      ],
+      "title": "Event",
+      "discriminator": {
+       "propertyName": "type",
+       "mapping": {
+        "fact_corrected": "#/components/schemas/FactCorrected",
+        "goals_changed": "#/components/schemas/GoalsChanged",
+        "item_found": "#/components/schemas/ItemFound",
+        "item_recovered": "#/components/schemas/ItemRecovered",
+        "preferences_changed": "#/components/schemas/PreferencesChanged",
+        "route_refused": "#/components/schemas/RouteRefused"
+       }
+      }
+     },
+     "based_on": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Based On",
+      "description": "The `plan.version` that the user was looking at."
+     },
+     "request_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Request Id",
+      "description": "A new random UUID. Repeat it only when sending the same thing again."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "event",
+     "based_on",
+     "request_id"
+    ],
+    "title": "RecordEventRequest"
+   },
+   "RecordedEvent": {
+    "properties": {
+     "saved": {
+      "$ref": "#/components/schemas/SavedCase"
+     },
+     "event": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/RouteRefused"
+       },
+       {
+        "$ref": "#/components/schemas/ItemRecovered"
+       },
+       {
+        "$ref": "#/components/schemas/ItemFound"
+       },
+       {
+        "$ref": "#/components/schemas/FactCorrected"
+       },
+       {
+        "$ref": "#/components/schemas/GoalsChanged"
+       },
+       {
+        "$ref": "#/components/schemas/PreferencesChanged"
+       }
+      ],
+      "title": "Event",
+      "discriminator": {
+       "propertyName": "type",
+       "mapping": {
+        "fact_corrected": "#/components/schemas/FactCorrected",
+        "goals_changed": "#/components/schemas/GoalsChanged",
+        "item_found": "#/components/schemas/ItemFound",
+        "item_recovered": "#/components/schemas/ItemRecovered",
+        "preferences_changed": "#/components/schemas/PreferencesChanged",
+        "route_refused": "#/components/schemas/RouteRefused"
+       }
+      }
+     },
+     "previous": {
+      "$ref": "#/components/schemas/PreviousPlan"
+     },
+     "changes": {
+      "$ref": "#/components/schemas/PlanChanges"
+     }
+    },
+    "type": "object",
+    "required": [
+     "saved",
+     "event",
+     "previous",
+     "changes"
+    ],
+    "title": "RecordedEvent",
+    "description": "The case after the event, and how the plan changed."
    },
    "RemovalReason": {
     "type": "string",
@@ -9229,6 +10490,363 @@
     ],
     "title": "RuleStatus"
    },
+   "SaveCaseRequest": {
+    "properties": {
+     "case": {
+      "$ref": "#/components/schemas/CaseState"
+     },
+     "preferences": {
+      "$ref": "#/components/schemas/Preferences"
+     },
+     "incident": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IncidentType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "request_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Request Id",
+      "description": "A new random UUID. Repeat it only when sending the same thing again."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "case",
+     "preferences",
+     "request_id"
+    ],
+    "title": "SaveCaseRequest"
+   },
+   "SavedCase": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "scenario_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Id"
+     },
+     "scenario_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Title"
+     },
+     "incident": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IncidentType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     },
+     "case": {
+      "$ref": "#/components/schemas/CaseState"
+     },
+     "preferences": {
+      "$ref": "#/components/schemas/Preferences"
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SavedPlanInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "mode",
+     "scenario_id",
+     "scenario_title",
+     "incident",
+     "created_at",
+     "updated_at",
+     "expires_at",
+     "revision",
+     "case",
+     "preferences",
+     "plan"
+    ],
+    "title": "SavedCase"
+   },
+   "SavedCaseList": {
+    "properties": {
+     "retention_days": {
+      "type": "integer",
+      "title": "Retention Days"
+     },
+     "most_cases": {
+      "type": "integer",
+      "title": "Most Cases"
+     },
+     "cases": {
+      "items": {
+       "$ref": "#/components/schemas/SavedCaseSummary"
+      },
+      "type": "array",
+      "title": "Cases"
+     }
+    },
+    "type": "object",
+    "required": [
+     "retention_days",
+     "most_cases",
+     "cases"
+    ],
+    "title": "SavedCaseList",
+    "description": "Only the cases of the browser that asks."
+   },
+   "SavedCaseSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "scenario_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Title"
+     },
+     "incident": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IncidentType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CaseStatus"
+     },
+     "goals": {
+      "items": {
+       "$ref": "#/components/schemas/GoalProgress"
+      },
+      "type": "array",
+      "title": "Goals"
+     },
+     "applications_done": {
+      "type": "integer",
+      "title": "Applications Done"
+     },
+     "steps_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Steps Left"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "mode",
+     "scenario_title",
+     "incident",
+     "created_at",
+     "updated_at",
+     "expires_at",
+     "status",
+     "goals",
+     "applications_done",
+     "steps_left",
+     "days_left"
+    ],
+    "title": "SavedCaseSummary"
+   },
+   "SavedHistory": {
+    "properties": {
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryEntry"
+      },
+      "type": "array",
+      "title": "Entries"
+     },
+     "names": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Names"
+     }
+    },
+    "type": "object",
+    "required": [
+     "entries",
+     "names"
+    ],
+    "title": "SavedHistory"
+   },
+   "SavedPlanCheck": {
+    "properties": {
+     "is_current": {
+      "type": "boolean",
+      "title": "Is Current"
+     },
+     "case_changed": {
+      "type": "boolean",
+      "title": "Case Changed"
+     },
+     "rules_changed": {
+      "type": "boolean",
+      "title": "Rules Changed"
+     },
+     "verifications_changed": {
+      "type": "boolean",
+      "title": "Verifications Changed"
+     },
+     "changed_routes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Changed Routes"
+     },
+     "unusable_routes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unusable Routes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "is_current",
+     "case_changed",
+     "rules_changed",
+     "verifications_changed",
+     "changed_routes",
+     "unusable_routes"
+    ],
+    "title": "SavedPlanCheck",
+    "description": "Whether a saved plan may still be followed. Only if `is_current`."
+   },
+   "SavedPlanInfo": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "rules_version": {
+      "type": "string",
+      "title": "Rules Version"
+     },
+     "response": {
+      "$ref": "#/components/schemas/PlanResponse"
+     },
+     "check": {
+      "$ref": "#/components/schemas/SavedPlanCheck"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "created_at",
+     "rules_version",
+     "response",
+     "check"
+    ],
+    "title": "SavedPlanInfo"
+   },
    "ScenarioDetail": {
     "properties": {
      "id": {
@@ -9657,6 +11275,41 @@
     ],
     "title": "UnlockOptions",
     "description": "Smallest sets of items that would make a target reachable if the person had them."
+   },
+   "UpdateCaseRequest": {
+    "properties": {
+     "case": {
+      "$ref": "#/components/schemas/CaseState",
+      "description": "Complete. `history` changes only through events."
+     },
+     "preferences": {
+      "$ref": "#/components/schemas/Preferences"
+     },
+     "incident": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IncidentType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "based_on": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Based On",
+      "description": "The `revision` that the user edited."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "case",
+     "preferences",
+     "based_on"
+    ],
+    "title": "UpdateCaseRequest"
    },
    "Use": {
     "properties": {

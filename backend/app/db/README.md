@@ -1,16 +1,19 @@
 # Database
 
-PostgreSQL 17 keeps recovery sessions: the confirmed case, every plan, every event. Planning does not need it. The endpoints under `/api/v1` keep nothing and work without a database.
+PostgreSQL 17 keeps the cases that people choose to save: the confirmed case, every plan, every event. Only the endpoints under `/api/v1/sessions` use it ([contract](../api/README.md#saved-cases)). Everything else, planning included, keeps nothing and works without a database.
 
-**State:** storage works and is tested, but only Python code in this backend can reach it. No endpoint and no page uses it yet. See [Ownership](#ownership).
+In code a saved case is a *recovery session*. In the app it is called a case.
 
 | Part | Task |
 |---|---|
 | [session.py](session.py) | Connection pool, transactions, errors, status |
 | [models.py](models.py) | Tables. Used only inside this folder |
-| [repository.py](repository.py) | Reads and writes one session, inside a transaction |
+| [repository.py](repository.py) | Checks the key, then reads and writes the sessions of one browser, inside a transaction |
 | [records.py](records.py) | What the rest of the app gets instead of table rows |
 | [../services/recovery_sessions.py](../services/recovery_sessions.py) | Create, load, edit, plan, record an event, history, delete |
+| [../services/saved_cases.py](../services/saved_cases.py) | Shapes sessions for the API |
+| [../api/sessions.py](../api/sessions.py) | Endpoints, cookie, protection against other websites |
+| [../cleanup_sessions.py](../cleanup_sessions.py) | Deletes expired sessions |
 | [../rules/snapshot.py](../rules/snapshot.py) | Copy and hash of the rules a plan used |
 | [../../migrations/](../../migrations/) | Alembic, the only thing that creates or changes tables |
 
@@ -19,20 +22,22 @@ SQLAlchemy runs synchronously with Psycopg 3, like the rest: planning is CPU wor
 ## Tables
 
 ```
-recovery_sessions --< case_revisions --< plans --< plan_options --< plan_actions
-                                          |  \
-                       rule_catalogues >--+   replanning_events (from one plan to the next)
+session_owners --< recovery_sessions --< case_revisions --< plans --< plan_options --< plan_actions
+                                                             |  \
+                                          rule_catalogues >--+   replanning_events (from one plan
+                                                                 to the next)
 ```
 
 | Table | One row is | Key |
 |---|---|---|
-| `recovery_sessions` | A person's stored case: dataset, scenario, hash of the access key | UUID |
+| `session_owners` | One browser: hash of its access key, expiry | UUID; the hash is unique |
+| `recovery_sessions` | A saved case: owner, dataset, scenario, kind of incident, last use, expiry | UUID; owner and request ID are unique |
 | `case_revisions` | The complete confirmed case and preferences at one time | session, number |
 | `rule_catalogues` | The rules as they were, shared by all sessions | SHA-256 of the content |
 | `plans` | One planning result: which case, which rules, which day, outcome | UUID; session and version are unique |
 | `plan_options` | The recommended plan (rank 0) or an alternative, with its totals | plan, rank |
 | `plan_actions` | One step: route, day, order within the day, duration (0 = at once) | plan, rank, number |
-| `replanning_events` | What happened between two plans, and what changed | session, resulting version |
+| `replanning_events` | What happened between two plans, and what changed | session, resulting version; session and request ID are unique |
 
 Documents held, answers and goals are in the case. Finished and refused applications are in the `history` of the case. So they have no tables of their own.
 
@@ -46,9 +51,9 @@ Documents held, answers and goals are in the case. Finished and refused applicat
 - A session, its plans and their rules have the same dataset. Real and fictional rules cannot mix.
 - Rules used by a plan cannot be deleted.
 - Days and durations are not negative, versions are unique, and each route occurs once per plan.
-- Deleting a session deletes everything in it, and nothing else.
+- Deleting a session deletes everything in it, and nothing else. Deleting an owner deletes its sessions.
 
-Times are stored with a time zone and read as UTC. All lookups start from a session or a plan and use the index of a key, so there are no other indexes. Add one on `updated_at` together with automatic deletion.
+Times are stored with a time zone and read as UTC. All lookups start from an owner, a session or a plan and use the index of a key. Cleaning up uses an index on `expires_at`.
 
 ## Rules of a saved plan
 
@@ -60,15 +65,20 @@ A saved plan was right for its day. When it is loaded, `PlanCheck` compares it w
 - `changed_routes`: the rule of a step reads differently now.
 - `unusable_routes`: the rule of a step is gone, no longer verified, or its check is too old.
 
-An event on a plan that is not current is refused with `PlanOutdated`. Make a new plan first; the old one stays in the history. Before saving, every step is checked once more against the verified rules.
+An event on a plan that is not current is refused with `PlanOutdated`. Make a new plan first; the old one stays in the history. The app says why the plan is out of date and offers this in one step. Nothing is planned again without being asked. Before saving, every step is checked once more against the verified rules.
 
 ## Saving
 
-Each write reads in one short transaction, plans without any connection, and saves everything in a second transaction. If the case or the newest plan has changed in between, it saves nothing and raises `SessionChanged`. Edits and events name the revision or version they are based on, so a double click counts once.
+Each write reads in one short transaction, plans without any connection, and saves everything in a second transaction. If the case or the newest plan has changed in between, it saves nothing and raises `SessionChanged`. Edits and events name the revision or version they are based on, so nothing is overwritten unseen. Each writer locks the row of its browser first, so two requests of one browser cannot overlap.
+
+Saving a case and recording an event also carry a `request_id`. If the answer was lost and the app sends the same request again, it gets the first result and nothing is stored twice.
 
 | Error | Meaning |
 |---|---|
-| `SessionNotFound` | No such session, or the wrong key. The two look the same on purpose |
+| `OwnerNotFound` | The key is missing, unknown or expired |
+| `SessionNotFound` | No such session, somebody else's, or expired. They look the same on purpose |
+| `RequestReused` | A `request_id` came back with other content |
+| `TooManySessions` | The browser has saved `SESSIONS_PER_BROWSER` cases |
 | `SessionChanged` | Something else was saved first. Load again |
 | `PlanOutdated` | No plan for the current case and rules. Plan first |
 | `InvalidCase` | The case or event does not fit the rules. Nothing was saved |
@@ -79,19 +89,45 @@ One exception: if the connection breaks during the commit itself, the data may h
 
 ## Ownership
 
-The app has no accounts, so a session is protected by an **access key**: 256 random bits, returned once by `create`. Only its SHA-256 hash is stored. The session ID alone opens nothing, a wrong key looks like a missing session, and no function lists sessions. A lost key cannot be replaced.
+There are no accounts. The first case that a browser saves gives it an **access key**: 256 random bits, in a cookie. The key opens all cases of that browser and no others. The database has only its SHA-256 hash.
 
-There are no HTTP endpoints yet, because these decisions belong to the next phase:
+| Property | Why |
+|---|---|
+| `HttpOnly` | No script can read it. The app never has the key in `localStorage`, `sessionStorage`, an address or a message |
+| `SameSite=Strict` | Not sent with requests that start on another website |
+| `Secure`, name `__Host-deadlock_key` | Only over HTTPS, and only set by exactly this host |
+| `Max-Age` | `SESSION_RETENTION_DAYS`, renewed by use |
 
-1. **Where the browser keeps the key.** Recommended: a `Secure`, `HttpOnly`, `SameSite` cookie, never the address or `localStorage`. The frontend and the API then need the same site, and writes need protection against cross-site requests.
-2. **Limits** on creating sessions and on wrong keys.
-3. **Retention**, see below.
+- **A case ID is not a secret and opens nothing.** Every query starts from the owner of the key. Somebody else's case, an expired one and an invented ID give the same answer.
+- **The key comes first.** When somebody chooses to save, the app first asks for a key (`POST /key`), then sends the case. If the answer to the save is lost, the browser already has the key, so sending it again finds the first copy. A key that is not used within a day expires.
+- **No adopted keys.** A key that the server does not know is replaced by a new one, so nobody can plant theirs.
+- **Requests from other websites are refused.** Every change needs an `Origin` from `CORS_ORIGINS`, and no request may be marked cross-site by the browser. CORS does not allow cookies.
+- **Deleting the last case** deletes the key, here and in the browser.
+- **A lost key cannot be replaced.** Deleting the cookies of the site, a private window or another device means that nobody can open the case any more. The app says so before saving.
+- Everybody who uses the same browser profile can open its cases. The app says that, too.
 
-Accounts can follow without changing the plans: add an `accounts` table and a nullable `account_id` on `recovery_sessions`. Signing in then replaces the key for sessions that the person has claimed with their key.
+### One address for the website and the API
+
+The cookie belongs to the website, so the browser asks the website for `/api/v1/sessions`, and Next.js passes that on to the backend (`rewrites` in [next.config.ts](../../../frontend/next.config.ts)). It works with different ports and needs no cross-site cookies. In production, a reverse proxy can do the same.
+
+**Local exception:** if every address in `CORS_ORIGINS` is `http://localhost`, `http://127.0.0.1` or `http://[::1]`, the cookie is called `deadlock_key` and lacks `Secure`, because there is no HTTPS. Any other address switches the protection on. There is no setting to turn it off.
+
+Accounts can follow without changing the plans: add a nullable `account_id` to `session_owners`.
+
+## Retention
+
+A case is deleted `SESSION_RETENTION_DAYS` (default 30) after its last use. Opening it or changing it counts as use, looking at the list does not. An expired case cannot be opened, even before it is removed. The app shows the date, and people can delete a case themselves at any time.
+
+```bash
+.venv/Scripts/python.exe -m app.cleanup_sessions --dry-run   # only counts
+.venv/Scripts/python.exe -m app.cleanup_sessions             # deletes what has expired, nothing else
+```
+
+Nothing runs this by itself. Schedule it once a day, for example with the Windows Task Scheduler or cron. Copies of rules are kept: they contain nothing about people.
 
 ## Privacy
 
-Stored: known document, question and route IDs, yes/no answers and numbers up to 999, amounts, days, visits, and results calculated from them.
+Stored: known document, question and route IDs, yes/no answers and numbers up to 999, the kind of incident (one of four), amounts, days, visits, and results calculated from them. Nothing is stored before the person has read this in the app and chosen to save.
 
 Never stored: ID numbers, names, contact details, scans, descriptions, AI answers, access keys. There is no column for free text; a test lists every text column. IDs are checked against the rules before anything is written, so something shaped like a PAN is refused. Amounts have at most 9 digits.
 
@@ -101,11 +137,18 @@ A case still says that somebody lost their documents, and in what situation they
 - PostgreSQL writes a refused row to its own log. [scripts/common.ps1](../../../scripts/common.ps1) therefore starts it with `log_error_verbosity=terse`. **Set the same on any other server**, which needs no restart: `ALTER SYSTEM SET log_error_verbosity = 'terse'`, then `SELECT pg_reload_conf()`. Check it with `SHOW log_error_verbosity`. Older log files keep what they contain.
 - `rule_catalogues` contains `verified_by`, the name of the person who checked a rule, as the YAML files do. The API does not show it.
 
-**Before real people use this:** decide how long a session is kept (for example 90 days after `updated_at`), delete expired ones automatically, let people delete their own, include backups in both, encrypt the connection and the disk, and give the app a role that is not a superuser.
+**Before real people use this**
+
+- HTTPS for the website, and only its address in `CORS_ORIGINS`.
+- A limit on requests per address at the reverse proxy. The app limits cases per browser, not the number of browsers.
+- `cleanup_sessions` once a day.
+- Backups that also expire. A deleted case stays in them until then.
+- An encrypted connection and disk, and a database role that is not a superuser.
+- No cookies or bodies in the logs of the proxy.
 
 ## Settings
 
-In `backend/.env`, see [.env.example](../../.env.example). Only `DATABASE_URL` is needed.
+`SESSION_RETENTION_DAYS` (30) and `SESSIONS_PER_BROWSER` (20) are described above. In `backend/.env`, see [.env.example](../../.env.example). Only `DATABASE_URL` is needed.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -135,7 +178,7 @@ cd /c/dev/deadlock/backend
 .venv/Scripts/python.exe -m alembic upgrade head    # create or update the tables
 .venv/Scripts/python.exe -m alembic check           # do the models match?
 
-# Is everything working? Saves, replans and deletes one fictional session.
+# Without the app: saves, replans and deletes one fictional session.
 .venv/Scripts/python.exe -m app.storage_walkthrough
 
 # Tests
@@ -143,7 +186,13 @@ cd /c/dev/deadlock/backend
 .venv/Scripts/python.exe -m pytest -m "not db"      # needs no database
 ```
 
-To change a table, edit `models.py`, then run `alembic revision --autogenerate --rev-id 0003 -m "what changes"` and read the result. Alembic does not notice changed check constraints; a test does. `alembic downgrade 0001` drops all tables, and refuses while any session is stored.
+To change a table, edit `models.py`, then run `alembic revision --autogenerate --rev-id 0004 -m "what changes"` and read the result. Alembic does not notice changed check constraints; a test does. `alembic downgrade 0001` drops all tables, and refuses while any session is stored.
+
+| Revision | Change |
+|---|---|
+| `0001` | Empty baseline |
+| `0002` | Sessions, revisions, plans, events, rule copies |
+| `0003` | `session_owners`: one key for all cases of a browser. Also expiry, incident and request IDs. Existing sessions keep their key; their time starts at the upgrade. `downgrade 0002` keeps them, too |
 
 ## Tests
 
@@ -152,13 +201,16 @@ To change a table, edit `models.py`, then run `alembic revision --autogenerate -
 | `tests/test_database_settings.py` | Settings, safeguards, boundaries, privacy. No database |
 | `tests/test_migrations.py` | Upgrade, downgrade, and whether migrations match the models |
 | `tests/test_recovery_sessions.py` | Service, repository and constraints |
+| `tests/test_sessions_api.py` | Endpoints, cookie, strangers, other websites, two tabs, expiry, clean-up, no database |
 | `tests/test_health.py` | `/health` over HTTP |
+| `frontend/e2e/saved.mjs` | The whole story in real browsers, with restarts and failures. See the [README](../../../README.md#check-before-committing) |
 
 Tests marked `db` use real PostgreSQL, not SQLite or a mock. Each run creates its own database `deadlock_test_<random>` on the server in `DATABASE_URL`, and drops it at the end. They never open the configured database. They refuse any server that is not on this computer, and any database with another name. The role needs the right to create databases.
 
 ## Limits
 
-- Nothing deletes old sessions or unused copies of rules yet.
+- The history starts when a case is saved. What happened before in the tab is in the case, but not as separate plans.
+- Unused copies of rules are not deleted.
 - Each plan stores its complete result: about 40 kB for a demonstration and 160 kB for a case with real rules, before PostgreSQL compresses it.
 - "Never changed" is a property of the code. Somebody with access to the database can change rows.
 - Applications in progress cannot be stored, because the planner does not know them yet.

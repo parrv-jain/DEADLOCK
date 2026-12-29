@@ -12,7 +12,7 @@ from sqlalchemy import Text, make_url
 import app
 from app.config import BACKEND_DIR, Settings
 from app.db.base import Base
-from app.db.models import SessionRow
+from app.db.models import OwnerRow
 from app.db.session import Database, DatabaseNotConfigured, DatabaseUnavailable, build_engine
 from app.schemas.case import CaseState, ItemRecovered
 
@@ -61,7 +61,8 @@ def test_database_is_optional(url: str | None):
 
 def test_example_file_names_every_database_setting_and_no_secret():
     text = (BACKEND_DIR / ".env.example").read_text(encoding="utf-8")
-    names = {name.upper() for name in Settings.model_fields if name.startswith("database_")}
+    ours = ("database_", "session")
+    names = {name.upper() for name in Settings.model_fields if name.startswith(ours)}
     assert names <= set(re.findall(r"^([A-Z_]+)=", text, re.MULTILINE))
     assert re.search(r"^DATABASE_URL=.*:CHANGE_ME@", text, re.MULTILINE)
     assert re.search(r"^GEMINI_API_KEY=$", text, re.MULTILINE)
@@ -98,7 +99,7 @@ def test_database_tests_stay_on_this_computer():
 # Boundaries
 
 
-def test_only_the_session_service_and_health_use_the_database():
+def test_planning_and_extraction_know_nothing_of_the_database():
     root = Path(app.__file__).parent
     users = set()
     for file in root.rglob("*.py"):
@@ -110,18 +111,25 @@ def test_only_the_session_service_and_health_use_the_database():
     outside = {user for user in users if not user.startswith("db/")}
     assert outside == {
         "main.py",  # Closes the connections at the end.
+        "cleanup_sessions.py",
         "api/health.py",
+        "api/sessions.py",
         "services/recovery_sessions.py",
+        "services/saved_cases.py",
         "storage_walkthrough.py",
     }
 
 
-def test_no_http_route_reaches_a_stored_session():
+def test_every_address_is_known():
+    """Everything under `sessions` needs a key: see test_sessions_api.py."""
     from app.main import app as api
 
-    paths = set(api.openapi()["paths"])
-    assert not {path for path in paths if "session" in path}
-    assert paths == {
+    saved = "", "/{case_id}", "/{case_id}/plans", "/{case_id}/plans/{version}"
+    assert set(api.openapi()["paths"]) == {
+        *(f"/api/v1/sessions{path}" for path in saved),
+        "/api/v1/sessions/key",
+        "/api/v1/sessions/{case_id}/events",
+        "/api/v1/sessions/{case_id}/history",
         "/health",
         *(
             f"/api/v1/{name}"
@@ -146,6 +154,7 @@ def test_there_is_no_column_for_free_text():
         "rule_catalogues.dataset",
         "recovery_sessions.dataset",
         "recovery_sessions.scenario_id",
+        "recovery_sessions.incident",
         "plans.dataset",
         "plans.catalogue_hash",
         "plans.outcome",
@@ -154,7 +163,12 @@ def test_there_is_no_column_for_free_text():
         "plan_actions.item_id",
         "replanning_events.event_type",
     }
-    assert "access_key" not in SessionRow.__table__.columns
+    assert {column.name for column in OwnerRow.__table__.columns} == {
+        "id",
+        "key_hash",
+        "created_at",
+        "expires_at",
+    }
 
 
 @pytest.mark.parametrize(

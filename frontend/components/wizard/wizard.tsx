@@ -9,7 +9,7 @@ import { DescribeForm } from "@/components/describe/describe-form";
 import { MethodPicker } from "@/components/describe/method-picker";
 import { ReviewPanel } from "@/components/describe/review-panel";
 import { ModeBanner } from "@/components/mode-banner";
-import { Loading, Problem } from "@/components/ui/basics";
+import { Loading, Notice, Problem } from "@/components/ui/basics";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ConfirmStep,
@@ -80,6 +80,10 @@ export function Wizard() {
     if (await sessionStore.confirm()) router.push("/plan");
   }
 
+  async function reload(id: string) {
+    if (await sessionStore.openSaved(id)) router.push("/plan");
+  }
+
   const demonstrationOnly =
     ai.data !== null &&
     ai.data.available &&
@@ -104,6 +108,16 @@ export function Wizard() {
   return (
     <>
       <ModeBanner mode={draft.case.mode} scenario={draft.scenario} />
+      {draft.editing && (
+        <EditingNotice
+          gone={draft.editing.gone}
+          busy={pending !== null}
+          onCancel={() => {
+            sessionStore.cancelEditing();
+            router.push("/plan");
+          }}
+        />
+      )}
       <Progress step={step} onGo={goTo} />
       <h1
         ref={heading}
@@ -198,7 +212,18 @@ export function Wizard() {
         {problem && !describing && (
           <Problem
             problem={problem}
-            note="Nothing is lost. You can try again."
+            note={
+              problem.kind === "conflict"
+                ? "Your answers here are not saved. Loading the newest version replaces them."
+                : problem.kind === "gone"
+                  ? "Your answers are still here, in this tab."
+                  : "Nothing is lost. You can try again."
+            }
+            onReload={
+              problem.kind === "conflict" && draft.editing
+                ? () => void reload(draft.editing!.id)
+                : undefined
+            }
             onDismiss={sessionStore.dismissProblem}
           />
         )}
@@ -218,7 +243,9 @@ export function Wizard() {
               {pending
                 ? `${pending}…`
                 : last
-                  ? "This is right, make my plan"
+                  ? draft.editing && !draft.editing.gone
+                    ? "This is right, save and plan again"
+                    : "This is right, make my plan"
                   : "Continue"}
             </Button>
           )}
@@ -242,6 +269,45 @@ export function Wizard() {
         </div>
       </div>
     </>
+  );
+}
+
+function EditingNotice({
+  gone,
+  busy,
+  onCancel,
+}: {
+  gone: boolean;
+  busy: boolean;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="mt-4">
+      <Notice
+        tone="pending"
+        title={
+          gone
+            ? "The saved case can no longer be opened"
+            : "You are changing a saved case"
+        }
+        action={
+          !gone && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={onCancel}
+            >
+              Leave it as it was
+            </Button>
+          )
+        }
+      >
+        {gone
+          ? "If you go on, you get a plan in this tab only. You can save it again as a new case."
+          : "Nothing is changed until you confirm at the last step. Your earlier plans stay in the history."}
+      </Notice>
+    </div>
   );
 }
 

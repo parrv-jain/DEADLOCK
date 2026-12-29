@@ -59,7 +59,7 @@ backend/
     engine/       PURE planning code: graph, reachability, optimizer, deadlock
     extraction/   Redaction, LLM adapter, extraction schema
     rules/        YAML loading and validation
-    db/           Connection, tables, repository; only the session service uses it
+    db/           Connection, tables, repository; only saved cases use it
     schemas/      API request/response models
     config.py
   live/           Opt-in checks that ask the real Gemini service
@@ -82,7 +82,7 @@ docs/             Research report, scheduling design, and the generated lists of
 
 **The API is stateless.** Each request carries the whole case, and it must keep working without a database or an LLM key. Contract: [backend/app/api/README.md](backend/app/api/README.md).
 
-**Stored sessions** (`services/recovery_sessions.py`, [design](backend/app/db/README.md)) are internal. Do not add an endpoint for them before the owner's key has a safe way to the browser. A session ID alone never gives access. Plan outside transactions. Stored rule copies explain old plans and are never used for planning. No column for free text.
+**Saved cases** (`api/sessions.py`, `services/recovery_sessions.py`, [design](backend/app/db/README.md)) are the only part that needs the database. Only on the user's request is a case saved. The browser's key is an `HttpOnly` cookie: never put it in a body, address, log or browser storage. The frontend reaches these endpoints only through its own address (`rewrites` in `next.config.ts`). A session ID alone never gives access. Every new endpoint needs the ownership and origin checks, and an entry in `every_request` in `test_sessions_api.py`. Plan outside transactions. Stored rule copies explain old plans and are never used for planning. No column for free text.
 
 ## Domain model
 
@@ -128,7 +128,7 @@ Dashboard buckets: **Do Now** = in the plan and all requirements held (including
 - The manual checklist must work with no API key or when the LLM fails.
 - Every finding needs a quote that occurs in the text. IDs outside the selected dataset are left out.
 - The model writes no sentence that a user sees. Messages are fixed, in `extraction/wording.py`; a new catalogue question needs its translation there.
-- The description and the suggestions stay in memory in the browser, never in its storage.
+- The description and the suggestions are never saved with a case. They stay in memory in the browser, never in its storage.
 - Only fictional demonstrations may be described while `AI_REAL_CASES` is false, its default. The server enforces it. Change it only when the user says that the provider's terms and billing were reviewed.
 - Suggestions pass two confirmations: the review, then the whole case. Earlier answers win until the user changes them.
 - Design, privacy and provider details: [backend/app/extraction/README.md](backend/app/extraction/README.md).
@@ -177,6 +177,7 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 - After changing `optimizer.py`, `schedule.py` or `plan_check.py`, run `python -m tests.mutations` (minutes) and, if speed may change, `python -m benchmarks.scheduling`, both from `backend`.
 - After changing a table, add an Alembic migration. Never call `create_all` in the app. Tests marked `db` create and drop their own database; never point them at another one.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
+- Saved cases in real browsers: `python -m tests.saved_cases_stack` and `npm run test:e2e:saved`, see the README. It has its own database.
 - Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.
 - Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.

@@ -4,7 +4,7 @@ import logging
 import traceback
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.db.base import Base
 from app.db.models import PlanActionRow, PlanOptionRow, PlanRow, RuleCatalogueRow, SessionRow
-from app.db.repository import OpenSession, SessionNotFound, UnreadableRecord
+from app.db.repository import OpenSession, OwnerNotFound, SessionNotFound, UnreadableRecord
 from app.db.session import Database, DatabaseError, DatabaseUnavailable, build_engine
 from app.engine.case import Mode
 from app.engine.plan_results import Outcome
@@ -44,6 +44,7 @@ from app.services.recovery_sessions import (
 pytestmark = pytest.mark.db
 REFUSAL = RouteRefused(type="route_refused", route="birth_record_express")
 FASTEST = Preferences()
+LATE = datetime(2100, 1, 1, tzinfo=UTC)
 type Owner = tuple  # Session ID and access key.
 
 
@@ -133,7 +134,8 @@ def test_every_demonstration_is_stored_exactly(sessions: RecoverySessions, scena
     saved = sessions.make_plan(*owner)
     loaded = sessions.plan(*owner, 1)
     assert loaded.plan == saved
-    assert loaded.check == recovery_sessions.PlanCheck(True, (), ())
+    assert loaded.check == recovery_sessions.PlanCheck()
+    assert loaded.check.is_current
 
     result = saved.response.result
     plans = [plan for plan in (result.plan, *result.alternatives) if plan]
@@ -300,10 +302,13 @@ def test_only_the_key_of_a_session_opens_it(sessions: RecoverySessions, engine: 
     ]
     messages = set()
     for action in actions:
-        for stranger in ((mine[0], other[1]), (mine[0], ""), (uuid4(), mine[1])):
+        for stranger in ((mine[0], other[1]), (uuid4(), other[1]), (uuid4(), mine[1])):
             with pytest.raises(SessionNotFound) as error:
                 action(*stranger)
             messages.add(str(error.value))
+        for session_id in (mine[0], uuid4()):
+            with pytest.raises(OwnerNotFound):
+                action(session_id, "not a key")
     assert len(messages) == 1  # A stranger cannot tell whether the session exists.
     assert count(engine, "recovery_sessions") == 2
     assert count(engine, "case_revisions") == 2
@@ -329,7 +334,7 @@ def test_deleting_removes_one_session_and_no_rules(sessions: RecoverySessions, e
 
     sessions.delete(*mine)
 
-    with pytest.raises(SessionNotFound):
+    with pytest.raises(OwnerNotFound):  # It was the last one, so its key is gone as well.
         sessions.load(*mine)
     assert sessions.history(*other) == kept
     assert str(mine[0]) not in stored_text(engine)
@@ -586,7 +591,9 @@ def test_errors_and_logs_contain_no_case(
     sessions.make_plan(*owner)
     secret = "SECRET_VALUE_OF_A_CASE"
     with pytest.raises(DatabaseError) as error, database.transaction() as db:
-        db.add(SessionRow(access_key_hash=bytes(32), dataset="official", scenario_id=secret))
+        db.add(
+            SessionRow(owner_id=uuid4(), dataset="official", scenario_id=secret, expires_at=LATE)
+        )
     assert str(error.value) == "IntegrityError 23514"
     assert secret not in "".join(traceback.format_exception(error.value))
     assert "INSERT INTO recovery_sessions" in caplog.text  # Statements are logged on request,
@@ -657,7 +664,11 @@ UPDATE_ACTION = "UPDATE plan_actions SET {change} WHERE plan_id = :plan AND rank
             "UPDATE recovery_sessions SET updated_at = created_at - interval '1 day'",
             "ck_recovery_sessions_updated_at",
         ),
-        ("UPDATE recovery_sessions SET access_key_hash = ''", "access_key_hash"),
+        ("UPDATE session_owners SET key_hash = ''", "ck_session_owners_key_hash"),
+        ("UPDATE session_owners SET key_hash = decode(repeat('00', 32), 'hex')", "key_hash"),
+        ("UPDATE recovery_sessions SET owner_id = :nobody", "fk_recovery_sessions_owner_id"),
+        ("UPDATE recovery_sessions SET incident = 'a long story'", "ck_recovery_sessions_incident"),
+        ("UPDATE recovery_sessions SET expires_at = created_at", "ck_recovery_sessions_expires"),
         ("UPDATE case_revisions SET case_state = NULL", "case_state"),
         ("UPDATE case_revisions SET case_state = '[]'", "ck_case_revisions_case_state"),
         (UPDATE_ACTION.format(change="duration_days = -1"), "ck_plan_actions_duration_days"),
