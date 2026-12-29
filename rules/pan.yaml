@@ -1,0 +1,113 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: pan_reprint_protean
+    title: Reprint a PAN card through Protean
+    obtains: PAN_CARD
+    jurisdiction: national
+    office: Protean PAN services (online)
+    eligibility:
+      - {fact: PAN_FROM_PROTEAN, equals: true}
+    requires:
+      - purpose: Identify your PAN record
+        items: [PAN_NUMBER_KNOWN]
+    sources:
+      - url: https://tinpan.proteantech.in/faqs/pan/faq-pan-reqfornewpan.html
+        title: Reprint of PAN Card, Change or Correction in PAN Data, Protean
+        wording: >-
+          This facility is only available for those PAN holders whose latest PAN application was processed
+          through Protean e-Gov and / or e-Filing portal of Income Tax Department. There is no requirement of
+          submitting any application form along with supporting documents for processing this PAN card reprint
+          request.
+    fee: {paise: 5000, basis: official}
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Open the PAN reprint page on the Protean website.
+      - Check that the address on record is one where you can receive post.
+      - Pay online.
+    limitations:
+      - Only when nothing on the card has to change.
+      - The card goes to the address on record. The fee is Rs 959 for an address outside India.
+    open_questions:
+      - The page does not give a delivery time.
+      - Which details does the form ask for? The UTIITSL form asks for the Aadhaar number too.
+    status: draft
+
+  - id: pan_reprint_utiitsl
+    title: Reprint a PAN card through UTIITSL
+    obtains: PAN_CARD
+    jurisdiction: national
+    office: UTIITSL PAN services (online)
+    eligibility:
+      - {fact: PAN_FROM_UTIITSL, equals: true}
+    requires:
+      - purpose: PAN
+        items: [PAN_NUMBER_KNOWN]
+      - purpose: Aadhaar number
+        items: [AADHAAR_NUMBER_KNOWN]
+    sources:
+      - url: https://www.pan.utiitsl.com/PAN_ONLINE/reprintHome
+        title: Facility for reprint PAN Card, UTIITSL
+        wording: >-
+          This facility is available for the users where in PAN application processed and PAN card is
+          dispatched through UTIITSL or PAN is obtained using Instant e-PAN facility through Income Tax
+          Department. To avail this facility, the applicants need to apply and pay by making an online fee
+          payment of Rs.50.00 (inclusive of taxes) for delivery to an Indian address.
+    fee: {paise: 5000, basis: official}
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Open the PAN reprint page on the UTIITSL website.
+      - Fill in the form and pay online.
+    limitations:
+      - Only when nothing on the card has to change.
+      - The card goes to the address on record. The fee is Rs 959 for an address outside India.
+    open_questions:
+      - The page does not give a delivery time.
+      - The Aadhaar field is on the form but is not clearly marked as compulsory.
+    status: draft
+
+  - id: pan_new_card_same_number
+    title: Apply for a new PAN card with documents
+    obtains: PAN_CARD
+    jurisdiction: national
+    office: Protean PAN services
+    eligibility:
+      - {fact: HAS_PAN, equals: true}
+    requires:
+      - purpose: Proof of identity
+        items: [AADHAAR_CARD, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, RATION_CARD]
+      - purpose: Proof of address
+        items: [AADHAAR_CARD, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, ELECTRICITY_BILL, WATER_BILL, LANDLINE_BILL]
+      - purpose: Proof of date of birth
+        items: [AADHAAR_CARD, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, DRIVING_LICENCE, DRIVING_LICENCE_COPY, PASSPORT, PASSPORT_COPY, SCHOOL_CERTIFICATE, BIRTH_CERTIFICATE]
+      - purpose: Proof of PAN, or a police report of its loss
+        items: [PAN_CARD_COPY, PAN_INTIMATION_LETTER, POLICE_FIR]
+    sources:
+      - url: https://tinpan.proteantech.in/services/pan/instructionscorr.html
+        title: Instructions for PAN Correction, Protean
+        wording: >-
+          In case of loss of PAN card, a copy of FIR to be submitted along with this form. If proof of PAN (as
+          stated above) is not submitted, the application will be processed on a 'good effort' basis even
+          without a copy of FIR.
+      - url: https://tinpan.proteantech.in/faqs/pan/faq-pan-reqfornewpan.html
+        title: Reprint of PAN Card, Change or Correction in PAN Data, Protean
+        wording: >-
+          PAN applications submitted Online using physical mode (i.e. Physical documents forwarded to Protean
+          e-Gov.) Dispatch of physical PAN Card in India (Communication address is Indian address) 107
+    fee: {paise: 10700, basis: official}
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Fill in "Request for New PAN Card or/and Changes or Correction in PAN Data".
+      - Attach copies of your proofs and post them to Protean.
+    limitations:
+      - This gives a new card with the same PAN. It is not a new PAN.
+      - More documents are accepted than are listed here. The ration card must carry your photograph.
+      - Without proof of PAN or an FIR, Protean may still try, but the fee is lost if the details do not match.
+    open_questions:
+      - Is the Delhi Police online Lost Report accepted in place of an FIR?
+      - The pages do not give a processing time.
+    status: draft

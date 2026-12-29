@@ -75,10 +75,11 @@ rules/            Rule YAML files, the source of truth
 
 ## Domain model
 
-- **Item**: anything that can satisfy a requirement: a document in a given form (original, photocopy, digital copy), another piece of evidence, or a yes/no fact.
+- **Item**: anything that can satisfy a requirement: a document in a given form (original, photocopy, digital copy), another piece of evidence, a fact about the person (yes/no or a number), or a benefit such as disaster relief.
 - **Route**: one official way to obtain an item. An item with several routes is an **OR**: any route works.
 - **Requirement group**: "at least *k* of these items". A route needs **all** its groups (**AND**). Some offices do not accept one item for two groups; this is stated per route.
-- **Rule**: a route plus its groups, office, fee, visits, duration, jurisdiction, source and status.
+- **Eligibility**: conditions on facts that decide whether a route applies to a person. They filter routes before planning; they are not steps.
+- **Rule**: a route plus its eligibility, groups, office, fee, visits, duration, jurisdiction, source and status.
 - **Case**: confirmed facts, target items, preference and event log.
 - **Plan**: an immutable, versioned result. Replanning creates a new version.
 

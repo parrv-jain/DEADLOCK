@@ -1,0 +1,35 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: bank_passbook_duplicate_sbi
+    title: Get a duplicate SBI passbook
+    obtains: BANK_PASSBOOK
+    jurisdiction: national
+    office: Your State Bank of India branch
+    eligibility:
+      - {fact: HAS_SBI_ACCOUNT, equals: true}
+    requires: []
+    sources:
+      - url: https://sbi.bank.in/web/personal-banking/accounts/saving-account/savings-bank-rulesabridged
+        title: Savings Bank Rules (abridged), State Bank of India
+        wording: >-
+          Duplicate in lieu of the lost or mutilated pass book may be issued on receipt of a written request from
+          the account holder after necessary enquiries, completion of formalities and recovery of prescribed
+          charges.
+      - url: https://sbi.bank.in/documents/16012/76239/Annexure+30.09.2024.pdf/9b8f03ee-8845-de32-906b-df3dd5bb58e9?t=1731073566326
+        title: Service charges, State Bank of India
+        wording: 100/- + GST for issue of duplicate passbook.
+    fee: {paise: 10000, basis: official}
+    duration: null
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Write a request for a duplicate passbook.
+      - Take it to your branch and pay the charge.
+    limitations:
+      - GST is added to the Rs 100 charge.
+      - Only for State Bank of India. Other banks set their own rules.
+    open_questions:
+      - The rules mention "necessary enquiries" and "formalities" without listing them. Which identity proof does the branch ask for?
+      - The page does not state a time.
+    status: draft

@@ -1,0 +1,63 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+items:
+  # Documents people recover
+  - {id: AADHAAR_CARD, name: "Aadhaar card", description: "Aadhaar letter or PVC card issued by UIDAI.", kind: document, form: original}
+  - {id: BIRTH_CERTIFICATE, name: "Birth certificate", description: "Certificate issued by the local registrar of births.", kind: document, form: original}
+  - {id: PAN_CARD, name: "PAN card", description: "Income tax identity card.", kind: document, form: original}
+  - {id: VOTER_ID, name: "Voter ID card", description: "Elector's photo identity card (EPIC).", kind: document, form: original}
+  - {id: RATION_CARD, name: "Ration card (printed)", description: "Printed ration card issued earlier in Delhi.", kind: document, form: original}
+  - {id: E_RATION_CARD, name: "e-Ration card", description: "Downloadable ration card. Delhi now issues this in place of a duplicate.", kind: document, form: digital_copy}
+  - {id: DRIVING_LICENCE, name: "Driving licence", description: "Licence issued by the Delhi Transport Department.", kind: document, form: original}
+  - {id: BANK_PASSBOOK, name: "Bank passbook", description: "Savings account passbook.", kind: document, form: original}
+  - {id: SCHOOL_CERTIFICATE, name: "School board certificate", description: "Pass certificate or mark sheet issued by a school board.", kind: document, form: original}
+  - {id: PASSPORT, name: "Passport", description: "Indian passport. No recovery route has been added yet.", kind: document, form: original}
+
+  # Copies
+  - {id: AADHAAR_CARD_COPY, name: "Copy of Aadhaar card", description: "Photocopy kept from before the loss.", kind: document, form: photocopy}
+  - {id: PAN_CARD_COPY, name: "Copy of PAN card", description: "Photocopy kept from before the loss.", kind: document, form: photocopy}
+  - {id: VOTER_ID_COPY, name: "Copy of voter ID card", description: "Photocopy kept from before the loss.", kind: document, form: photocopy}
+  - {id: DRIVING_LICENCE_COPY, name: "Copy of driving licence", description: "Photocopy kept from before the loss.", kind: document, form: photocopy}
+  - {id: PASSPORT_COPY, name: "Copy of passport", description: "Photocopy kept from before the loss.", kind: document, form: photocopy}
+  - {id: RATION_CARD_COPY, name: "Copy of ration card", description: "Photocopy kept from before the loss.", kind: document, form: photocopy}
+
+  # Other evidence. For numbers, record only that the person knows them, never the number.
+  - {id: AADHAAR_NUMBER_KNOWN, name: "You know your Aadhaar number", description: "Never enter the number itself.", kind: evidence}
+  - {id: PAN_NUMBER_KNOWN, name: "You know your PAN", description: "Never enter the number itself.", kind: evidence}
+  - {id: AADHAAR_LINKED_MOBILE, name: "Mobile number that receives Aadhaar OTPs", description: "You can still receive messages on it.", kind: evidence}
+  - {id: POLICE_LOST_REPORT, name: "Delhi Police online Lost Report", description: "Digitally signed report for items lost in Delhi.", kind: evidence}
+  - {id: POLICE_FIR, name: "FIR or police station report", description: "Report registered at a police station.", kind: evidence}
+  - {id: PAN_INTIMATION_LETTER, name: "PAN intimation letter", description: "Income Tax Department letter stating your PAN.", kind: evidence}
+  - {id: ELECTRICITY_BILL, name: "Recent electricity bill", description: "Not older than three months.", kind: evidence}
+  - {id: WATER_BILL, name: "Recent water bill", description: "Not older than three months.", kind: evidence}
+  - {id: LANDLINE_BILL, name: "Recent landline or broadband bill", description: "Not older than three months.", kind: evidence}
+  - {id: ADDRESS_PROOF, name: "Address proof accepted by the licensing office", description: "The Transport Department page does not list which documents count.", kind: evidence}
+  - {id: PASSPORT_PHOTO, name: "Passport-size photograph", description: "Recent photograph of the head of family.", kind: evidence}
+  - {id: INCOME_CERTIFICATE, name: "Family income certificate", description: "Issued through the Delhi Revenue Department. Valid for six months.", kind: evidence}
+  - {id: FAMILY_AADHAAR_CARDS, name: "Aadhaar cards of all other family members", description: "Needed for everyone to be listed on the ration card.", kind: evidence}
+  - {id: PARENT_AADHAAR, name: "Parent's or guardian's Aadhaar", description: "Aadhaar of the head of family who enrols the child.", kind: evidence}
+  - {id: PARENTS_ID, name: "Identity proof of father and mother", description: "One accepted identity document for each parent.", kind: evidence}
+  - {id: PROOF_OF_BIRTH, name: "Proof of birth", description: "For example a hospital record of the birth.", kind: evidence}
+  - {id: BIRTH_AFFIDAVIT, name: "Affidavit about the birth", description: "States the place and date and time of birth.", kind: evidence}
+  - {id: SDM_BIRTH_ORDER, name: "SDM order for late birth registration", description: "Order allowing a birth to be registered after one year.", kind: evidence}
+  - {id: LOSS_AFFIDAVIT, name: "Affidavit about the lost certificate", description: "Sworn before a first class Magistrate or a member of the Board.", kind: evidence}
+  - {id: NEWSPAPER_NOTICE, name: "Newspaper notice of the loss", description: "Clipping of a notice in a leading newspaper.", kind: evidence}
+
+  # Facts that decide which routes apply
+  - {id: AGE_YEARS, name: "Age in completed years", description: "Age of the person whose document was lost.", kind: fact, answer: number}
+  - {id: ENROLLED_FOR_AADHAAR, name: "Has this person ever enrolled for Aadhaar?", description: "Enrolling twice leads to rejection.", kind: fact, answer: yes_no}
+  - {id: BIRTH_REGISTERED, name: "Was the birth registered?", description: "Hospitals normally register births.", kind: fact, answer: yes_no}
+  - {id: BORN_IN_NDMC_AREA, name: "Was the birth in the New Delhi Municipal Council area?", description: "NDMC keeps its own birth records.", kind: fact, answer: yes_no}
+  - {id: PAN_FROM_PROTEAN, name: "Was the latest PAN application made through Protean (NSDL) or the income tax e-Filing portal?", description: "Decides which reprint website works.", kind: fact, answer: yes_no}
+  - {id: PAN_FROM_UTIITSL, name: "Was the PAN issued through UTIITSL or as an Instant e-PAN?", description: "Decides which reprint website works.", kind: fact, answer: yes_no}
+  - {id: HAS_PAN, name: "Has this person been given a PAN?", description: "A person may hold only one PAN.", kind: fact, answer: yes_no}
+  - {id: REGISTERED_VOTER, name: "Is this person on the electoral roll?", description: "Only a registered elector can ask for a replacement card.", kind: fact, answer: yes_no}
+  - {id: HAS_DELHI_RATION_CARD, name: "Is the family already on a Delhi ration card?", description: "Existing cards can be downloaded again.", kind: fact, answer: yes_no}
+  - {id: HAS_DELHI_LICENCE, name: "Was the driving licence issued in Delhi?", description: "Licences from other states follow another procedure.", kind: fact, answer: yes_no}
+  - {id: HAS_SBI_ACCOUNT, name: "Is the account with State Bank of India?", description: "Only SBI rules have been added so far.", kind: fact, answer: yes_no}
+  - {id: CBSE_CERTIFICATE, name: "Was the certificate issued by CBSE?", description: "Other boards have their own procedures.", kind: fact, answer: yes_no}
+  - {id: HOME_DAMAGED_BY_DISASTER, name: "Was your home damaged by fire or a natural calamity?", description: "Decides whether relief for house damage may apply.", kind: fact, answer: yes_no}
+
+  # Goals that are not documents
+  - {id: DISASTER_RELIEF, name: "Disaster relief payment", description: "Ex-gratia relief from the Delhi government for a damaged home.", kind: benefit}

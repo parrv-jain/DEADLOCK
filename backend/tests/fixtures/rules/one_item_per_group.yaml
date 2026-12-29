@@ -1,0 +1,26 @@
+# Synthetic test data, not a real rule. EVIDENCE_A fits both groups but may fill only one.
+dataset: synthetic
+items:
+  - {id: DOC_A, name: DOC_A, kind: document, form: original}
+  - {id: EVIDENCE_A, name: EVIDENCE_A, kind: evidence}
+  - {id: EVIDENCE_B, name: EVIDENCE_B, kind: evidence}
+rules:
+  - id: a
+    title: Synthetic a
+    obtains: DOC_A
+    jurisdiction: national
+    office: Office A
+    one_item_per_group: true
+    requires:
+      - items: [EVIDENCE_A, EVIDENCE_B]
+      - items: [EVIDENCE_A, EVIDENCE_B]
+    sources: &sources
+      - url: https://example.invalid/synthetic
+        title: Synthetic source
+        wording: Synthetic wording for tests
+        checked_on: 2026-01-01
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified

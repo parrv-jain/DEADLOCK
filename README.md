@@ -4,7 +4,7 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** Phase 0 (setup). Planning features are not built yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** setup and the [rule format](rules/README.md) are done. Planning features are not built yet, and no real rule has been verified yet. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 

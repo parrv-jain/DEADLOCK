@@ -10,6 +10,7 @@ if ($Only -ne "frontend") {
         & $VenvPython -m ruff check .; Assert-ExitCode "Ruff lint"
         & $VenvPython -m ruff format --check .; Assert-ExitCode "Ruff format"
         & $VenvPython -m pytest -q; Assert-ExitCode "Backend tests"
+        & $VenvPython -m app.rules; Assert-ExitCode "Rule files"
     } finally { Pop-Location }
 }
 if ($Only -ne "backend") {

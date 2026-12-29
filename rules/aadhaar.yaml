@@ -1,0 +1,140 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: aadhaar_retrieve_number
+    title: Retrieve a lost Aadhaar number online
+    obtains: AADHAAR_NUMBER_KNOWN
+    jurisdiction: national
+    office: UIDAI (online)
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires:
+      - purpose: Receive the one-time password
+        items: [AADHAAR_LINKED_MOBILE]
+    sources: &my_aadhaar
+      - url: https://uidai.gov.in/en/my-aadhaar
+        title: My Aadhaar, UIDAI
+        wording: Retrieve Lost UID
+    fee: null
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Open "Retrieve Lost UID" from the My Aadhaar page on the UIDAI website.
+      - Follow the steps on the page.
+    open_questions:
+      - Only the link was read. The page behind it, with its requirements, fee and time, was not.
+      - What can someone do if the mobile number is no longer active? The UIDAI FAQ pages found by search no longer open.
+    status: draft
+
+  - id: aadhaar_order_pvc_card
+    title: Order an Aadhaar PVC card
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: UIDAI (online)
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires:
+      - purpose: Identify your Aadhaar record
+        items: [AADHAAR_NUMBER_KNOWN]
+      - purpose: Receive the one-time password
+        items: [AADHAAR_LINKED_MOBILE]
+    sources:
+      - url: https://uidai.gov.in/en/my-aadhaar
+        title: My Aadhaar, UIDAI
+        wording: Order Online PVC card. Durable, easy-to-carry mode of Aadhaar. Mobile OTP is required. ₹ 75 fee
+    fee: {paise: 7500, basis: official}
+    duration: null
+    visits: {count: 0, basis: estimate}
+    instructions:
+      - Open "Order Online PVC card" from the My Aadhaar page on the UIDAI website.
+      - Confirm with the one-time password and pay the fee.
+    open_questions:
+      - The page does not give a delivery time.
+      - The page does not say that the Aadhaar number is needed, or whether an unlinked mobile can be used.
+    status: draft
+
+  - id: aadhaar_enrol_adult
+    title: Enrol for Aadhaar for the first time (age 18 or above)
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: Aadhaar enrolment centre
+    eligibility:
+      - {fact: AGE_YEARS, minimum: 18}
+      - {fact: ENROLLED_FOR_AADHAAR, equals: false}
+    requires:
+      - purpose: Proof of identity
+        items: [PASSPORT, VOTER_ID, DRIVING_LICENCE, SCHOOL_CERTIFICATE]
+      - purpose: Proof of address
+        items: [PASSPORT, VOTER_ID, ELECTRICITY_BILL, WATER_BILL, LANDLINE_BILL]
+      - purpose: Proof of date of birth
+        items: [PASSPORT, SCHOOL_CERTIFICATE, BIRTH_CERTIFICATE]
+    sources:
+      - url: https://uidai.gov.in/en/aadhaar-enrolment
+        title: Aadhaar Enrolment, UIDAI
+        wording: >-
+          Submission of one valid Proof of Identity (PoI) document and one valid Proof of Address(PoA)
+          document. Aadhaar enrolment is free of cost. The waiting time for Aadhaar is 180 days after
+          receipt of enrolment data packets in CIDR. You need to enrol only once, as multiple enrolments
+          will result in rejections unless it is advised by UIDAI.
+      - &aadhaar_documents
+        url: https://backend.uidai.gov.in/get/files/media/document/2026-06/List_of_Supporting_Document_for_Aadhaar_Enrolment_and_Update_1.pdf
+        title: List of Acceptable Documents for Enrolment and Update, UIDAI
+        wording: >-
+          List III - Documents that may be presented to evidence Proof of Identity, Address, Relationship
+          or Date of Birth for enrolment for Aadhaar Number of individual eighteen years and above of age
+    fee: {paise: 0, basis: official}
+    duration: {days: 180, basis: official}
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Find an authorised Aadhaar enrolment centre.
+      - Take your original documents. One document can count for more than one proof.
+      - Keep the acknowledgement slip.
+    limitations:
+      - Only for people who have never enrolled. A second enrolment is rejected.
+      - UIDAI accepts more documents than are listed here.
+      - >-
+        Ration cards are left out on purpose. UIDAI lists them, but not when the issuing authority says the
+        document is not proof of identity or address, and the Delhi food department says exactly that.
+      - Documents must be valid, in the applicant's name, and show the same name and date of birth.
+    open_questions:
+      - The enrolment page asks for proof of identity and address only. Is proof of date of birth compulsory for adults?
+    status: draft
+
+  - id: aadhaar_enrol_child_under_5
+    title: Enrol a child under 5 for Aadhaar through a parent
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: Aadhaar enrolment centre
+    eligibility:
+      - {fact: AGE_YEARS, maximum: 4}
+      - {fact: ENROLLED_FOR_AADHAAR, equals: false}
+    requires:
+      - purpose: Proof of relationship and date of birth
+        items: [BIRTH_CERTIFICATE]
+      - purpose: Head of family's Aadhaar
+        items: [PARENT_AADHAAR]
+    sources:
+      - url: https://backend.uidai.gov.in/get/files/media/document/2026-06/List_of_Supporting_Document_for_Aadhaar_Enrolment_and_Update_1.pdf
+        title: List of Acceptable Documents for Enrolment and Update, UIDAI
+        wording: >-
+          Head of Family (HoF) based enrolment is mandatory for children below five years of age except for
+          children in Child Care Institutions and foreign nationals. HoF must have a valid Aadhaar before
+          performing HoF based enrolment. Biometric authentication by one of the parents or the legal
+          guardian is mandatory.
+      - url: https://uidai.gov.in/en/aadhaar-enrolment
+        title: Aadhaar Enrolment, UIDAI
+        wording: >-
+          Aadhaar enrolment is free of cost. The waiting time for Aadhaar is 180 days after receipt of
+          enrolment data packets in CIDR.
+    fee: {paise: 0, basis: official}
+    duration: {days: 180, basis: official}
+    visits: {count: 1, basis: estimate}
+    instructions:
+      - Take the child and one parent or legal guardian to an Aadhaar enrolment centre.
+      - Take the child's birth certificate.
+    limitations:
+      - A guardianship document or an NRI child's passport can replace the birth certificate. These are not modelled.
+      - Children aged 5 to 17 follow a different document list, which has not been added yet.
+      - The Aadhaar numbers of both parents are needed unless the child lives with only one of them.
+    status: draft

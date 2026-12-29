@@ -1,0 +1,31 @@
+# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
+# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+dataset: official
+rules:
+  - id: police_lost_report_online
+    title: File a Lost Report online with Delhi Police
+    obtains: POLICE_LOST_REPORT
+    jurisdiction: delhi
+    office: Delhi Police (online)
+    requires: []
+    sources:
+      - url: https://lostfound.delhipolice.gov.in/LostApp/faq.pdf
+        title: Delhi Police Lost Report, Frequently Asked Questions
+        wording: >-
+          This service can be used to lodge a `LOST REPORT' for any article/document lost in Delhi.
+          A digitally signed `LOST REPORT' will be instantaneously sent back on the complainant's
+          mobile phone and e-mail address.
+    fee: null
+    duration: {days: 1, basis: official}
+    visits: {count: 0, basis: official}
+    instructions:
+      - Open the Lost Report service on the Delhi Police website.
+      - Enter your details and list every document you lost.
+      - Save the signed report and its LR number.
+    limitations:
+      - Only for items lost in Delhi.
+      - Not for theft or any other crime. In that case contact the nearest police station.
+      - The report arrives immediately. One day is the shortest time a plan can use.
+    open_questions:
+      - The page does not say whether there is a fee.
+    status: draft
