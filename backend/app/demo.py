@@ -175,9 +175,11 @@ def _plan_lines(plan: Plan) -> list[str]:
     lines = [f"  {plan.summary}", f"  {status}"]
     for stage in plan.stages:
         together = " (in parallel)" if len(stage.routes) > 1 else ""
-        lines.append(f"  Day {stage.start_day}{together}")
+        then = ", then" if stage.order_in_day > 1 else ""
+        lines.append(f"  Day {stage.start_day}{then}{together}")
         lines += [
-            f"    {step.number}. {step.title} -> {step.obtains}, ready on day {step.finish_day}, "
+            f"    {step.number}. {step.title} -> {step.obtains}, ready "
+            f"{'at once' if step.is_immediate else f'on day {step.finish_day}'}, "
             f"{rupees(step.fee_paise)}, visits: {step.visits}"
             for step in plan.steps
             if step.route in stage.routes

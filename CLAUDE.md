@@ -63,6 +63,7 @@ backend/
     schemas/      API request/response models
     config.py
   live/           Opt-in checks that ask the real Gemini service
+  benchmarks/     Speed of planning, compared with an earlier commit
   scenarios/      Synthetic demonstrations, and invented people under real rules (example_cases.yaml)
   migrations/     Alembic
   tests/
@@ -74,7 +75,7 @@ frontend/
   tests/          Unit and rendering tests on Node's own test runner
   e2e/            Browser walkthrough with the installed Chrome or Edge
 rules/            Rule YAML files, the source of truth
-docs/             Research report, scheduling proposal, and the generated lists of rules to verify
+docs/             Research report, scheduling design, and the generated lists of rules to verify
 ```
 
 **Dependency rule:** `engine/` imports nothing from `api`, `services`, `db` or `extraction`, and does no I/O. It takes plain typed inputs and returns plain typed outputs. A test enforces this.
@@ -95,7 +96,7 @@ Rule status: `draft` (something is unknown), `review_ready` (complete, awaiting 
 
 **Only the user verifies rules.** Claude may prepare a rule up to `review_ready`, and never sets `checked_on`, `verified_by` or `verified`, or adds to `APPROVED` in `test_real_rules.py`, without the user's explicit approval of that rule. After changing a rule, run `python -m app.rules.packet`.
 
-Fees and durations carry their own provenance, `official` or `estimate`. Sources often state requirements but not processing times. Estimates must be labelled in the UI; "guaranteed" covers requirements, never dates or an office's decision. Unknown is `null`, never zero; free needs a source. Immediate results still count one day in a plan.
+Fees and durations carry their own provenance, `official` or `estimate`. Sources often state requirements but not processing times. Estimates must be labelled in the UI; "guaranteed" covers requirements, never dates or an office's decision. Unknown is `null`, never zero; free needs a source. So does "at once": only a result that an official source calls immediate has `days: 0`, which means the same calendar day, not seconds. Times that leave out the post keep a rule a draft.
 
 ## Engine rules
 
@@ -105,14 +106,15 @@ Fees and durations carry their own provenance, `official` or `estimate`. Sources
 - **Unknown is not yes.** A route with an unanswered eligibility question is left out and the question is reported.
 - **Blocked reasons are distinct**, never merged: `circular` (in or behind a deadlock), `missing_prerequisite` (needs something the person does not have), `eligibility_unknown`, `not_eligible`, `route_refused`, and `no_verified_route` or `no_known_route` (our data has a gap, which does not mean recovery is impossible).
 - **Modes**: `verified` accepts only official rules, `demo` only synthetic ones.
-- **Optimiser** receives only reachable targets. Applications may run in parallel; finish-to-start constraints with durations of at least 1 rule out circular support.
+- **Optimiser** receives only reachable targets. Applications may run in parallel. Finish-to-start constraints rule out circles that take time; inside loops of 0-day routes, rank variables do ([proof](docs/SCHEDULING_PROPOSAL.md#why-this-is-enough)). Time never stands for order.
+- **Places**: a step has a day and an `order_in_day`. Same place means independent of each other.
 - **Objective** is lexicographic in the user's preferred order of time, cost and visits. Do not add days to rupees with arbitrary weights. The balanced objective first normalises each measure against the three single-objective plans.
 - **Every plan is checked** against the rules by `plan_check.py` before it is returned. A plan that fails is never shown.
 - **Minimum missing prerequisites**: the smallest set of items which, if held, makes the target reachable. Never offer the target itself as the answer.
 - **Determinism**: fixed CP-SAT seed, one worker, stable ordering of inputs, explicit time limit. Report whether a result is `OPTIMAL` or only `FEASIBLE`.
 - **Replanning**: apply one event to the case, re-solve, compare. Recovered items stay fixed, and past work never counts as remaining cost or time. Applications in progress should stay fixed too, but are not supported yet. A refusal affects this case only and never edits a shared rule. An extra requirement reported by a user is labelled user-reported.
 
-Dashboard buckets: **Do Now** = in the plan and all requirements held (including in progress); **Do Next** = in the plan, waiting on an earlier step; **On Hold** = blocked, with the reason.
+Dashboard buckets: **Do Now** = in the plan and all requirements held (including in progress), so not every step of day 0; **Do Next** = in the plan, waiting on an earlier step; **On Hold** = blocked, with the reason.
 
 ## Extraction rules
 
@@ -170,6 +172,7 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 
 - After changing the API, run `python -m app.export_openapi` from `backend`. It writes `openapi.json` and `frontend/lib/api/schema.ts`. A test fails if either is out of date.
 - `backend/tests/approved.py` simulates approval of real rules. It is for tests only and must never reach `app/`.
+- After changing `optimizer.py`, `schedule.py` or `plan_check.py`, run `python -m tests.mutations` (minutes) and, if speed may change, `python -m benchmarks.scheduling`, both from `backend`.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
 - Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.

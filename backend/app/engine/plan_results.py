@@ -40,10 +40,13 @@ class PlanStep:
     obtains: str
     bucket: Bucket
     start_day: int  # Day 0 is the day the plan begins.
-    finish_day: int
-    duration_days: int
+    # 1 for what can be done first on that day, 2 for what waits for a step 1 of the same day, and
+    # so on. Steps with the same day and the same order do not wait for each other.
+    order_in_day: int
+    finish_day: int  # The same as start_day if the result comes at once.
+    duration_days: int  # 0 only if is_immediate. An unknown time never gets this far.
     duration_basis: Basis
-    is_immediate: bool  # Issued on the spot. The plan still counts one day. See ASSUMPTIONS.
+    is_immediate: bool  # The source says that the result comes at once: on the same day.
     fee_paise: int
     fee_lowest_paise: int | None  # Set if the fee varies. `fee_paise` is then the highest.
     fee_basis: Basis
@@ -61,9 +64,13 @@ class PlanStep:
 
 @dataclass(frozen=True)
 class Stage:
-    """Actions that can begin on the same day, independently of each other."""
+    """Actions that can begin at the same time, independently of each other.
+
+    One day has several stages if results of that day are used on the same day.
+    """
 
     start_day: int
+    order_in_day: int
     routes: tuple[str, ...]
 
 

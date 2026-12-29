@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ExampleCards } from "@/components/example-cases";
 import { Rules } from "@/components/rules/rule-browser";
 import { RuleDetails } from "@/components/rules/rule-details";
-import { Timeline } from "@/components/plan/timeline";
 import { api } from "@/lib/api/client";
 import type {
   Catalogue,
@@ -116,11 +115,28 @@ test("unknown is never shown as zero, and free is said to be free", () => {
     feeText({ ...fee, paise: 4000, lowest_paise: 3000 } as RuleInfo["fee"]),
     "₹30 to ₹40",
   );
-  const days = { days: 1, immediate: true, basis: "official", note: null };
-  assert.equal(durationText(days as RuleInfo["duration"]), "Immediate");
 });
 
-test("a plan says that an immediate result is planned as one day", () => {
+test("a duration says at once, days, and whether the post is included", () => {
+  const shown = (changes: object) =>
+    durationText({
+      days: 14,
+      immediate: false,
+      post: null,
+      basis: "official",
+      note: null,
+      ...changes,
+    } as RuleInfo["duration"]);
+  assert.equal(shown({ days: 0, immediate: true }), "Immediate, on the same day");
+  assert.equal(shown({}), "14 days");
+  assert.equal(shown({ post: "included" }), "14 days, with the post");
+  assert.equal(
+    shown({ post: "extra", basis: "estimate" }),
+    "14 days, plus the post (estimate)",
+  );
+});
+
+test("a step with an immediate result and a fee range", () => {
   const { plan } = planReply().result;
   const step = {
     ...plan!.steps[0],
@@ -130,14 +146,9 @@ test("a plan says that an immediate result is planned as one day", () => {
     fee_basis: "official" as const,
   };
   assert.deepEqual(stepMetrics(step).slice(0, 2), [
-    "immediate, planned as 1 day",
+    "result at once",
     "₹30 to ₹40",
   ]);
-  const shown = text(
-    <Timeline plan={{ ...plan!, steps: [step] }} nameOf={String} />,
-  );
-  assert.match(shown, /comes immediately/);
-  assert.match(shown, /still planned as one day/);
 });
 
 test("rules can be filtered by document, area and status", () => {

@@ -126,7 +126,7 @@ rules:
         supports: [result, requires, procedure]
         accessed_on: 2026-12-29
     fee: {paise: 0, basis: official}
-    duration: {days: 1, immediate: true, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
     visits: {count: 0, basis: estimate, note: Everything happens online. The page names no visit.}
     instructions:
       - Open the eAadhaar download page on the myAadhaar website.
@@ -430,6 +430,7 @@ rules:
     fee: {paise: 0, basis: official}
     duration:
       days: 210
+      post: included
       basis: estimate
       note: >-
         Two stages, added up: up to 180 days until the number exists, then normally 30 days for the letter by post.
@@ -521,6 +522,7 @@ rules:
     fee: {paise: 0, basis: official}
     duration: &child_duration
       days: 60
+      post: included
       basis: estimate
       note: Two stages, added up. Normally up to 30 days until the number exists, then normally 30 days for the letter by post.
     visits: &child_visits

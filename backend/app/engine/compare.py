@@ -45,12 +45,17 @@ class RemovedAction(ActionChange):
 
 @dataclass(frozen=True)
 class MovedAction(ActionChange):
-    """In both plans, but at another time. Days count from the start of each plan."""
+    """In both plans, but at another place: another day, or earlier or later within the day.
+
+    Days count from the start of each plan.
+    """
 
     number_before: int
     number_after: int
     start_day_before: int
     start_day_after: int
+    order_in_day_before: int
+    order_in_day_after: int
     bucket_before: Bucket
     bucket_after: Bucket
 
@@ -125,7 +130,7 @@ def compare_plans(before: PlanResult, after: PlanResult) -> PlanChanges:
         "moved_actions": tuple(
             _moved(old_steps[route], new_steps[route])
             for route in kept
-            if old_steps[route].start_day != new_steps[route].start_day
+            if _place(old_steps[route]) != _place(new_steps[route])
         ),
         "remaining_days": _difference(old_totals, new_totals, "elapsed_days"),
         "remaining_cost_paise": _difference(old_totals, new_totals, "cost_paise"),
@@ -143,6 +148,10 @@ def compare_plans(before: PlanResult, after: PlanResult) -> PlanChanges:
 
 def _steps(result: PlanResult) -> tuple[PlanStep, ...]:
     return result.plan.steps if result.plan else ()
+
+
+def _place(step: PlanStep) -> tuple[int, int]:
+    return step.start_day, step.order_in_day
 
 
 def _planned_goals(result: PlanResult) -> tuple[str, ...]:
@@ -170,6 +179,8 @@ def _moved(old: PlanStep, new: PlanStep) -> MovedAction:
         number_after=new.number,
         start_day_before=old.start_day,
         start_day_after=new.start_day,
+        order_in_day_before=old.order_in_day,
+        order_in_day_after=new.order_in_day,
         bucket_before=old.bucket,
         bucket_after=new.bucket,
     )

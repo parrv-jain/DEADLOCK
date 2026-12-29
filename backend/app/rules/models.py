@@ -192,16 +192,37 @@ class Fee(_Model):
         return self
 
 
+class PostalTime(StrEnum):
+    """How delivery by post relates to the stated days."""
+
+    INCLUDED = "included"  # The days run until the post has arrived.
+    EXTRA = "extra"  # The days end when it is posted. Nobody says how long the post takes.
+
+
 class Duration(_Model):
-    days: PositiveNumber  # At least 1, so that two steps can never support each other.
+    """Calendar days until the person has the result. An unknown time is null, never 0.
+
+    0 days means that the result comes on the day of the application. It is a statement about the
+    calendar, not a promise of seconds, and it needs an official source that says so.
+    """
+
+    days: WholeNumber
     immediate: bool = Field(default=False, strict=True)
+    post: PostalTime | None = None  # Only if the source says that the result comes by post.
     basis: Basis
     note: Text | None = None
 
     @model_validator(mode="after")
-    def _immediate_counts_one_day(self) -> Self:
-        if self.immediate and self.days != 1:
-            raise ValueError("an immediate result is planned as 1 day")
+    def _only_immediate_takes_no_days(self) -> Self:
+        if self.immediate != (self.days == 0):
+            raise ValueError(
+                "days: 0 and immediate: true belong together; if the time is not known, "
+                "the duration is null"
+            )
+        if self.immediate and self.basis != "official":
+            raise ValueError("an immediate result needs an official source, not an estimate")
+        if self.immediate and self.post is not None:
+            raise ValueError("a result that comes by post is not immediate")
         return self
 
 
@@ -307,6 +328,9 @@ class Rule(_Model):
                 raise ValueError(f"a {status} rule needs a value for: {', '.join(unknown)}")
             if info.data.get("open_questions"):
                 raise ValueError(f"a {status} rule cannot have open_questions; resolve them first")
+            duration = info.data.get("duration")
+            if duration is not None and duration.post is PostalTime.EXTRA:
+                raise ValueError(f"a {status} rule needs a duration that includes the post")
         if "status_reason" in info.data:
             has_reason = info.data["status_reason"] is not None
             if has_reason != (status == "rejected"):

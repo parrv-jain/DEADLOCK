@@ -4,7 +4,7 @@ import { Notice, Panel, Status } from "@/components/ui/basics";
 import type { PlanResponse } from "@/lib/api/schema";
 import { count, rupees } from "@/lib/format";
 import { OBJECTIVES, OUTCOMES, SOLVER } from "@/lib/labels";
-import { goalCounts } from "@/lib/view";
+import { elapsedText, goalCounts } from "@/lib/view";
 
 export function Overview({ response }: { response: PlanResponse }) {
   const { result, preferences, history } = response;
@@ -30,7 +30,7 @@ export function Overview({ response }: { response: PlanResponse }) {
         <dl className="mb-4 grid grid-cols-3 gap-3">
           <Figure
             title="Time left"
-            value={count(plan.totals.elapsed_days, "day")}
+            value={elapsedText(plan.totals.elapsed_days)}
             note={estimated("elapsed_days")}
           />
           <Figure

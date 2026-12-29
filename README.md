@@ -88,6 +88,8 @@ Descriptions go to Google. Without billing on the key's project, Google may use 
 5. Under "What if", let the town hall refuse statements from neighbours. Now three documents are in a genuine deadlock.
 6. Choose **I have this** beside the bank booklet. Everything can be recovered again.
 
+**Several documents on one day** shows results that come at once: four steps in order on the first day, a card after 3 days, and its digital copy on the day it arrives. Let the phone shop refuse, and everything moves by 4 days.
+
 To start from a description instead, choose **Describe it in your own words** on `/demo`, pick an example text, and select **Analyse My Situation**. Correct the suggestions, use them, and confirm the case.
 
 ## API example
@@ -151,12 +153,13 @@ cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
 - [docs/VERIFICATION_PACKET.md](docs/VERIFICATION_PACKET.md): the 12 proposed rules and what a person has to check in each
 - [docs/OPEN_RULES.md](docs/OPEN_RULES.md): all other rules, with their open questions
 - [docs/RULE_RESEARCH.md](docs/RULE_RESEARCH.md): how the rules were researched, what is missing, and what to ask each office
-- [docs/SCHEDULING_PROPOSAL.md](docs/SCHEDULING_PROPOSAL.md): a design for immediate steps, not implemented
+- [docs/SCHEDULING_PROPOSAL.md](docs/SCHEDULING_PROPOSAL.md): how results that come on the same day are planned, with proof and measurements
 - [rules/README.md](rules/README.md): the file format, and how to verify a rule
 
 ## Limitations
 
 - No real rule is verified yet: 10 of 35 await review by a person, 25 have open questions. Your own case therefore shows leads to check, not a plan.
+- "Same day" is a statement about the calendar. The app does not check whether several steps fit into one day.
 - Times are calendar days and mostly estimates. Weekends, holidays and appointments are not modelled.
 - Answers stay in the browser tab until it is closed. There are no accounts and nothing is stored on the server.
 - An application cannot be marked as in progress yet.

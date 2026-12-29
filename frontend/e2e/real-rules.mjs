@@ -102,6 +102,7 @@ async function withTestApproval() {
   await page.shot("approved-01-partial");
   await page.click("Timeline");
   await page.see("from start to finish");
+  await page.see("result at once"); // UIDAI calls the e-Aadhaar download instant.
   await page.shot("approved-02-timeline");
 
   at("3 The office refuses, and the plan changes");

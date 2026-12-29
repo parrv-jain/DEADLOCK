@@ -302,12 +302,13 @@ def test_a_card_is_not_ordered_to_an_address_without_post(approved: None):
     assert [entry["item"] for entry in response["board"]["on_hold"]] == ["AADHAAR_CARD"]
 
 
-def test_an_immediate_download_is_labelled_and_planned_as_one_day(approved: None):
+def test_an_immediate_download_is_planned_for_the_same_day(approved: None):
     response = plan(real("AADHAAR_LINKED_MOBILE AADHAAR_NUMBER_KNOWN", "E_AADHAAR"))
     (step,) = response["result"]["plan"]["steps"]
     assert (step["route"], step["is_immediate"]) == ("aadhaar_download", True)
-    assert (step["start_day"], step["finish_day"], step["visits"]) == (0, 1, 0)
-    assert "comes immediately" in step["explanation"]
+    assert (step["start_day"], step["finish_day"], step["visits"]) == (0, 0, 0)
+    assert "comes immediately, on the same day" in step["explanation"]
+    assert response["result"]["plan"]["totals"]["elapsed_days"] == 0
 
 
 def test_a_fee_range_is_shown_and_makes_the_total_an_estimate(approved: None):

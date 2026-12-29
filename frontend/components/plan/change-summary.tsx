@@ -128,15 +128,21 @@ export function ChangeSummary({
               {action.title}
             </li>
           ))}
-          {changes.moved_actions.map((action) =>
-            action.start_day_before !== action.start_day_after ? (
-              <li key={action.route} className="text-muted-foreground">
-                {action.title}: day {action.start_day_before}{" "}
-                <ArrowRight className="inline size-4" aria-label="to" /> day{" "}
-                {action.start_day_after}
-              </li>
-            ) : null,
-          )}
+          {changes.moved_actions.map((action) => (
+            <li key={action.route} className="text-muted-foreground">
+              {action.title}: day {action.start_day_before}{" "}
+              {action.start_day_before !== action.start_day_after ? (
+                <>
+                  <ArrowRight className="inline size-4" aria-label="to" /> day{" "}
+                  {action.start_day_after}
+                </>
+              ) : action.order_in_day_after < action.order_in_day_before ? (
+                "as before, but earlier that day"
+              ) : (
+                "as before, but later that day"
+              )}
+            </li>
+          ))}
         </ul>
       </div>
     </section>

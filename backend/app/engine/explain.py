@@ -166,20 +166,21 @@ class Explainer:
                 return "Something went wrong while planning, so no plan is shown."
 
     def step(self, rule: Rule, start_day: int, waited_for: Sequence[str]) -> str:
-        begin = (
-            f"Start on day {start_day}, once you have {self.names(waited_for)}."
-            if waited_for
-            else "Start right away."
-        )
+        if not waited_for:
+            begin = "Start right away."
+        elif start_day == 0:
+            begin = f"Do this on the same day, once you have {self.names(waited_for)}."
+        else:
+            begin = f"Start on day {start_day}, once you have {self.names(waited_for)}."
         if rule.duration.immediate:
-            return f"{begin} The result comes immediately. The plan allows one day for it."
+            return f"{begin} The result comes immediately, on the same day."
         about = "about " if rule.duration.basis == "estimate" else ""
         return f"{begin} Takes {about}{_count(rule.duration.days, 'day')}."
 
     def plan(self, totals: Totals, actions: int, goals: Sequence[str]) -> str:
         return (
             f"{_count(actions, 'application')} to get {self.names(goals)}: "
-            f"{_count(totals.elapsed_days, 'day')}, {rupees(totals.cost_paise)}, "
+            f"{elapsed(totals.elapsed_days)}, {rupees(totals.cost_paise)}, "
             f"{_count(totals.visits, 'office visit')}."
         )
 
@@ -195,6 +196,11 @@ class Explainer:
         if visits:
             parts.append(f"{_count(abs(visits), 'visit')} {'more' if visits > 0 else 'fewer'}")
         return f"Compared with the main plan: {_join(parts, 'and')}."
+
+
+def elapsed(days: int) -> str:
+    """For a whole plan. Nought days is a real answer, so it gets words of its own."""
+    return _count(days, "day") if days else "all on the same day"
 
 
 def rupees(paise: int) -> str:

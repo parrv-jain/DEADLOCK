@@ -195,6 +195,7 @@ export type DocumentForm = "original" | "photocopy" | "digital_copy";
 export type Duration = {
   days: number;
   immediate: boolean;
+  post: PostalTime | null;
   basis: "official" | "estimate";
   note: string | null;
 };
@@ -436,6 +437,8 @@ export type MovedAction = {
   number_after: number;
   start_day_before: number;
   start_day_after: number;
+  order_in_day_before: number;
+  order_in_day_after: number;
   bucket_before: Bucket;
   bucket_after: Bucket;
 };
@@ -563,6 +566,7 @@ export type PlanStep = {
   obtains: string;
   bucket: Bucket;
   start_day: number;
+  order_in_day: number;
   finish_day: number;
   duration_days: number;
   duration_basis: "official" | "estimate";
@@ -581,6 +585,8 @@ export type PlanStep = {
   rule_status: RuleStatus;
   explanation: string;
 };
+
+export type PostalTime = "included" | "extra";
 
 export type PreferenceSuggestion = {
   value: Objective;
@@ -763,6 +769,7 @@ export type Source = {
 
 export type Stage = {
   start_day: number;
+  order_in_day: number;
   routes: string[];
 };
 

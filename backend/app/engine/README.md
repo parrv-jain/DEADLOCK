@@ -59,8 +59,8 @@ If `one_item_per_group` is set on a route, all its groups can be `met` while the
 
 1. **Analyse** the case as above. Only routes that are usable and reachable go on.
 2. **Optimise** (`optimizer.py`): CP-SAT chooses the routes.
-3. **Schedule** (`schedule.py`): every chosen action starts on the earliest possible day.
-4. **Check** (`plan_check.py`): walk through the plan day by day against the rules, without trusting steps 2 and 3. A plan with any problem is never returned; the result is `failed` with the reasons in `problems`.
+3. **Schedule** (`schedule.py`): every chosen action starts at the earliest possible place, a day and an order within that day.
+4. **Check** (`plan_check.py`): do the steps one by one as listed and compare each with the rules, without trusting steps 2 and 3. A plan with any problem is never returned; the result is `failed` with the reasons in `problems`.
 5. **Compare** up to three plans with different totals.
 
 | Outcome | Meaning |
@@ -81,7 +81,13 @@ Variables: whether a route is used, which item fills which place in a requiremen
 - A picked item is held, or delivered by a used route no later than the action starts.
 - With `one_item_per_group`, an item is picked once per route. Otherwise one item may fill several groups.
 
-Every action takes at least one day, so an item is always ready later than everything it was made from. This is why items in a loop cannot support each other. A result that comes at once (`immediate` in the rule) also takes one day here, and `is_immediate` on the step says so. Several immediate steps in a row therefore overstate the time.
+#### Order without time
+
+A result that comes at once takes 0 days, so time alone no longer says what comes first: two such steps could each rest on the other. Items that could form a circle within one day therefore get a **rank**, and what an item is made from must have a lower rank than the item.
+
+Ranks are needed only inside loops (strongly connected components) of routes that take 0 days. A circle with a real day in it already contradicts the dates. Why this rules out every circle and loses no valid plan is proven in [SCHEDULING_PROPOSAL.md](../../../docs/SCHEDULING_PROPOSAL.md#why-this-is-enough). Ranks belong to the solver and never appear in a plan.
+
+In a plan, `start_day` and `order_in_day` give the place of a step. The order starts at 1 every day. Steps with the same place do not wait for each other, and form one entry in `stages`. A step is `do_now` if it waits for nothing, so an immediate step that needs another one of the same day is `do_next`.
 
 ### Objectives
 
@@ -105,11 +111,11 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
 ### Time and cost
 
 - `elapsed_days` runs from start to finish. `processing_days` adds up all durations, so it is larger when work overlaps.
-- Independent applications run in parallel. Days are calendar days, and each action takes at least one.
+- Independent applications run in parallel. Days are calendar days. 0 days is a known answer, "on the same day", and only for results that an official source calls immediate.
 - A shared prerequisite is obtained, paid for and counted once. Visits to one office are not combined.
 - A fee range counts with its highest value, and its total is marked as an estimate. `fee_lowest_paise` keeps the lowest.
 - Costs are official fees only. `estimated` names the totals that include estimates.
-- A route with an unknown fee, duration or number of visits raises an error. It never counts as zero.
+- A route with an unknown fee, duration or number of visits raises an error. It never counts as zero. A verified rule cannot have a time that leaves out the post.
 
 ### Solver status
 
@@ -127,12 +133,23 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
 | `analysis.py` | Runs the steps above |
 | `objectives.py` | What fastest, cheapest, fewest visits and balanced mean |
 | `optimizer.py` | The CP-SAT model |
-| `schedule.py` | Earliest dates, totals, removal of unneeded actions |
+| `schedule.py` | Earliest days and order within a day, totals, removal of unneeded actions |
 | `plan_check.py` | Independent check of a finished plan |
 | `planner.py` | Runs the planning steps |
 | `compare.py` | What changed between two plans |
 | `results.py`, `plan_results.py`, `view.py` | Output models |
 | `explain.py` | Sentences built from results |
+
+## Tests
+
+From `backend`:
+
+```bash
+.venv/Scripts/python.exe -m pytest tests/test_same_day_plans.py tests/test_random_plans.py
+RANDOM_PLANS=20000 .venv/Scripts/python.exe -m pytest tests/test_random_plans.py   # more random cases
+.venv/Scripts/python.exe -m tests.mutations        # does any test notice a broken line?
+.venv/Scripts/python.exe -m benchmarks.scheduling  # speed, compared with an earlier commit
+```
 
 ## Limits
 
@@ -142,8 +159,9 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
   - `complete: false` without sets: nothing was found within the limits. A goal that needs four or more missing items ends here. It does **not** mean the goal cannot be unblocked.
   - `complete: true` without sets: no other item would help, for example because the goal has no usable route.
   - This affects suggestions only. Reachability, deadlocks and blocked reasons are always exact.
+- The order within a day is a sequence, not a clock. Nobody checks whether all of it fits into office hours.
 - Rounds count steps, not days. Dates are in the plan.
 - **Alternatives are the best plans for the other objectives**, not every possible plan. At most three plans are returned, so next to a balanced plan the fewest-visits plan can be missing. Plans with equal totals count as the same plan.
-- **Large inputs can hit the time limit.** On a development laptop, 75 heavily linked synthetic routes took up to 4 seconds per objective, and 120 did not finish in 8 seconds for `cheapest`. The result is then a valid `feasible` plan or `time_limit`.
+- **Large inputs can hit the time limit.** On a development laptop, 60 heavily linked synthetic routes took 2 to 8 seconds for all four objectives, and with 120 most objectives ended without proof after 10 ([measurements](../../../docs/SCHEDULING_PROPOSAL.md#speed)). The result is then a valid `feasible` plan or `time_limit`.
 - Plans start from day 0 and ignore holidays, office hours and appointments.
 - The planner does not know about applications already in progress (Phase 8).

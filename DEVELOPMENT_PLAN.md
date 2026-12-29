@@ -84,6 +84,8 @@ Required tests: chain; alternative routes; *k*-of-*n*; pure two-item deadlock; c
 - [x] Labelled partial plans, with the reasons for blocked goals
 - [x] Independent check of every plan before it is returned
 - [x] Demo command: `python -m app.demo --plan-tour`
+- [x] Results that come at once take 0 days, with an explicit order within the day and no circles: [design and proof](docs/SCHEDULING_PROPOSAL.md)
+- [x] Random cases against a separate reference, deliberate mistakes in the code, and a benchmark against the version before
 
 How it works: [backend/app/engine/README.md](backend/app/engine/README.md#plans).
 
@@ -101,11 +103,9 @@ Candidate documents: Aadhaar, PAN, voter ID, driving licence, passport, birth ce
 - [x] [Verification packet](docs/VERIFICATION_PACKET.md), generated from the rules
 - [x] Rules page with evidence and filters, and example cases under the real rules
 - [x] Final review of the 12 proposed rules: 2 can be approved (A), 8 need an official answer first (B), 2 driving licence rules are drafts again (C)
-- [x] Design for immediate steps, [proposed](docs/SCHEDULING_PROPOSAL.md) but not implemented
 - [ ] The project owner decides on the 2 rules with grade A (not approved as of 29 December 2026)
 - [ ] Official answers for the 8 rules with grade B: [questions to ask](docs/RULE_RESEARCH.md#questions-to-ask)
 - [ ] The Transport Department settles the police report, address proof, time and visits for the driving licence
-- [ ] The project owner decides on the scheduling proposal (it would change Phase 3)
 - [ ] Open questions of the other drafts, where an office can answer them
 
 Known gaps: passport routes, banks other than SBI, boards other than CBSE, the Delhi Cantonment area, a current disaster relief scheme.

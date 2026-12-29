@@ -56,7 +56,7 @@ rules:
         accessed_on: 2026-12-29                 # when the research read it. Not a verification
         checked_on: 2026-12-30                  # when a person compared the rule with the page
     fee: {paise: 5000, basis: official}         # official | estimate. null = not known
-    duration: {days: 7, basis: official}        # calendar days, at least 1
+    duration: {days: 7, basis: official}        # calendar days until the person has the result
     visits: {count: 1, basis: estimate, note: Why this estimate}
     instructions: [First step, Second step]
     limitations: [Exceptions the user should see]
@@ -82,8 +82,11 @@ rules:
 | Two different sets of people qualify | Two rules |
 | The fee varies | `fee: {paise: 4000, lowest_paise: 3000}`. A plan counts the highest |
 | It is free | `paise: 0` with `basis: official`, only if a source says so |
-| It comes at once | `duration: {days: 1, immediate: true}`. A plan still counts one day |
-| Nobody states a value | `null`. The rule then stays a draft |
+| The source says that it comes at once | `duration: {days: 0, immediate: true, basis: official}`. A plan counts it as the same day |
+| It is probably quick, but no source says so | An estimate of at least 1 day, with a note. Never 0 |
+| The days include delivery by post | `post: included` |
+| The days end when it is posted | `post: extra`. The time until it arrives is unknown, so the rule stays a draft |
+| Nobody states a value | `null`. The rule then stays a draft. Never 0 |
 | A paper shows a number | List the paper beside the number, as in `[PAN_NUMBER_KNOWN, PAN_CARD_COPY]` |
 
 Put something under `eligibility` when it describes the person and cannot be fetched. Put it under `requires` when they must have it, so the planner can find a way to get it.
@@ -95,7 +98,9 @@ Working days are converted to calendar days and marked `estimate`, with the offi
 - Missing or unknown fields, wrong types, repeated YAML keys, invalid jurisdictions
 - Duplicate item or rule IDs, across all files
 - References to unknown items (with a suggestion for typing mistakes)
-- Negative fees or visits, and durations under one day
+- Negative fees, visits or days
+- `days: 0` without `immediate: true`, `immediate: true` with any other number of days, and an immediate result that is only an estimate or comes by post
+- `review_ready` or `verified` rules whose time leaves out the post
 - Groups that ask for more items than they list, or that cannot be filled with different items when `one_item_per_group` is true
 - Eligibility that tests a non-fact, uses the wrong kind of test, or has a minimum above its maximum
 - `official` values without a source, and dates in the future

@@ -4,7 +4,7 @@ import { ActionCard, type StepAction } from "@/components/plan/action-card";
 import { DeadlockNotice, OnHoldCard } from "@/components/plan/on-hold";
 import { Notice } from "@/components/ui/basics";
 import type { PlanResponse, PlanStep, RuleInfo } from "@/lib/api/schema";
-import type { NameOf } from "@/lib/view";
+import { stepNumbers, type NameOf } from "@/lib/view";
 
 /** Do Now, Do Next and On Hold, as sorted by the backend. */
 export function Board({
@@ -33,6 +33,9 @@ export function Board({
         <ActionCard
           key={route}
           step={step}
+          waitsFor={
+            step.after.length ? stepNumbers(step.after, result.plan!) : null
+          }
           nameOf={nameOf}
           fictional={result.dataset === "synthetic"}
           busy={busy}
