@@ -129,6 +129,7 @@ Weights are whole numbers from 0 to 100, 1 each by default (`Weights`). The scor
 | `schedule.py` | Earliest dates, totals, removal of unneeded actions |
 | `plan_check.py` | Independent check of a finished plan |
 | `planner.py` | Runs the planning steps |
+| `compare.py` | What changed between two plans |
 | `results.py`, `plan_results.py`, `view.py` | Output models |
 | `explain.py` | Sentences built from results |
 

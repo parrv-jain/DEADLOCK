@@ -1,0 +1,132 @@
+# API contract for the frontend
+
+Base URL: `http://localhost:8000`. Swagger UI: `/docs`. Specification: [openapi.json](../../openapi.json), from which TypeScript types can be generated. After changing the API, run `python -m app.export_openapi` from `backend`; a test fails if the file is out of date.
+
+The API stores nothing. The client keeps the `case`, sends it with every request, and replaces it with the one that `/replan` returns.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/health` | Whether the API can plan. Needs no database |
+| `GET /api/v1/documents` | Documents, evidence, questions and possible goals, for the checklist |
+| `GET /api/v1/rules` | Routes with requirements, verification status and official sources. Filters: `obtains`, `status` |
+| `GET /api/v1/scenarios` | Synthetic demonstrations |
+| `GET /api/v1/scenarios/{scenario_id}` | One demonstration, with a ready-made `case`, its catalogue, rules and suggested events |
+| `POST /api/v1/analyse` | What can be recovered, what is blocked and why, and the graph |
+| `POST /api/v1/plan` | The best plan, up to two alternatives, and what is on hold |
+| `POST /api/v1/replan` | Apply one event, plan again and compare |
+
+`/documents` and `/rules` use the real rules by default. For a demonstration, add `?mode=demo&scenario_id=flood`.
+
+`GET /health` is separate. It reports the database for the setup page.
+
+## Requests
+
+```jsonc
+{
+  "case": {
+    "mode": "demo",                 // demo | verified
+    "scenario_id": "flood",         // required for demo, left out for verified
+    "jurisdiction": "delhi",        // delhi | national (= outside Delhi)
+    "held": ["EX_LOSS_REPORT"],     // documents and evidence
+    "facts": {"EX_AGE_YEARS": 34},  // true/false or 0 to 999; leave unanswered questions out
+    "goals": ["EX_CITIZEN_CARD"],
+    "refused_routes": [],
+    "history": []                   // filled in by /replan
+  },
+  "preferences": {
+    "objective": "fastest",         // fastest | cheapest | fewest_visits | balanced
+    "weights": {"time": 1, "cost": 1, "visits": 1}  // for balanced only
+  },
+  "time_limit_seconds": 5           // optional; the server's own limit still applies
+}
+```
+
+`/analyse` takes `case` and optionally `whole_graph`. `/plan` takes the request above. `/replan` also takes one `event`.
+
+Only `case.mode` is always required, plus `scenario_id` in demo mode and at least one goal for `/plan` and `/replan`. Money is in paise. **Never send an ID number.** Items such as `AADHAAR_NUMBER_KNOWN` record only that the person knows it.
+
+### Events
+
+| `type` | Fields | Effect |
+|---|---|---|
+| `route_refused` | `route`, optional `paid_paise`, `visits`, `days` | The route is not used again |
+| `item_recovered` | `item`, optional `route`, `paid_paise`, `visits`, `days` | The item is held. With a `route`, the work is added to `history` |
+| `item_found` | `item` | A document or evidence turned up without an application |
+| `fact_corrected` | `fact`, `value` | `null` withdraws the answer |
+| `goals_changed` | `goals` | Replaces the whole list |
+| `preferences_changed` | `preferences` | Replaces the objective and weights |
+
+Send the case as it was **before** the event. The API works out the previous plan again, so there is no need to send it.
+
+## Where each screen finds its data
+
+| Screen | Field |
+|---|---|
+| Inventory checklist | `documents`, `evidence` and `questions` from `/documents` |
+| Goal selection | Items with `is_goal`. `verified_routes: 0` means only unverified leads exist |
+| Do Now, Do Next | `board.do_now` and `board.do_next`: route IDs, found in `result.plan.steps` |
+| On Hold | `board.on_hold`: reason, explanation, and what would unlock it |
+| Timeline | `start_day` and `finish_day` of each step; `result.plan.stages` groups parallel work |
+| Totals | `result.plan.totals`. `estimated` names the totals that contain estimates |
+| Alternatives | `result.alternatives`, each with `trade_off` |
+| Graph | `graph.nodes` and `graph.edges`. `logic` tells OR (`any`), AND (`all`) and `at_least` apart. To highlight the plan, match `node.rule` with the steps |
+| Deadlock | `result.analysis.deadlocks`, and `in_deadlock` in the graph |
+| Sources and status | `sources` and `rule_status` of each step |
+| Names of items | `result.analysis.items` |
+| Replanning messages | `changes.notifications`, already in plain language |
+
+Always show `result.notices`. In demo mode they say that the data is synthetic.
+
+### `result.outcome`
+
+All of these come with status 200.
+
+| Value | Show |
+|---|---|
+| `complete` | The plan |
+| `partial` | The plan **and** what is on hold. Never call it complete |
+| `blocked` | What is on hold. There is no plan |
+| `nothing_to_do` | Every goal is already held |
+| `time_limit` | Ask the user to try again. It does not mean that recovery is impossible |
+| `failed` | An internal check failed, so there is no plan |
+
+Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` is valid, but a better one may exist.
+
+`board.on_hold[].reason` is one of `circular`, `missing_prerequisite`, `eligibility_unknown`, `not_eligible`, `route_refused`, `no_verified_route` or `no_known_route`. The last two mean that our data has a gap.
+
+### Changes after `/replan`
+
+- `removed_actions` have a `reason`: `already_held`, `refused`, `not_available`, `blocked`, `replaced`, `not_needed` or `no_plan`.
+- `added_actions`, `kept_actions`, `order_changed` and `moved_actions` describe the rest. Days count from the start of each plan.
+- `remaining_days`, `remaining_cost_paise` and `remaining_visits` have `before`, `after` and `change`. `null` means there is no plan. It never means zero.
+- If `same_goals_planned` is false, the totals cover different goals, so a lower cost may only mean that less is recovered.
+- `goals_reached`, `goals_unlocked`, `goals_blocked`, `goals_added` and `goals_dropped` list item IDs.
+
+`history` holds past work and is never part of the plan's totals. Each value has a `basis`: `reported` by the user, `from_rule`, or `unknown`. Totals add up known values only, so check `has_unknown_values`.
+
+## Errors
+
+```json
+{"error": {"code": "invalid_case", "message": "The request does not fit the selected rules.",
+           "details": [{"field": "case.goals", "message": "unknown item PAN_CARD"}]}}
+```
+
+| Status | `code` | Meaning |
+|---|---|---|
+| 422 | `invalid_request` | Malformed JSON, or a missing or wrong field |
+| 422 | `invalid_case` | Well formed, but it does not fit the selected rules |
+| 404 | `unknown_scenario`, `not_found` | |
+| 405 | `method_not_allowed` | |
+| 413 | `request_too_large` | Above `MAX_REQUEST_BYTES` (default 64 KB) |
+| 503 | `busy` | Too many plans at once. Try again after `Retry-After` seconds |
+| 500 | `internal_error` | Details are only in the server log |
+
+## Limits
+
+- `/replan` makes two sets of plans, so it can take up to twice `SOLVER_TIME_LIMIT_SECONDS`.
+- Applications already in progress are not known to the planner. After an event, everything not yet recovered is planned from the start, at full cost and duration.
+- There are no accounts and no rate limit per client.
+
+## Structure
+
+`api/` handles HTTP, `services/` connects it to the engine, `schemas/` holds the request and response models. Rules reach the services only through `RuleCatalogue` in `services/catalogue.py`; a PostgreSQL version needs to offer the same methods.

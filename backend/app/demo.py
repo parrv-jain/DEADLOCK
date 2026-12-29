@@ -10,7 +10,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from app.config import BACKEND_DIR, get_settings
+from app.config import RULES_DIR, TEST_SCENARIOS_DIR, get_settings
 from app.engine.analysis import analyse
 from app.engine.case import Case, CaseError, Mode
 from app.engine.explain import rupees
@@ -21,11 +21,8 @@ from app.engine.results import Analysis, to_json_dict
 from app.engine.view import graph_view
 from app.rules.loader import RuleLoadError, load_rules
 from app.rules.models import RuleSet
+from app.services.catalogue import SYNTHETIC_TODAY
 
-SCENARIOS = BACKEND_DIR / "tests" / "fixtures" / "rules"
-OFFICIAL_RULES = BACKEND_DIR.parent / "rules"
-# Synthetic rules carry a fixed check date, so they are judged on a fixed day.
-SYNTHETIC_TODAY = date(2026, 1, 31)
 TOUR = (
     ("A simple chain", ["chain"]),
     ("Two documents that need each other", ["deadlock"]),
@@ -225,7 +222,7 @@ def _load(options: argparse.Namespace) -> tuple[RuleSet, Mode, date]:
     if options.official:
         if options.scenario:
             raise CaseError(["choose a synthetic scenario or --official, not both"])
-        return load_rules(OFFICIAL_RULES, date.today()), Mode.VERIFIED, date.today()
+        return load_rules(RULES_DIR, date.today()), Mode.VERIFIED, date.today()
     known = {file.stem: file for file in _scenario_files()}
     if options.scenario not in known:
         raise CaseError([f"unknown scenario {options.scenario}; choose from {', '.join(known)}"])
@@ -233,7 +230,7 @@ def _load(options: argparse.Namespace) -> tuple[RuleSet, Mode, date]:
 
 
 def _scenario_files() -> list[Path]:
-    return sorted(SCENARIOS.glob("*.yaml"))
+    return sorted(TEST_SCENARIOS_DIR.glob("*.yaml"))
 
 
 def _default_goals(rule_set: RuleSet, held: list[str]) -> frozenset[str]:

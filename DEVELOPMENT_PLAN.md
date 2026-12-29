@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. Phase 4 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5) and replanning in the backend (Phase 8) work. Next is the core UI (Phase 6). Phase 4 has not started. All 19 real rules are drafts awaiting verification by a person (Phase 4).
 
 **Priority now:** a fully working end-to-end application before the deadline.
 
@@ -107,11 +107,22 @@ For each rule:
 
 ## Phase 5: Persistence and API
 
+The API comes first and keeps nothing, so the application works without a database. Persistence can follow without changing the planner.
+
+- [x] Endpoints: health, documents, rules, scenarios, analyse, plan, replan
+- [x] Structured errors, CORS, and limits on request size, solving time and parallel solving
+- [x] Synthetic demonstration scenarios, with a flood story in the invented country Examplia
+- [x] OpenAPI specification with examples, kept up to date by a test
+- [x] Walkthrough against a running server: `python -m app.walkthrough`
+- [ ] TypeScript types generated from `backend/openapi.json` (with Phase 6)
+
+Later, after the deadline if needed:
+
 - [ ] Tables: items, rules, sources, cases, case facts, events, plans
 - [ ] Idempotent import of rules from YAML
-- [ ] Endpoints: list items, create case, confirm facts, generate and read plan, read graph
 - [ ] Plans store the rule versions they used
-- [ ] OpenAPI types generated for the frontend
+
+Contract: [backend/app/api/README.md](backend/app/api/README.md).
 
 **Done when:** the full flow without AI works from the API docs page, covered by integration tests.
 
@@ -138,10 +149,14 @@ For each rule:
 
 ## Phase 8: Dynamic replanning
 
-- [ ] Append-only events: application started, item recovered, application refused
-- [ ] State rebuilt from events; completed and in-progress work preserved
-- [ ] Refusal handling: route unavailable, or extra requirement reported
-- [ ] New plan version with a plain summary of what changed and why
+- [x] Events: route refused, item recovered, item found, answer corrected, goals or preferences changed
+- [x] Completed work preserved, and kept apart from remaining cost and time
+- [x] Refused routes are never used again
+- [x] Comparison of both plans with a plain summary of what changed and why
+- [ ] Applications in progress stay fixed
+- [ ] Extra requirements reported by a user
+- [ ] Replanning in the UI
+- [ ] Stored event log and plan versions (needs persistence)
 
 **Done when:** a refusal yields a valid alternative or an explained deadlock, without altering shared rules or losing progress.
 

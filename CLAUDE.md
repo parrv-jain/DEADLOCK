@@ -36,7 +36,7 @@ Ask before adding a dependency that is not listed here.
 ```
 description -> redact -> LLM extract -> USER CONFIRMS -> case facts --+
                                                                       v
-rules/*.yaml -> validate -> PostgreSQL -> verified rules only -> AND/OR graph
+rules/*.yaml -> validate -> verified rules only -> AND/OR graph   (PostgreSQL later)
                                                                       |
                                                reachability (what is obtainable?)
                                                  |                         |
@@ -55,13 +55,14 @@ Target layout (created phase by phase, not in advance):
 backend/
   app/
     api/          FastAPI routers; thin, no business logic
-    services/     Orchestration: load -> run engine -> persist
+    services/     Orchestration: load -> run engine -> shape the response
     engine/       PURE planning code: graph, reachability, optimizer, deadlock
     extraction/   Redaction, LLM adapter, extraction schema
     rules/        YAML loading and validation
     db/           SQLAlchemy models, session
     schemas/      API request/response models
     config.py
+  scenarios/      Synthetic demonstrations offered by the API
   migrations/     Alembic
   tests/
 frontend/
@@ -72,6 +73,8 @@ rules/            Rule YAML files, the source of truth
 ```
 
 **Dependency rule:** `engine/` imports nothing from `api`, `services`, `db` or `extraction`, and does no I/O. It takes plain typed inputs and returns plain typed outputs. A test enforces this.
+
+**The API is stateless.** Each request carries the whole case, and it must keep working without a database or an LLM key. Contract: [backend/app/api/README.md](backend/app/api/README.md).
 
 ## Domain model
 
@@ -100,7 +103,7 @@ Fees and durations carry their own provenance, `official` or `estimate`. Sources
 - **Every plan is checked** against the rules by `plan_check.py` before it is returned. A plan that fails is never shown.
 - **Minimum missing prerequisites**: the smallest set of items which, if held, makes the target reachable. Never offer the target itself as the answer.
 - **Determinism**: fixed CP-SAT seed, one worker, stable ordering of inputs, explicit time limit. Report whether a result is `OPTIMAL` or only `FEASIBLE`.
-- **Replanning**: append an event, rebuild state from the log, re-solve. Recovered items and applications in progress stay fixed. A refusal affects this case only and never edits a shared rule. An extra requirement reported by a user is labelled user-reported.
+- **Replanning**: apply one event to the case, re-solve, compare. Recovered items stay fixed, and past work never counts as remaining cost or time. Applications in progress should stay fixed too, but are not supported yet. A refusal affects this case only and never edits a shared rule. An extra requirement reported by a user is labelled user-reported.
 
 Dashboard buckets: **Do Now** = in the plan and all requirements held (including in progress); **Do Next** = in the plan, waiting on an earlier step; **On Hold** = blocked, with the reason.
 
@@ -121,7 +124,7 @@ Dashboard buckets: **Do Now** = in the plan and all requirements held (including
 
 **TypeScript:** no `any`; server components by default, client components only for interactivity; `PascalCase` components; generated API types are never hand-edited. The frontend displays plans and never computes them.
 
-**Tests:** engine behaviour is written test-first. Tests use synthetic items (`DOC_A`, `DOC_B`), never plausible-looking government rules. Each engine bug gets a regression test. Tests make no real LLM calls.
+**Tests:** engine behaviour is written test-first. Tests use synthetic items (`DOC_A`, `DOC_B`), never plausible-looking government rules. Demonstration scenarios use the invented country Examplia. Each engine bug gets a regression test. Tests make no real LLM calls.
 
 **UX:** users are in distress. Use plain language, show one obvious next action, never rely on colour alone, and link the official source and verification date beside every rule shown.
 
@@ -152,6 +155,7 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, tests, buil
 cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine finds (--plan-tour for plans)
 ```
 
+- After changing the API, run `python -m app.export_openapi` from `backend`. A test fails if `openapi.json` is out of date.
 - Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.
 - After changing Python dependencies, update both `backend/pyproject.toml` and `backend/requirements.lock`.
 - This Next.js version differs from older ones. Read `frontend/AGENTS.md` and the docs it points to before writing frontend code. Uncached data must be fetched inside `<Suspense>`.

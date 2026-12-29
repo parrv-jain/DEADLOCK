@@ -1,6 +1,43 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from app import __version__
+from app.api.errors import RequestGuard, install_error_handlers
 from app.api.health import router as health_router
+from app.api.v1 import router as v1_router
+from app.config import get_settings
 
-app = FastAPI(title="DEADLOCK API", version="0.1.0")
-app.include_router(health_router)
+DESCRIPTION = """
+Plans the recovery of lost documents. A deterministic graph and solver decide every plan.
+
+The API is stateless: each request carries the whole case, and nothing is stored.
+**Never send ID numbers, biometrics or document scans.** Record only that a number is known.
+
+Demo mode uses synthetic data, which describes no real procedure.
+"""
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="DEADLOCK API",
+        version=__version__,
+        description=DESCRIPTION,
+        # One schema per model, so a returned `case` has the same type as the one to send.
+        separate_input_output_schemas=False,
+    )
+    install_error_handlers(app)
+    # The last one added runs first, so CORS headers are also on errors from the guard.
+    app.add_middleware(RequestGuard, max_bytes=settings.max_request_bytes)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+    app.include_router(health_router, tags=["Setup"])
+    app.include_router(v1_router)
+    return app
+
+
+app = create_app()
