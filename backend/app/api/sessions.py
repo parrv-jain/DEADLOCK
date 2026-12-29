@@ -4,6 +4,7 @@ The website must reach these addresses under its own origin, because the access 
 a cookie that belongs to the website. See app/db/README.md.
 """
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_response
+from app.api.traffic import Use, limited
 from app.config import Settings, get_settings
 from app.db.repository import UnreadableRecord
 from app.db.session import Database, DatabaseError, DatabaseUnavailable, get_database
@@ -46,6 +48,7 @@ from app.services.saved_cases import (
     describe_old_plan,
 )
 
+logger = logging.getLogger("deadlock.saved")
 PREFIX = "/api/v1/sessions"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 LONGEST_KEY = 100
@@ -109,7 +112,9 @@ def install_session_errors(app: FastAPI) -> None:
     def answer(request: Request, error: Exception) -> JSONResponse:
         kind = next(kind for kind in type(error).__mro__ if kind in ERRORS)
         response = error_response(*ERRORS[kind])
-        response.headers["Cache-Control"] = "no-store"
+        if isinstance(error, DatabaseError | UnreadableRecord):
+            # Its text names only the kind of error. See app/db/session.py.
+            logger.error("%s: %s", type(error).__name__, error)
         if isinstance(error, DatabaseUnavailable):
             response.headers["Retry-After"] = str(SECONDS_TO_WAIT_FOR_THE_DATABASE)
         return response
@@ -174,13 +179,12 @@ def _forget_key(response: Response, settings: Settings) -> None:
 # Dependencies
 
 
-def _own_website_only(request: Request, response: Response) -> None:
+def _own_website_only(request: Request) -> None:
     """Against cross-site requests, in addition to SameSite=Strict and the CORS rules.
 
     Browsers set both headers themselves and always send an Origin with a request that changes
     something. A page cannot fake either.
     """
-    response.headers["Cache-Control"] = "no-store"
     if request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
         raise ForeignOrigin
     if request.method not in SAFE_METHODS:
@@ -226,19 +230,23 @@ NOT_YOURS = INVALID | _errors(
 )
 CONFLICT = _errors(e409="Changed elsewhere, or the plan is out of date. Nothing was saved")
 
+OPENS, CHANGES = [limited(Use.OPEN)], [limited(Use.CHANGE)]
+CHANGES_AND_PLANS = [limited(Use.CHANGE_AND_PLAN)]
+
 router = APIRouter(
     prefix=PREFIX,
     tags=["Saved cases"],
     dependencies=[Depends(_own_website_only)],
     responses=_errors(
         e403="Not from the website",
+        e429="Too many requests from one address. Nothing was saved",
         e500="Unexpected error. Nothing was saved",
         e503="The database cannot be reached, or too many plans are being made",
     ),
 )
 
 
-@router.get("", operation_id="listSavedCases")
+@router.get("", operation_id="listSavedCases", dependencies=OPENS)
 def list_cases(
     key: KeyIfAny, sessions: Sessions, rules: Rules, response: Response
 ) -> SavedCaseList:
@@ -255,6 +263,7 @@ def list_cases(
 @router.post(
     "",
     operation_id="saveCase",
+    dependencies=CHANGES_AND_PLANS,
     status_code=status.HTTP_201_CREATED,
     responses=INVALID | _errors(e409="Too many saved cases, or a reused request ID"),
 )
@@ -277,7 +286,12 @@ def save_case(
     return describe_case(sessions.load(saved.session.id, saved.access_key), rules)
 
 
-@router.post("/key", operation_id="prepareSaving", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/key",
+    operation_id="prepareSaving",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=CHANGES,
+)
 def prepare_saving(key: KeyIfAny, sessions: Sessions, response: Response) -> None:
     """Gives this browser its key, if it has none. Call it when the user has decided to save.
 
@@ -288,7 +302,7 @@ def prepare_saving(key: KeyIfAny, sessions: Sessions, response: Response) -> Non
         _set_key(response, new_key, get_settings())
 
 
-@router.get("/{case_id}", operation_id="getSavedCase", responses=NOT_YOURS)
+@router.get("/{case_id}", operation_id="getSavedCase", dependencies=OPENS, responses=NOT_YOURS)
 def get_case(
     case_id: CaseId, key: Key, sessions: Sessions, rules: Rules, response: Response
 ) -> SavedCase:
@@ -298,7 +312,12 @@ def get_case(
     return describe_case(current, rules)
 
 
-@router.put("/{case_id}", operation_id="updateSavedCase", responses=NOT_YOURS | CONFLICT)
+@router.put(
+    "/{case_id}",
+    operation_id="updateSavedCase",
+    dependencies=CHANGES,
+    responses=NOT_YOURS | CONFLICT,
+)
 def update_case(
     case_id: CaseId,
     request: UpdateCaseRequest,
@@ -323,6 +342,7 @@ def update_case(
 @router.delete(
     "/{case_id}",
     operation_id="deleteSavedCase",
+    dependencies=CHANGES,
     status_code=status.HTTP_204_NO_CONTENT,
     responses=NOT_YOURS,
 )
@@ -332,7 +352,12 @@ def delete_case(case_id: CaseId, key: Key, sessions: Sessions, response: Respons
         _forget_key(response, get_settings())
 
 
-@router.post("/{case_id}/plans", operation_id="planSavedCase", responses=NOT_YOURS | CONFLICT)
+@router.post(
+    "/{case_id}/plans",
+    operation_id="planSavedCase",
+    dependencies=CHANGES_AND_PLANS,
+    responses=NOT_YOURS | CONFLICT,
+)
 def plan_case(
     case_id: CaseId, key: Key, sessions: Sessions, rules: Rules, response: Response
 ) -> SavedCase:
@@ -345,7 +370,12 @@ def plan_case(
     return describe_case(sessions.load(case_id, key), rules)
 
 
-@router.get("/{case_id}/plans/{version}", operation_id="getSavedPlan", responses=NOT_YOURS)
+@router.get(
+    "/{case_id}/plans/{version}",
+    operation_id="getSavedPlan",
+    dependencies=OPENS,
+    responses=NOT_YOURS,
+)
 def get_plan(
     case_id: CaseId, version: Annotated[int, Path(ge=1, le=1_000_000)], key: Key, sessions: Sessions
 ) -> HistoricalPlan:
@@ -353,7 +383,12 @@ def get_plan(
     return describe_old_plan(sessions, case_id, key, version)
 
 
-@router.post("/{case_id}/events", operation_id="recordEvent", responses=NOT_YOURS | CONFLICT)
+@router.post(
+    "/{case_id}/events",
+    operation_id="recordEvent",
+    dependencies=CHANGES_AND_PLANS,
+    responses=NOT_YOURS | CONFLICT,
+)
 def record_event(
     case_id: CaseId,
     request: RecordEventRequest,
@@ -374,7 +409,12 @@ def record_event(
     return describe_event(event, before, sessions.load(case_id, key), rules)
 
 
-@router.get("/{case_id}/history", operation_id="getSavedHistory", responses=NOT_YOURS)
+@router.get(
+    "/{case_id}/history",
+    operation_id="getSavedHistory",
+    dependencies=OPENS,
+    responses=NOT_YOURS,
+)
 def get_history(case_id: CaseId, key: Key, sessions: Sessions, rules: Rules) -> SavedHistory:
     """Every plan that was made, what led to it, and what changed. The newest first."""
     return describe_history(sessions, case_id, key, rules)

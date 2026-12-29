@@ -28,6 +28,50 @@
     }
    }
   },
+  "/health/live": {
+   "get": {
+    "tags": [
+     "Setup"
+    ],
+    "summary": "Live",
+    "description": "Whether the process runs. If this gets no answer, restart it. Asks nothing else.",
+    "operationId": "live_health_live_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Running"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/health/ready": {
+   "get": {
+    "tags": [
+     "Setup"
+    ],
+    "summary": "Ready",
+    "description": "200 as soon as plans can be made, also while the database or the AI service is down.",
+    "operationId": "ready_health_ready_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Readiness"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/health": {
    "get": {
     "tags": [
@@ -43,6 +87,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiHealth"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
         }
        }
       }
@@ -106,6 +160,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Catalogue"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
         }
        }
       }
@@ -229,6 +293,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error",
       "content": {
@@ -281,6 +355,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error",
       "content": {
@@ -322,6 +406,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ScenarioDetail"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
         }
        }
       }
@@ -378,6 +472,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error",
       "content": {
@@ -406,6 +510,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/AiStatus"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
         }
        }
       }
@@ -543,6 +657,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many descriptions, or quota reached",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error",
       "content": {
@@ -585,16 +709,6 @@
      },
      "413": {
       "description": "Request too large",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Too many descriptions, or quota reached",
       "content": {
        "application/json": {
         "schema": {
@@ -1706,6 +1820,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error",
       "content": {
@@ -1738,6 +1862,16 @@
      },
      "413": {
       "description": "Request too large",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Too many plans at once. Try again.",
       "content": {
        "application/json": {
         "schema": {
@@ -3466,6 +3600,16 @@
           "blocked": []
          },
          "counted_from": "2026-01-31"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
         }
        }
       }
@@ -5566,6 +5710,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Wait.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error",
       "content": {
@@ -5648,6 +5802,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error. Nothing was saved",
       "content": {
@@ -5700,6 +5864,16 @@
      },
      "403": {
       "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
       "content": {
        "application/json": {
         "schema": {
@@ -5773,6 +5947,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error. Nothing was saved",
       "content": {
@@ -5831,6 +6015,16 @@
      },
      "403": {
       "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
       "content": {
        "application/json": {
         "schema": {
@@ -5943,6 +6137,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error. Nothing was saved",
       "content": {
@@ -6040,6 +6244,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error. Nothing was saved",
       "content": {
@@ -6128,6 +6342,16 @@
      },
      "403": {
       "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
       "content": {
        "application/json": {
         "schema": {
@@ -6253,6 +6477,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error. Nothing was saved",
       "content": {
@@ -6351,6 +6585,16 @@
      },
      "403": {
       "description": "Not from the website",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
       "content": {
        "application/json": {
         "schema": {
@@ -6465,6 +6709,16 @@
        }
       }
      },
+     "429": {
+      "description": "Too many requests from one address. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
      "500": {
       "description": "Unexpected error. Nothing was saved",
       "content": {
@@ -6556,6 +6810,16 @@
     ],
     "title": "ActionStatus",
     "description": "`ready` and `upcoming` are worked out from the plan. The others were reported."
+   },
+   "AiState": {
+    "type": "string",
+    "enum": [
+     "off",
+     "not_configured",
+     "configured",
+     "failing"
+    ],
+    "title": "AiState"
    },
    "AiStatus": {
     "properties": {
@@ -8104,6 +8368,8 @@
        "not_found",
        "method_not_allowed",
        "request_too_large",
+       "request_too_slow",
+       "too_many_requests",
        "busy",
        "ai_not_available",
        "ai_demonstration_only",
@@ -11139,6 +11405,29 @@
     "title": "ProgressUpdated",
     "description": "The complete new state of an application in progress. It replaces the earlier report."
    },
+   "Readiness": {
+    "properties": {
+     "planning": {
+      "type": "string",
+      "const": "ok",
+      "title": "Planning"
+     },
+     "database": {
+      "$ref": "#/components/schemas/DatabaseStatus"
+     },
+     "ai": {
+      "$ref": "#/components/schemas/AiState"
+     }
+    },
+    "type": "object",
+    "required": [
+     "planning",
+     "database",
+     "ai"
+    ],
+    "title": "Readiness",
+    "description": "`planning` is what this server is for. The other two may be missing without stopping it."
+   },
    "RecordEventRequest": {
     "properties": {
      "event": {
@@ -12027,6 +12316,18 @@
      "rejected"
     ],
     "title": "RuleStatus"
+   },
+   "Running": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "const": "ok",
+      "title": "Status",
+      "default": "ok"
+     }
+    },
+    "type": "object",
+    "title": "Running"
    },
    "SaveCaseRequest": {
     "properties": {

@@ -1,21 +1,28 @@
 """Delete saved cases whose time is over: python -m app.cleanup_sessions [--dry-run]
 
-Run it once a day, for example with the Windows Task Scheduler or cron. An expired case cannot be
-opened in any case. This removes it from the database. It touches nothing that has not expired.
+Run it once a day, with a scheduler or with CLEANUP_EVERY_HOURS=24. An expired case cannot be opened
+in any case. This removes it from the database, and copies of rules that no plan needs any more.
+It touches nothing else. Runs may overlap: each row is deleted by one of them.
 """
 
 import argparse
+import asyncio
+import logging
 import sys
+from datetime import timedelta
 
 from app.db.models import OwnerRow, SessionRow
-from app.db.repository import count_expired, delete_expired
+from app.db.repository import count_expired, delete_expired, delete_unused_catalogues
 from app.db.session import Database, DatabaseError, get_database
 
+logger = logging.getLogger("deadlock.cleanup")
 BATCH = 500  # Small, so that each transaction is short.
+CATALOGUES_KEPT_FOR = timedelta(days=1)
+SECONDS_AFTER_A_FAILURE = 900
 
 
-def clean(database: Database) -> tuple[int, int]:
-    """How many cases and browsers were deleted."""
+def clean(database: Database) -> tuple[int, int, int]:
+    """How many cases, browsers and copies of rules were deleted."""
 
     def delete_all(row: type[SessionRow] | type[OwnerRow]) -> int:
         total = 0
@@ -27,7 +34,22 @@ def clean(database: Database) -> tuple[int, int]:
                 return total
 
     # Cases first. A browser never expires before its cases do, and would take them along uncounted.
-    return delete_all(SessionRow), delete_all(OwnerRow)
+    cases, browsers = delete_all(SessionRow), delete_all(OwnerRow)
+    with database.transaction() as db:
+        return cases, browsers, delete_unused_catalogues(db, CATALOGUES_KEPT_FOR)
+
+
+async def clean_regularly(database: Database, hours: int) -> None:
+    """Inside the server, for hosting without a scheduler. A failure never disturbs a request."""
+    while True:
+        pause = hours * 3600
+        try:
+            deleted = await asyncio.to_thread(clean, database)
+            logger.info("deleted cases=%d browsers=%d rule_copies=%d", *deleted)
+        except DatabaseError as error:  # Its text names only the kind of error.
+            logger.error("not done: %s", error)
+            pause = min(pause, SECONDS_AFTER_A_FAILURE)
+        await asyncio.sleep(pause)
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -39,14 +61,15 @@ def main(arguments: list[str] | None = None) -> int:
         if dry_run:
             with database.transaction() as db:
                 cases, browsers = count_expired(db)
+            print(f"Expired: {cases} cases, {browsers} browser keys")
         else:
-            cases, browsers = clean(database)
+            cases, browsers, copies = clean(database)
+            print(f"Deleted: {cases} cases, {browsers} browser keys, {copies} unused rule copies")
     except DatabaseError as error:
         print(f"Not done: {error}", file=sys.stderr)
         return 1
     finally:
         database.close()
-    print(f"{'Expired' if dry_run else 'Deleted'}: {cases} cases, {browsers} browser keys")
     return 0
 
 

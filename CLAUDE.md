@@ -60,6 +60,7 @@ backend/
     extraction/   Redaction, LLM adapter, extraction schema
     rules/        YAML loading and validation
     db/           Connection, tables, repository; only saved cases use it
+                  (backup.py, cleanup_sessions.py, check_production.py: for operators)
     schemas/      API request/response models
     config.py
   live/           Opt-in checks that ask the real Gemini service
@@ -75,7 +76,9 @@ frontend/
   tests/          Unit and rendering tests on Node's own test runner
   e2e/            Browser walkthrough with the installed Chrome or Edge
 rules/            Rule YAML files, the source of truth
-docs/             Research report, scheduling design, and the generated lists of rules to verify
+docs/             Research, scheduling design, privacy, deployment, performance, and the generated
+                  lists of rules to verify
+SECURITY.md       Threat model, protections, findings
 ```
 
 **Dependency rule:** `engine/` imports nothing from `api`, `services`, `db` or `extraction`, and does no I/O. It takes plain typed inputs and returns plain typed outputs. A test enforces this.
@@ -139,6 +142,17 @@ Dashboard buckets: **In progress** = handed in, no result yet; **Do Now** = in t
 - Suggestions pass two confirmations: the review, then the whole case. Earlier answers win until the user changes them.
 - Design, privacy and provider details: [backend/app/extraction/README.md](backend/app/extraction/README.md).
 
+## Security rules
+
+Threats, protections and what is left over: [SECURITY.md](SECURITY.md). Production: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+- Every API route declares `limited(Use....)` from `api/traffic.py`; a test finds routes without it. Never wait for a free place inside a worker thread.
+- `Host` and `X-Forwarded-For` come from the visitor. Use neither for addresses, identity or access.
+- Pages get their policy from `frontend/lib/security-headers.ts`. A new page needs an entry in `PAGES` and must be static. Never add `unsafe-inline` or `unsafe-eval` to a build. Build with `npm run build`, which pins the inline scripts.
+- Logs contain codes, durations and random IDs only: no address, case ID, content or exception text of the database.
+- A new table needs its rights in `backend/ops/database_roles.sql`.
+- Limits count in the memory of one process. Say so wherever they are described.
+
 ## Coding conventions
 
 **General:** small single-purpose modules; clear names over comments; comments explain why. No dead code or speculative abstractions. No secrets in code; keep `.env.example` current and never commit `.env`.
@@ -183,7 +197,7 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 - After changing `optimizer.py`, `schedule.py` or `plan_check.py`, run `python -m tests.mutations` (minutes) and, if speed may change, `python -m benchmarks.scheduling`, both from `backend`.
 - After changing a table, add an Alembic migration. Never call `create_all` in the app. Tests marked `db` create and drop their own database; never point them at another one.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
-- Saved cases and applications in progress in real browsers: `python -m tests.saved_cases_stack` and `npm run test:e2e:saved`, see the README. It has its own database.
+- Saved cases and applications in progress in real browsers: `python -m tests.saved_cases_stack` and `npm run test:e2e:saved` (also attacks and accessibility), see the README. It has its own database.
 - "Today" is the date in India (`current_day`). Pass a day in tests and examples; never let a committed file depend on the current date.
 - Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.

@@ -4,7 +4,9 @@ It returns suggestions and stops there. This module must never call the planner.
 """
 
 import logging
+import time
 from dataclasses import dataclass
+from enum import StrEnum
 from functools import lru_cache
 
 from app.config import Settings, get_settings
@@ -27,6 +29,18 @@ TESTED_LANGUAGES = [Language.ENGLISH, Language.HINDI, Language.HINGLISH]
 MANUALLY = "Your text is still here. You can also enter the details manually."
 
 
+FAILURE_COUNTS_FOR = 300  # Seconds. Long enough to be seen, short enough to be about now.
+# A text that was refused or an answer that made no sense says nothing about the service.
+OUT_OF_ORDER = {Failure.UNAVAILABLE, Failure.TIMEOUT, Failure.QUOTA, Failure.MISCONFIGURED}
+
+
+class AiState(StrEnum):
+    OFF = "off"
+    NOT_CONFIGURED = "not_configured"
+    CONFIGURED = "configured"
+    FAILING = "failing"  # The last answer, a short while ago, was a failure of the service.
+
+
 class AiError(ServiceError):
     def __init__(
         self, status: int, code: str, message: str, retry_after: int | None = None
@@ -46,6 +60,17 @@ class Assistant:
     limits: Limits
     max_characters: int
     real_cases: bool = False  # Off unless the operator has reviewed the provider's terms.
+    failed_at: float | None = None
+
+    def state(self) -> AiState:
+        """From what happened last. It never asks the service, because that costs quota."""
+        if not self.enabled:
+            return AiState.OFF
+        if self.provider is None:
+            return AiState.NOT_CONFIGURED
+        recently = time.monotonic() - FAILURE_COUNTS_FOR
+        failing = self.failed_at is not None and self.failed_at > recently
+        return AiState.FAILING if failing else AiState.CONFIGURED
 
     def status(self) -> AiStatus:
         return AiStatus(
@@ -79,6 +104,7 @@ class Assistant:
         try:
             with self.limits.slot():
                 raw = await self.provider.generate(prompt)
+            self.failed_at = None
             found = check_output(read_output(raw), catalogue, redacted.text)
         except TooManyAtOnce:
             raise Busy("Several descriptions are being read. Try again shortly.") from None
@@ -87,6 +113,8 @@ class Assistant:
         except ProviderError as error:
             # Only our own short hint is logged, never the text or the provider's message.
             logger.warning("Reading a description failed: %s", error)
+            if error.failure in OUT_OF_ORDER:
+                self.failed_at = time.monotonic()
             raise _for_client(error.failure) from None
         return suggest(
             found, request.case, catalogue, _facts_for_goals(rules.rule_set), redacted.removed

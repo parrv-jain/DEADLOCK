@@ -51,6 +51,8 @@ ErrorCode = Literal[
     "not_found",
     "method_not_allowed",
     "request_too_large",
+    "request_too_slow",
+    "too_many_requests",
     "busy",
     "ai_not_available",
     "ai_demonstration_only",

@@ -20,7 +20,15 @@ These endpoints store nothing. The client keeps the `case`, sends it with every 
 
 `/documents` and `/rules` use the real rules by default. For a demonstration, add `?mode=demo&scenario_id=flood`.
 
-`GET /health` is separate. It reports the database: 200 with `ok`, or 503 with `not_configured`, `unavailable` or `needs_migration`. Planning works in every case.
+Outside `/api/v1`, for whoever runs the server:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health/live` | The process answers |
+| `GET /health/ready` | 200 if planning works. Also `database` as below, and `ai`: `configured`, `not_configured`, `off` or `failing`. Asks the AI service nothing |
+| `GET /health` | The database: 200 with `ok`, or 503 with `not_configured`, `unavailable` or `needs_migration`. Planning works in every case |
+
+Every answer has an `X-Request-ID`, which is also in the server log, and may not be cached. `/docs` and `/openapi.json` exist only while every address in `CORS_ORIGINS` is on this computer.
 
 ## Requests
 
@@ -225,6 +233,8 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 | 503 | `ai_unavailable` | Google is overloaded or cannot be reached |
 | 504 | `ai_timeout` | No answer within `AI_TIMEOUT_SECONDS` |
 | 502 | `ai_invalid_answer` | The answer did not pass the checks |
+| 408 | `request_too_slow` | The body did not arrive in time |
+| 429 | `too_many_requests` | Too many requests from this network address. See `Retry-After` |
 | 429 | `ai_rate_limited` | Too many descriptions in a minute. See `Retry-After` |
 | 429 | `ai_quota_reached` | The quota of the key is used up. Waiting a minute does not help |
 | 422 | `ai_refused` | The AI service refused the text |
@@ -242,7 +252,8 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 
 - `/replan` makes two sets of plans, so it can take up to twice `SOLVER_TIME_LIMIT_SECONDS`.
 - One application per document can be in progress. The API learns of progress only from events; it asks no office.
-- There are no accounts and no rate limit per client. Descriptions have a limit for all clients together.
+- There are no accounts. Each network address has a limit: 300 reads and 60 plans a minute, 300 changes an hour, 5 descriptions a minute. After that comes 429 `too_many_requests` with `Retry-After`. How they work and what they do not cover: [SECURITY.md](../../../SECURITY.md#limits).
+- A body must arrive within 15 seconds, or the answer is 408.
 
 ## Structure
 

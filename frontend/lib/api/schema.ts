@@ -8,6 +8,8 @@ export type ActionChange = {
 
 export type ActionStatus = "ready" | "in_progress" | "upcoming" | "completed" | "refused" | "stopped";
 
+export type AiState = "off" | "not_configured" | "configured" | "failing";
+
 export type AiStatus = {
   enabled: boolean;
   configured: boolean;
@@ -270,7 +272,7 @@ export type EligibilityCondition = {
 };
 
 export type ErrorBody = {
-  code: "bad_request" | "invalid_request" | "invalid_case" | "unknown_scenario" | "not_found" | "method_not_allowed" | "request_too_large" | "busy" | "ai_not_available" | "ai_demonstration_only" | "ai_unavailable" | "ai_timeout" | "ai_rate_limited" | "ai_quota_reached" | "ai_refused" | "ai_invalid_answer" | "origin_not_allowed" | "no_saved_cases" | "saved_case_not_found" | "saved_plan_not_found" | "saved_case_changed" | "saved_plan_outdated" | "too_many_saved_cases" | "request_reused" | "storage_unavailable" | "storage_failed" | "saved_case_unreadable" | "internal_error";
+  code: "bad_request" | "invalid_request" | "invalid_case" | "unknown_scenario" | "not_found" | "method_not_allowed" | "request_too_large" | "request_too_slow" | "too_many_requests" | "busy" | "ai_not_available" | "ai_demonstration_only" | "ai_unavailable" | "ai_timeout" | "ai_rate_limited" | "ai_quota_reached" | "ai_refused" | "ai_invalid_answer" | "origin_not_allowed" | "no_saved_cases" | "saved_case_not_found" | "saved_plan_not_found" | "saved_case_changed" | "saved_plan_outdated" | "too_many_saved_cases" | "request_reused" | "storage_unavailable" | "storage_failed" | "saved_case_unreadable" | "internal_error";
   message: string;
   details: ErrorDetail[];
 };
@@ -814,6 +816,12 @@ export type ProgressUpdated = {
   route: string;
 };
 
+export type Readiness = {
+  planning: "ok";
+  database: DatabaseStatus;
+  ai: AiState;
+};
+
 export type RecordEventRequest = {
   event: ApplicationStarted | ProgressUpdated | ApplicationStopped | RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
   based_on: number;
@@ -938,6 +946,10 @@ export type RuleList = {
 };
 
 export type RuleStatus = "draft" | "review_ready" | "verified" | "stale" | "rejected";
+
+export type Running = {
+  status: "ok";
+};
 
 export type SaveCaseRequest = {
   case: CaseState;

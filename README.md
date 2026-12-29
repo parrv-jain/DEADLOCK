@@ -76,7 +76,7 @@ Open http://localhost:3000. For the faster production version, replace the last 
 | `/cases` | Cases saved in this browser: continue, delete, start another |
 | `/rules` | Every rule with its sources, status, contradictions and open questions. Filters by document, area and status |
 
-The browser calls the API directly, except for saved cases: those go through the website, because their key is a cookie. If the backend is not at `http://127.0.0.1:8000`, copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local`, set `NEXT_PUBLIC_API_URL`, and restart or rebuild. If the website itself reaches the backend under another address, also set `API_PROXY_URL`. The backend must list the address of the frontend in `CORS_ORIGINS`; ports 3000 on `localhost` and `127.0.0.1` are allowed by default.
+The browser calls the API directly, except for saved cases: those go through the website, because their key is a cookie. (With `NEXT_PUBLIC_API_URL=same-origin`, everything goes through it.) If the backend is not at `http://127.0.0.1:8000`, copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local`, set `NEXT_PUBLIC_API_URL`, and restart or rebuild. If the website itself reaches the backend under another address, also set `API_PROXY_URL`. The backend must list the address of the frontend in `CORS_ORIGINS`; ports 3000 on `localhost` and `127.0.0.1` are allowed by default.
 
 ## AI help (optional)
 
@@ -160,7 +160,7 @@ AI_LIVE=1 node e2e/describe.mjs
 
 ### Saved cases and applications in real browsers
 
-Two walkthroughs, one for saved cases and one for applications in progress, the checklist and the PDF. They restart the backend, cut off the database and let a month pass. So they have a stack of their own, with a database that exists only for the test. Yours is not opened. They take about four minutes. Three terminals:
+Three walkthroughs: saved cases; applications in progress, the checklist and the PDF; attacks and accessibility. They restart the backend, cut off the database and let a month pass. So they have a stack of their own, with a database that exists only for the test. Yours is not opened. They take about five minutes. Three terminals:
 
 ```bash
 # 1. Test backend on port 8100. Ctrl+C also deletes its database.
@@ -189,8 +189,22 @@ cd /c/dev/deadlock/backend
 cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
 ```
 
+### Speed
+
+```bash
+cd /c/dev/deadlock/backend
+.venv/Scripts/python.exe -m benchmarks.application   # the whole app over HTTP, two minutes
+.venv/Scripts/python.exe -m benchmarks.sizes         # larger and larger problems, about 15 minutes
+```
+
+Results and limits: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
 ## Documents
 
+- [SECURITY.md](SECURITY.md): threats, protections, findings of the audit, what is left over
+- [docs/PRIVACY.md](docs/PRIVACY.md): what is stored about people, where and for how long
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): what a public server needs. Nothing has been deployed
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md): measured times and how large a problem may be
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md): how a person uses the app, from the checklist to the printed plan
 - [docs/VERIFICATION_PACKET.md](docs/VERIFICATION_PACKET.md): the 12 proposed rules and what a person has to check in each
 - [docs/OPEN_RULES.md](docs/OPEN_RULES.md): all other rules, with their open questions
@@ -205,11 +219,13 @@ cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
 - Times are calendar days and mostly estimates. Weekends, holidays and appointments are not modelled.
 - Without saving, answers stay in the browser tab until it is closed.
 - There are no accounts. A saved case opens only in the browser that saved it. If its cookies are deleted, nobody can open the case again.
-- Saved cases expire 30 days after their last use. Deleting expired ones from the database needs a [scheduled command](backend/app/db/README.md#retention).
+- Saved cases expire 30 days after their last use. Deleting expired ones from the database needs [a setting or a daily command](backend/app/db/README.md#retention).
 - The app does not contact any office. What it knows about an application is what the person reports, and nothing reminds them.
 - One application per document can be in progress. If none of its time is known, the plan's days are a minimum.
 - A plan counts from the day it was made. With an application in progress, the app offers to count from today once that day has passed.
 - The PDF comes from the browser's print dialog and shows the plan of that moment. It does not update itself.
+- The app has run only on a developer's computer. The [requirements for a public server](docs/DEPLOYMENT.md) are not set up.
+- Very large problems (from about 60 routes that matter) may get a correct plan that is not proven to be the best one.
 - AI can misunderstand a text, and removing ID numbers before sending does not catch everything. Languages other than English, Hindi and Hinglish are not tested.
 
 ## Branches

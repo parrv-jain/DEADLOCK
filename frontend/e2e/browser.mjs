@@ -72,6 +72,12 @@ export async function openBrowser(shots, kept = null) {
         ],
         body: Buffer.from(JSON.stringify(body)).toString("base64"),
       }).catch(cancelled);
+    } else if (
+      message.method === "Log.entryAdded" &&
+      message.params.entry.source === "security"
+    ) {
+      // For example a script or a style that the page's own Content-Security-Policy refuses.
+      errors.push(message.params.entry.text);
     } else if (message.method === "Runtime.exceptionThrown") {
       const details = message.params.exceptionDetails;
       errors.push(details.exception?.description ?? details.text);
@@ -92,6 +98,7 @@ export async function openBrowser(shots, kept = null) {
     });
   await send("Runtime.enable");
   await send("Page.enable");
+  await send("Log.enable");
   await send("Network.enable");
   // Smooth scrolling would move controls away while they are being clicked. A dark system
   // setting must not change the app, which has one light theme.
@@ -240,13 +247,16 @@ export async function openBrowser(shots, kept = null) {
         deviceScaleFactor: 1,
         mobile: false,
       }),
-    offline: (offline) =>
-      send("Network.emulateNetworkConditions", {
+    offline: async (offline) => {
+      await send("Network.emulateNetworkConditions", {
         offline,
         latency: 0,
         downloadThroughput: -1,
         uploadThroughput: -1,
-      }),
+      });
+      // It takes effect a little later. A click before that would still get through.
+      await until(`navigator.onLine === ${!offline}`, "the connection to change");
+    },
     shot: async (name, full = true) => {
       await sleep(350);
       const { data } = await send("Page.captureScreenshot", {

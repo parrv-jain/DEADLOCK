@@ -1,3 +1,4 @@
+import { apiAddress } from "@/lib/api/address";
 import type {
   AiStatus,
   Catalogue,
@@ -22,9 +23,8 @@ import type {
   UpdateCaseRequest,
 } from "@/lib/api/schema";
 
-export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"
-).replace(/\/$/, "");
+/** Empty if the API is under this website's own address. */
+export const API_URL = apiAddress(process.env.NEXT_PUBLIC_API_URL);
 
 const READ_TIMEOUT_MS = 15_000;
 // Replanning may solve twice, for up to 10 seconds each, after waiting for a free slot.
@@ -150,6 +150,7 @@ async function request<T>(
     : timeout;
   const saved = path.split("/")[0] === SAVED;
   const site = saved ? "" : API_URL;
+  const unreachable = new ApiError(saved ? SAVED_UNREACHABLE : UNREACHABLE);
   let response: Response;
   let body: unknown;
   try {
@@ -161,30 +162,27 @@ async function request<T>(
     });
   } catch (error) {
     if (init.signal?.aborted) throw error;
-    throw new ApiError(
-      timeout.aborted
-        ? {
-            kind: "timeout",
-            message: "The planning service took too long to answer.",
-            details: [],
-          }
-        : saved
-          ? SAVED_UNREACHABLE
-          : {
-            kind: "unreachable",
-            message:
-              "The planning service cannot be reached. Check your connection, or whether the service is running.",
-            details: [],
-          },
-    );
+    if (!timeout.aborted) throw unreachable;
+    throw new ApiError({
+      kind: "timeout",
+      message: "The planning service took too long to answer.",
+      details: [],
+    });
   }
   if (response.ok && body !== null) return body as T;
   // The website answers for the planning service while that is not running, but not as JSON.
-  if (saved && response.status >= 500 && !isErrorResponse(body)) {
-    throw new ApiError(SAVED_UNREACHABLE);
+  if (site === "" && response.status >= 500 && !isErrorResponse(body)) {
+    throw unreachable;
   }
   throw new ApiError(describe(response.status, body));
 }
+
+const UNREACHABLE: ApiProblem = {
+  kind: "unreachable",
+  message:
+    "The planning service cannot be reached. Check your connection, or whether the service is running.",
+  details: [],
+};
 
 const SAVED_UNREACHABLE: ApiProblem = {
   kind: "unreachable",

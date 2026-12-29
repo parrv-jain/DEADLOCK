@@ -6,6 +6,7 @@ from fastapi import APIRouter, Body, Depends, Query
 
 from app import __version__
 from app.api.examples import EVENT_EXAMPLES, request_examples, response_example
+from app.api.traffic import Use, limited
 from app.engine.case import Mode
 from app.rules.models import RuleStatus
 from app.schemas.case import AnalyseRequest, ItemId, PlanRequest, ReplanRequest, ScenarioId
@@ -37,6 +38,9 @@ from app.services.planning import analyse_case, plan_case, replan_case
 INVALID = {422: {"model": ErrorResponse, "description": "Invalid request or case"}}
 UNKNOWN = {404: {"model": ErrorResponse, "description": "Unknown scenario"}}
 TOO_LARGE = {413: {"model": ErrorResponse, "description": "Request too large"}}
+TOO_MANY = {
+    429: {"model": ErrorResponse, "description": "Too many requests from one address. Wait."}
+}
 BUSY = {503: {"model": ErrorResponse, "description": "Too many plans at once. Try again."}}
 AI_DEMO_ONLY = {
     403: {"model": ErrorResponse, "description": "Only demonstrations may be described"}
@@ -50,8 +54,9 @@ AI_DOWN = {
 
 router = APIRouter(
     prefix="/api/v1",
-    responses={500: {"model": ErrorResponse, "description": "Unexpected error"}},
+    responses=TOO_MANY | {500: {"model": ErrorResponse, "description": "Unexpected error"}},
 )
+READS, PLANS = [limited(Use.READ)], [limited(Use.PLAN)]
 RulesSource = Annotated[RuleCatalogue, Depends(get_catalogue)]
 AiAssistant = Annotated[Assistant, Depends(get_assistant)]
 
@@ -71,7 +76,7 @@ def _ok(name: str) -> dict[int, dict[str, Any]]:
     return {200: {"content": {"application/json": {"example": response_example(name)}}}}
 
 
-@router.get("/health", tags=["Information"], operation_id="getApiHealth")
+@router.get("/health", tags=["Information"], operation_id="getApiHealth", dependencies=READS)
 def health(source: RulesSource) -> ApiHealth:
     """Whether the API can plan. It needs neither a database nor an LLM."""
     return ApiHealth(
@@ -86,6 +91,7 @@ def health(source: RulesSource) -> ApiHealth:
     "/documents",
     tags=["Information"],
     operation_id="getDocuments",
+    dependencies=READS,
     responses=INVALID | UNKNOWN,
 )
 def documents(rules: SelectedRules) -> Catalogue:
@@ -93,7 +99,13 @@ def documents(rules: SelectedRules) -> Catalogue:
     return describe_catalogue(rules)
 
 
-@router.get("/rules", tags=["Information"], operation_id="getRules", responses=INVALID | UNKNOWN)
+@router.get(
+    "/rules",
+    tags=["Information"],
+    operation_id="getRules",
+    dependencies=READS,
+    responses=INVALID | UNKNOWN,
+)
 def rules(
     rules: SelectedRules,
     obtains: Annotated[ItemId | None, Query(description="Only routes to this item.")] = None,
@@ -103,7 +115,7 @@ def rules(
     return list_rules(rules, obtains, status)
 
 
-@router.get("/scenarios", tags=["Scenarios"], operation_id="getScenarios")
+@router.get("/scenarios", tags=["Scenarios"], operation_id="getScenarios", dependencies=READS)
 def scenarios(source: RulesSource) -> ScenarioList:
     """Synthetic demonstrations."""
     return ScenarioList(
@@ -126,6 +138,7 @@ def scenarios(source: RulesSource) -> ScenarioList:
     "/scenarios/{scenario_id}",
     tags=["Scenarios"],
     operation_id="getScenario",
+    dependencies=READS,
     responses=INVALID | UNKNOWN,
 )
 def scenario(scenario_id: ScenarioId, source: RulesSource) -> ScenarioDetail:
@@ -133,13 +146,15 @@ def scenario(scenario_id: ScenarioId, source: RulesSource) -> ScenarioDetail:
     return describe_scenario(scenario_id, source)
 
 
-@router.get("/example-cases", tags=["Scenarios"], operation_id="getExampleCases")
+@router.get(
+    "/example-cases", tags=["Scenarios"], operation_id="getExampleCases", dependencies=READS
+)
 def example_cases(source: RulesSource) -> ExampleCaseList:
     """Invented people whose cases use the **real** rules. No outcome is stored: plan them."""
     return list_examples(source)
 
 
-@router.get("/ai/status", tags=["Description"], operation_id="getAiStatus")
+@router.get("/ai/status", tags=["Description"], operation_id="getAiStatus", dependencies=READS)
 def ai_status(assistant: AiAssistant) -> AiStatus:
     """Whether a description can be read. Entering everything manually always works."""
     return assistant.status()
@@ -149,6 +164,7 @@ def ai_status(assistant: AiAssistant) -> AiStatus:
     "/extract",
     tags=["Description"],
     operation_id="extractDescription",
+    dependencies=[limited(Use.DESCRIBE)],
     responses=_ok("extract") | AI_DEMO_ONLY | INVALID | UNKNOWN | TOO_LARGE | AI_LIMIT | AI_DOWN,
 )
 async def extract(
@@ -170,7 +186,8 @@ async def extract(
     "/analyse",
     tags=["Planning"],
     operation_id="analyseCase",
-    responses=_ok("analyse") | INVALID | UNKNOWN | TOO_LARGE,
+    dependencies=PLANS,
+    responses=_ok("analyse") | INVALID | UNKNOWN | TOO_LARGE | BUSY,
 )
 def analyse(
     request: Annotated[AnalyseRequest, Body(openapi_examples=request_examples("analyse"))],
@@ -187,6 +204,7 @@ def analyse(
     "/plan",
     tags=["Planning"],
     operation_id="planCase",
+    dependencies=PLANS,
     responses=_ok("plan") | INVALID | UNKNOWN | TOO_LARGE | BUSY,
 )
 def plan(
@@ -205,6 +223,7 @@ def plan(
     "/replan",
     tags=["Planning"],
     operation_id="replanCase",
+    dependencies=PLANS,
     responses=_ok("replan") | INVALID | UNKNOWN | TOO_LARGE | BUSY,
 )
 def replan(

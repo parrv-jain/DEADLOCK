@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -7,14 +8,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api.errors import RequestGuard, install_error_handlers
+from app.api.headers import SecurityHeaders
 from app.api.health import router as health_router
 from app.api.sessions import CloseConnections, install_session_errors
 from app.api.sessions import router as sessions_router
 from app.api.v1 import router as v1_router
+from app.cleanup_sessions import clean_regularly
 from app.config import get_settings
 from app.db.session import get_database
+from app.logs import RequestLog, configure_logging
 from app.services.extraction import get_assistant
 
+logger = logging.getLogger("deadlock")
 DESCRIPTION = """
 Plans the recovery of lost documents. A deterministic graph and solver decide every plan.
 
@@ -35,13 +40,25 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
     The database is not contacted: planning must start without one, and `/health` reports it.
     """
-    assistant = get_assistant()
-    preparing = None
+    configure_logging()
+    settings, assistant = get_settings(), get_assistant()
+    logger.info(
+        "started version=%s https=%s ai=%s cleanup_every_hours=%d",
+        __version__, not settings.uses_local_site, assistant.state(), settings.cleanup_every_hours,
+    )  # fmt: skip
+    preparing = cleaning = None
     if assistant.status().available:
         preparing = asyncio.create_task(assistant.provider.prepare())
+    if settings.cleanup_every_hours:
+        cleaning = asyncio.create_task(
+            clean_regularly(get_database(), settings.cleanup_every_hours)
+        )
     yield
-    if preparing is not None:
-        await asyncio.gather(preparing, return_exceptions=True)
+    if cleaning is not None:
+        cleaning.cancel()
+    for task in (preparing, cleaning):
+        if task is not None:
+            await asyncio.gather(task, return_exceptions=True)
     await assistant.close()
     get_database().close()
 
@@ -53,6 +70,12 @@ def create_app() -> FastAPI:
         version=__version__,
         description=DESCRIPTION,
         lifespan=lifespan,
+        # Interactive pages are for developers. They load scripts from another website.
+        docs_url="/docs" if settings.uses_local_site else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if settings.uses_local_site else None,
+        # The redirect would lead to whatever host the request names.
+        redirect_slashes=False,
         # One schema per model, so a returned `case` has the same type as the one to send.
         separate_input_output_schemas=False,
     )
@@ -65,8 +88,11 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
+        expose_headers=["Retry-After", "X-Request-ID"],
     )
     app.add_middleware(CloseConnections)
+    app.add_middleware(SecurityHeaders, https=not settings.uses_local_site)
+    app.add_middleware(RequestLog)
     app.include_router(health_router, tags=["Setup"])
     app.include_router(v1_router)
     app.include_router(sessions_router)
