@@ -20,7 +20,7 @@ The API stores nothing. The client keeps the `case`, sends it with every request
 
 `/documents` and `/rules` use the real rules by default. For a demonstration, add `?mode=demo&scenario_id=flood`.
 
-`GET /health` is separate. It reports the database for the setup page.
+`GET /health` is separate. It reports the database: 200 with `ok`, or 503 with `not_configured`, `unavailable` or `needs_migration`. Planning works in every case.
 
 ## Requests
 
@@ -52,7 +52,7 @@ Only `case.mode` is always required, plus `scenario_id` in demo mode and at leas
 
 | `type` | Fields | Effect |
 |---|---|---|
-| `route_refused` | `route`, optional `paid_paise`, `visits`, `days` | The route is not used again |
+| `route_refused` | `route`, optional `paid_paise` (below 1 crore rupees), `visits`, `days` | The route is not used again |
 | `item_recovered` | `item`, optional `route`, `paid_paise`, `visits`, `days` | The item is held. With a `route`, the work is added to `history` |
 | `item_found` | `item` | A document or evidence turned up without an application |
 | `fact_corrected` | `fact`, `value` | `null` withdraws the answer |
@@ -184,4 +184,4 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 
 ## Structure
 
-`api/` handles HTTP, `services/` connects it to the engine, `schemas/` holds the request and response models. Rules reach the services only through `RuleCatalogue` in `services/catalogue.py`; a PostgreSQL version needs to offer the same methods.
+`api/` handles HTTP, `services/` connects it to the engine, `schemas/` holds the request and response models. Rules reach the services only through `RuleCatalogue` in `services/catalogue.py`, which reads the YAML files. Stored sessions have no endpoints yet: see [db/README.md](../db/README.md).

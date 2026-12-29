@@ -1,4 +1,4 @@
-"""Where rules come from. A database version only has to offer the same methods."""
+"""Where rules come from: the YAML files, never the database."""
 
 from dataclasses import dataclass
 from datetime import date

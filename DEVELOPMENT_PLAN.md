@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Not started: persistence and deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): the backend can store sessions, plans and events in PostgreSQL, but no endpoint or page uses it yet. Not started: deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
 
 **Priority now:** a fully working end-to-end application before the deadline.
 
@@ -131,13 +131,21 @@ The API comes first and keeps nothing, so the application works without a databa
 - [x] Walkthrough against a running server: `python -m app.walkthrough`
 - [x] TypeScript types generated from `backend/openapi.json` (with Phase 6)
 
-Later, after the deadline if needed:
+Persistence, internal to the backend:
 
-- [ ] Tables: items, rules, sources, cases, case facts, events, plans
-- [ ] Idempotent import of rules from YAML
-- [ ] Plans store the rule versions they used
+- [x] Tables for sessions, case revisions, plans, alternatives, actions and events, with an Alembic migration
+- [x] Plans store the exact rules they used, as a hashed copy of the YAML rules. This replaces the planned tables for items, rules and sources: rules are only read as a whole, and the files stay the source
+- [x] A loaded plan says whether its case, rules and verifications are still current
+- [x] Access only with a secret key per session
+- [x] Tests on a disposable PostgreSQL database
 
-Contract: [backend/app/api/README.md](backend/app/api/README.md).
+Next, to let people return to their case:
+
+- [ ] Decide how the browser keeps the key, then add protected endpoints with rate limits
+- [ ] Save and continue in the web app, and delete from there
+- [ ] Automatic deletion of old sessions
+
+Contract: [backend/app/api/README.md](backend/app/api/README.md). Database: [backend/app/db/README.md](backend/app/db/README.md).
 
 **Done when:** the full flow without AI works from the API docs page, covered by integration tests.
 
@@ -173,7 +181,8 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md).
 - [ ] Applications in progress stay fixed
 - [ ] Extra requirements reported by a user
 - [x] Replanning in the UI
-- [ ] Stored event log and plan versions (needs persistence)
+- [x] Stored event log and plan versions, in the backend
+- [ ] Stored history in the UI
 
 **Done when:** a refusal yields a valid alternative or an explained deadlock, without altering shared rules or losing progress.
 

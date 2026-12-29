@@ -1,7 +1,14 @@
-"""No test may reach the AI service, even if this computer has a key in backend/.env."""
+"""No test may reach the AI service or change the configured database, despite backend/.env."""
+
+from collections.abc import Iterator
 
 import pytest
+from disposable import disposable_database, migrate, wipe
+from sqlalchemy import Engine
 
+from app.config import get_settings
+from app.db.base import Base
+from app.db.session import Database, build_engine
 from app.extraction.limits import Limits
 from app.main import app
 from app.services.extraction import Assistant, get_assistant
@@ -13,3 +20,24 @@ def no_ai_service():
     app.dependency_overrides[get_assistant] = lambda: without_key
     yield
     app.dependency_overrides.pop(get_assistant, None)
+
+
+@pytest.fixture(scope="session")
+def migrated_engine() -> Iterator[Engine]:
+    with disposable_database() as url:
+        engine = build_engine(url.render_as_string(hide_password=False), get_settings())
+        migrate(engine, "head")
+        yield engine
+        engine.dispose()
+
+
+@pytest.fixture
+def engine(migrated_engine: Engine) -> Iterator[Engine]:
+    """Real PostgreSQL with empty tables. Only for tests marked `db`."""
+    yield migrated_engine
+    wipe(migrated_engine, list(Base.metadata.tables))
+
+
+@pytest.fixture
+def database(engine: Engine) -> Database:
+    return Database(engine)

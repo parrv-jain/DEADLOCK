@@ -36,7 +36,7 @@ Ask before adding a dependency that is not listed here.
 ```
 description -> redact -> LLM extract -> USER CONFIRMS -> case facts --+
                                                                       v
-rules/*.yaml -> validate -> verified rules only -> AND/OR graph   (PostgreSQL later)
+rules/*.yaml -> validate -> verified rules only -> AND/OR graph
                                                                       |
                                                reachability (what is obtainable?)
                                                  |                         |
@@ -59,7 +59,7 @@ backend/
     engine/       PURE planning code: graph, reachability, optimizer, deadlock
     extraction/   Redaction, LLM adapter, extraction schema
     rules/        YAML loading and validation
-    db/           SQLAlchemy models, session
+    db/           Connection, tables, repository; only the session service uses it
     schemas/      API request/response models
     config.py
   live/           Opt-in checks that ask the real Gemini service
@@ -81,6 +81,8 @@ docs/             Research report, scheduling design, and the generated lists of
 **Dependency rule:** `engine/` imports nothing from `api`, `services`, `db` or `extraction`, and does no I/O. It takes plain typed inputs and returns plain typed outputs. A test enforces this.
 
 **The API is stateless.** Each request carries the whole case, and it must keep working without a database or an LLM key. Contract: [backend/app/api/README.md](backend/app/api/README.md).
+
+**Stored sessions** (`services/recovery_sessions.py`, [design](backend/app/db/README.md)) are internal. Do not add an endpoint for them before the owner's key has a safe way to the browser. A session ID alone never gives access. Plan outside transactions. Stored rule copies explain old plans and are never used for planning. No column for free text.
 
 ## Domain model
 
@@ -173,6 +175,7 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 - After changing the API, run `python -m app.export_openapi` from `backend`. It writes `openapi.json` and `frontend/lib/api/schema.ts`. A test fails if either is out of date.
 - `backend/tests/approved.py` simulates approval of real rules. It is for tests only and must never reach `app/`.
 - After changing `optimizer.py`, `schedule.py` or `plan_check.py`, run `python -m tests.mutations` (minutes) and, if speed may change, `python -m benchmarks.scheduling`, both from `backend`.
+- After changing a table, add an Alembic migration. Never call `create_all` in the app. Tests marked `db` create and drop their own database; never point them at another one.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
 - Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.

@@ -8,6 +8,7 @@ from threading import BoundedSemaphore
 from app.config import get_settings
 from app.engine.analysis import analyse
 from app.engine.case import Case, CaseError
+from app.engine.case import check_case as check_engine_case
 from app.engine.compare import compare_plans
 from app.engine.objectives import Weights
 from app.engine.plan_results import Bucket, PlanResult
@@ -41,6 +42,13 @@ from app.services.events import apply_event
 SECONDS_TO_WAIT_FOR_A_SLOT = 5
 
 
+def check_case(case: CaseState, rules: LoadedRules) -> None:
+    """Whether every ID in the case exists in these rules. Raises InvalidCase."""
+    _check_history(case, rules)
+    with _readable_errors():
+        check_engine_case(_engine_case(case), rules.rule_set, rules.mode)
+
+
 def analyse_case(request: AnalyseRequest, catalogue: RuleCatalogue) -> AnalyseResponse:
     rules = _load(request.case, catalogue)
     _check_history(request.case, rules)
@@ -51,7 +59,10 @@ def analyse_case(request: AnalyseRequest, catalogue: RuleCatalogue) -> AnalyseRe
 
 
 def plan_case(request: PlanRequest, catalogue: RuleCatalogue) -> PlanResponse:
-    rules = _load(request.case, catalogue)
+    return plan_with_rules(request, _load(request.case, catalogue))
+
+
+def plan_with_rules(request: PlanRequest, rules: LoadedRules) -> PlanResponse:
     with _solver_slot():
         result = _plan(request.case, request.preferences, request.time_limit_seconds, rules)
     return PlanResponse(**_plan_parts(request.case, request.preferences, result, rules))
@@ -62,10 +73,20 @@ def replan_case(request: ReplanRequest, catalogue: RuleCatalogue) -> ReplanRespo
     rules = _load(request.case, catalogue)
     with _solver_slot():
         before = _plan(request.case, request.preferences, request.time_limit_seconds, rules)
-        case, preferences = apply_event(
-            request.case, request.preferences, request.event, rules.rule_set
-        )
-        after = _plan(case, preferences, request.time_limit_seconds, rules)
+        return _replan(request, before, rules)
+
+
+def replan_from(request: ReplanRequest, before: PlanResult, rules: LoadedRules) -> ReplanResponse:
+    """For a previous plan that this server saved itself. Never pass one from a client."""
+    with _solver_slot():
+        return _replan(request, before, rules)
+
+
+def _replan(request: ReplanRequest, before: PlanResult, rules: LoadedRules) -> ReplanResponse:
+    case, preferences = apply_event(
+        request.case, request.preferences, request.event, rules.rule_set
+    )
+    after = _plan(case, preferences, request.time_limit_seconds, rules)
     return ReplanResponse(
         **_plan_parts(case, preferences, after, rules),
         event=request.event,
