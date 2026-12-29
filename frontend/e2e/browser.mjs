@@ -268,7 +268,12 @@ export async function openBrowser(shots) {
       await send("Browser.close").catch(() => {});
       await Promise.race([closed, sleep(5000)]);
       child.kill();
-      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      } catch {
+        // Windows can hold on to files of a browser that has just closed. Not a failed walkthrough.
+        console.warn(`Temporary browser profile left behind: ${profile}`);
+      }
     },
   };
 }

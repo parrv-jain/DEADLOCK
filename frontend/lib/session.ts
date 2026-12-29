@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/client";
 import type {
   CaseState,
+  ExampleCaseInfo,
   ExtractResponse,
   PlanResponse,
   Preferences,
@@ -266,6 +267,23 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
           ...NOTHING_DESCRIBED,
         }),
       );
+    },
+
+    /** An invented person under the real rules. From here on it is treated like an own case. */
+    loadExample(example: ExampleCaseInfo) {
+      set({
+        draft: {
+          step: CONFIRM_STEP,
+          method: "manual",
+          incident: example.incident,
+          scenario: null,
+          case: example.case,
+          preferences: example.preferences,
+          chosen: ["area", "objective"],
+        },
+        problem: null,
+        ...NOTHING_DESCRIBED,
+      });
     },
 
     /** The user has checked the answers. Nothing is planned before this. */

@@ -15,6 +15,7 @@ from app.schemas.responses import (
     ApiHealth,
     Catalogue,
     ErrorResponse,
+    ExampleCaseList,
     PlanResponse,
     ReplanResponse,
     RuleList,
@@ -28,6 +29,7 @@ from app.services.information import (
     count_rules,
     describe_catalogue,
     describe_scenario,
+    list_examples,
     list_rules,
 )
 from app.services.planning import analyse_case, plan_case, replan_case
@@ -129,6 +131,12 @@ def scenarios(source: RulesSource) -> ScenarioList:
 def scenario(scenario_id: ScenarioId, source: RulesSource) -> ScenarioDetail:
     """One demonstration, with a `case` that is ready for the planning endpoints."""
     return describe_scenario(scenario_id, source)
+
+
+@router.get("/example-cases", tags=["Scenarios"], operation_id="getExampleCases")
+def example_cases(source: RulesSource) -> ExampleCaseList:
+    """Invented people whose cases use the **real** rules. No outcome is stored: plan them."""
+    return list_examples(source)
 
 
 @router.get("/ai/status", tags=["Description"], operation_id="getAiStatus")

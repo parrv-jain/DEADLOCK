@@ -12,6 +12,7 @@ from app.rules.models import (
     Rule,
     RuleStatus,
     effective_status,
+    evidence_gaps,
 )
 
 TODAY = date(2026, 6, 1)
@@ -44,6 +45,91 @@ def rule(base: dict[str, Any] = VERIFIED, **changes: Any) -> Rule:
 
 def rejects(message: str):
     return pytest.raises(ValidationError, match=message)
+
+
+# Evidence, and the steps from a draft to a verified rule
+
+READY: dict[str, Any] = {
+    **VERIFIED,
+    "verified_by": None,
+    "status": "review_ready",
+    "apply_by": ["online"],
+    "sources": [
+        {
+            **SOURCE,
+            "checked_on": None,
+            "accessed_on": TODAY,
+            "authority": "Synthetic office",
+            "supports": ["result", "requires", "fee"],
+        }
+    ],
+    "duration": {"days": 3, "basis": "estimate", "note": "Synthetic reason"},
+    "visits": {"count": 1, "basis": "estimate", "note": "Synthetic reason"},
+}
+
+
+def ready_source(**changes: Any) -> dict[str, Any]:
+    return {"sources": [READY["sources"][0] | changes]}
+
+
+def test_a_rule_awaiting_review_is_not_verified():
+    waiting = rule(READY)
+    assert effective_status(waiting, TODAY, 90) is RuleStatus.REVIEW_READY
+    assert evidence_gaps(dict(waiting)) == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"verified_by": "Test"}, "record a person's check"),
+        (ready_source(checked_on=TODAY), "record a person's check"),
+        ({"open_questions": ["Which form?"]}, "cannot have open_questions"),
+        ({"fee": None}, "needs a value for: fee"),
+        ({"duration": None}, "needs a value for: duration"),
+        ({"visits": None}, "needs a value for: visits"),
+        ({"apply_by": []}, "apply_by is missing"),
+        (ready_source(accessed_on=None), "accessed_on is missing"),
+        (ready_source(supports=["result", "requires"]), "no source supports: fee"),
+        (ready_source(supports=["requires", "fee"]), "no source supports: result"),
+        ({"visits": {"count": 1, "basis": "estimate"}}, "visits is an estimate without a note"),
+        (
+            {"eligibility": [{"fact": "FACT_A", "equals": True}]},
+            "no source supports: eligibility",
+        ),
+        ({"sources": []}, "no source"),
+        ({"status_reason": "Not a route"}, "status_reason belongs to a rejected rule"),
+    ],
+)
+def test_nothing_incomplete_can_be_put_forward_for_review(changes: dict[str, Any], message: str):
+    with rejects(message):
+        rule(READY, **changes)
+
+
+def test_a_rejected_rule_needs_a_reason_and_a_source():
+    ruled_out = {"status": "rejected", "status_reason": "The office says that it is no route."}
+    assert rule(DRAFT, **ruled_out).status == "rejected"
+    with rejects("must have one"):
+        rule(DRAFT, status="rejected")
+    with rejects("needs the source that rules it out"):
+        rule(DRAFT, **ruled_out, sources=[])
+
+
+# Fees that vary and results that come at once
+
+
+def test_a_fee_range_plans_with_the_highest_fee():
+    fee = rule(VERIFIED, fee={"paise": 4000, "lowest_paise": 3000, "basis": "official"}).fee
+    assert fee and (fee.paise, fee.lowest_paise) == (4000, 3000)
+    for lowest in (4000, 5000):
+        with rejects("lowest_paise must be below paise"):
+            rule(VERIFIED, fee={"paise": 4000, "lowest_paise": lowest, "basis": "official"})
+
+
+def test_an_immediate_result_is_still_planned_as_one_day():
+    duration = rule(VERIFIED, duration={"days": 1, "immediate": True, "basis": "official"}).duration
+    assert duration and duration.immediate and duration.days == 1
+    with rejects("planned as 1 day"):
+        rule(VERIFIED, duration={"days": 2, "immediate": True, "basis": "official"})
 
 
 # Items
@@ -197,7 +283,7 @@ def test_mandatory_fields(field: str):
         ({"visits": {"count": -1, "basis": "estimate"}}, "greater than or equal to 0"),
         ({"visits": {"count": True, "basis": "estimate"}}, "valid integer"),
         ({"instructions": [""]}, "at least 1 character"),
-        ({"status": "stale"}, "'draft' or 'verified'"),
+        ({"status": "stale"}, "'draft', 'review_ready', 'verified' or 'rejected'"),
         ({"prerequisites": []}, "Extra inputs are not permitted"),
         ({"sources": [SOURCE | {"url": "not a url"}]}, "valid URL"),
         ({"sources": [SOURCE | {"wording": ""}]}, "at least 1 character"),
@@ -264,3 +350,32 @@ def test_draft_is_never_verified_or_stale():
     old = SOURCE | {"checked_on": date(2000, 1, 1)}
     assert effective_status(rule(DRAFT, sources=[SOURCE]), TODAY, 90) is RuleStatus.DRAFT
     assert effective_status(rule(DRAFT, sources=[old]), TODAY, 90) is RuleStatus.DRAFT
+
+
+# The advice of the research, which is never an approval
+
+GRADE_A = {"recommendation": {"grade": "A", "reason": "Synthetic reason"}}
+OFFICIAL_TIME = {
+    **ready_source(supports=["result", "requires", "fee", "duration"]),
+    "duration": {"days": 3, "basis": "official"},
+}
+
+
+def test_grade_a_needs_official_fee_and_time_and_nothing_open():
+    advised = rule(READY, **OFFICIAL_TIME, **GRADE_A)
+    assert effective_status(advised, TODAY, 90) is RuleStatus.REVIEW_READY
+    with rejects("needs an official duration"):
+        rule(READY, **GRADE_A)
+    with rejects("cannot have review_notes"):
+        rule(READY, **OFFICIAL_TIME, **GRADE_A, review_notes=["Is this right?"])
+    with rejects("must be ready for review"):
+        rule(DRAFT, **GRADE_A)
+
+
+def test_grade_c_keeps_a_rule_a_draft():
+    grade_c = {"recommendation": {"grade": "C", "reason": "Synthetic reason"}}
+    assert rule(DRAFT, **grade_c).status == "draft"
+    with rejects("must stay a draft"):
+        rule(READY, **grade_c)
+    with rejects("must stay a draft"):
+        rule(**grade_c)

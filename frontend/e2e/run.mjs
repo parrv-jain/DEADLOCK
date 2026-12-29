@@ -265,7 +265,7 @@ try {
 
   at("17 Rules page and unknown address");
   await page.goto(`${SITE}/rules`);
-  await page.see("None of the 19 real routes is verified yet");
+  await page.see("real routes is verified yet");
   await page.shot("21-rules");
   await page.goto(`${SITE}/nowhere`);
   await page.see("This page does not exist");
@@ -274,7 +274,7 @@ try {
   await page.goto(`${SITE}/demo`);
   await page.see("Load this case");
   const titles = await page.evaluate(
-    `[...document.querySelectorAll("main button")].map((e) => e.getAttribute("aria-label")).filter((name) => name?.startsWith("Load "))`,
+    `[...document.querySelectorAll("section[aria-labelledby=others] button")].map((e) => e.getAttribute("aria-label")).filter((name) => name?.startsWith("Load "))`,
   );
   assert.ok(titles.length > 1);
   for (const title of titles) {

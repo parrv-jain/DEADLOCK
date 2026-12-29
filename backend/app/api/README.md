@@ -8,7 +8,8 @@ The API stores nothing. The client keeps the `case`, sends it with every request
 |---|---|
 | `GET /api/v1/health` | Whether the API can plan. Needs no database |
 | `GET /api/v1/documents` | Documents, evidence, questions and possible goals, for the checklist |
-| `GET /api/v1/rules` | Routes with requirements, verification status and official sources. Filters: `obtains`, `status` |
+| `GET /api/v1/rules` | Routes with requirements, verification status and official sources. Filters: `obtains`, `status`. `rejected` lists what looks like a route but is none |
+| `GET /api/v1/example-cases` | Invented people with a ready-made `case` under the real rules. No outcome is stored |
 | `GET /api/v1/scenarios` | Synthetic demonstrations |
 | `GET /api/v1/scenarios/{scenario_id}` | One demonstration, with a ready-made `case`, its catalogue, rules and suggested events |
 | `GET /api/v1/ai/status` | Whether a description can be read, and by whom |

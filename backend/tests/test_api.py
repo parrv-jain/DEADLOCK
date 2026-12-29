@@ -80,7 +80,15 @@ def test_health_needs_no_database(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(database, "get_engine", no_database)
     health = get("health")
     assert health["status"] == "ok"
-    assert health["official_rules"] == {"total": 19, "verified": 0, "draft": 19, "stale": 0}
+    counts = health["official_rules"]
+    assert counts == {
+        "total": 35,
+        "verified": 0,
+        "draft": 25,
+        "review_ready": 10,
+        "stale": 0,
+        "rejected": 2,
+    }
     assert plan(demo("flood"))["result"]["outcome"] == "complete"
     setup_health = client.get("/health")
     assert (setup_health.status_code, setup_health.json()["database"]) == (503, "unavailable")
@@ -104,14 +112,18 @@ def test_document_catalogue():
 
 def test_rules_show_status_and_sources_but_no_names():
     listing = get("rules")
-    assert len(listing["rules"]) == 19
+    assert len(listing["rules"]) == listing["counts"]["total"] == 35
+    assert len(listing["rejected"]) == listing["counts"]["rejected"] == 2
     for rule in listing["rules"]:
-        assert (rule["status"], rule["usable_in_plans"]) == ("draft", False)
+        assert rule["status"] in ("draft", "review_ready")
+        assert rule["usable_in_plans"] is False
         assert all(source["url"].startswith("https://") for source in rule["sources"])
         assert "verified_by" not in rule
     only_pan = get("rules?obtains=PAN_CARD")
     assert {rule["obtains"] for rule in only_pan["rules"]} == {"PAN_CARD"}
-    assert only_pan["counts"]["total"] == 19
+    assert only_pan["counts"]["total"] == 35
+    ready = get("rules?status=review_ready")["rules"]
+    assert len(ready) == 10 and {rule["status"] for rule in ready} == {"review_ready"}
     assert get("rules?status=verified")["rules"] == []
     demo_rules = get("rules?mode=demo&scenario_id=flood")["rules"]
     assert all(rule["verified_on"] == "2026-01-01" for rule in demo_rules)

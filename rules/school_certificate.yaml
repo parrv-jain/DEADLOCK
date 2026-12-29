@@ -1,12 +1,76 @@
-# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
-# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
 dataset: official
 rules:
+  - id: school_certificate_duplicate_cbse_online
+    title: Order a duplicate CBSE certificate or mark sheet online
+    obtains: SCHOOL_CERTIFICATE
+    jurisdiction: national
+    office: Central Board of Secondary Education, regional office (online, sent by post)
+    apply_by: [online]
+    application_url: https://cbseit.in/cbse/web/dads/home.aspx
+    eligibility:
+      - {fact: CBSE_CERTIFICATE, equals: true}
+    requires:
+      - purpose: Aadhaar card to upload to CBSE
+        items: [AADHAAR_CARD, E_AADHAAR, AADHAAR_CARD_COPY]
+    sources:
+      - url: https://www.cbse.gov.in/cbsenew/documents/Final_Citizen_Charter_09062025.pdf
+        title: Citizen's Charter, CBSE
+        authority: Central Board of Secondary Education
+        section: Page 10, table row "Duplicate Certificates"
+        wording: >-
+          Pass-out from CBSE schools. They can apply online [...] Within two weeks of receipt of application. Document is being
+          sent by post [...] Aadhar card to be uploaded online [...] Year-wise fees are being charged available at CBSE website
+        supports: [result, eligibility, requires, duration, procedure]
+        published_on: 2025-06-09
+        accessed_on: 2026-12-29
+      - url: https://www.cbse.gov.in/cbsenew/correction/notice%20of%20fee%20revision_2016.pdf
+        title: Fee for issue of various documents, CBSE
+        authority: Central Board of Secondary Education
+        section: Items 1 and 5
+        wording: >-
+          Upto 5 years from year of passing 250/- (b) More than 5 and upto 10 years from year of passing 500/- (c) More than
+          10 years and upto 20 years of passing 1000/- (d) More than 20 years from year of passing 2000/-
+        supports: [fee]
+        published_on: 2016-08-19
+        accessed_on: 2026-12-29
+      - url: https://www.cbse.gov.in/cbsenew/documents/Press%20Release%2025.06.2021%20DADS.pdf
+        title: Press release on the Duplicate Academic Document System, CBSE
+        authority: Central Board of Secondary Education
+        wording: >-
+          The facility will obviate the human contact and physical presence of the students required so far [...] duplicate
+          marksheets, passing certificate, migration certificate through this online portal.
+        supports: [result, visits, procedure]
+        published_on: 2021-06-25
+        accessed_on: 2026-12-29
+    fee:
+      paise: 200000
+      lowest_paise: 25000
+      basis: official
+      note: >-
+        Rs 250 up to 5 years after passing, Rs 500 up to 10, Rs 1,000 up to 20 and Rs 2,000 after that. Rs 500 more if urgent.
+    duration: {days: 14, basis: official, note: "Two weeks from receipt of the application, then post."}
+    visits: {count: 0, basis: official}
+    instructions:
+      - Open the Duplicate Academic Document System (DADS) from the CBSE website.
+      - Fill in the application, upload your Aadhaar card there and pay online. DEADLOCK never asks for it.
+    limitations:
+      - Only for people who passed from a CBSE school. Other boards set their own rules.
+      - The document is sent by post after the two weeks.
+    open_questions:
+      - >-
+        CBSE's older bye-law asks for an affidavit and a newspaper notice. The 2025 charter lists only the Aadhaar card. Does
+        the portal still ask for them?
+      - The fee list is from 2016. The charter says that current fees are on the website, but the portal was unavailable (error 503).
+    status: draft
+
   - id: school_certificate_duplicate_cbse
-    title: Get a duplicate CBSE certificate
+    title: Apply to CBSE for a duplicate certificate under the bye-law
     obtains: SCHOOL_CERTIFICATE
     jurisdiction: national
     office: Central Board of Secondary Education, regional office
+    apply_by: [post, in_person]
     eligibility:
       - {fact: CBSE_CERTIFICATE, equals: true}
     requires:
@@ -17,21 +81,57 @@ rules:
     sources:
       - url: https://www.cbse.gov.in/cbsenew/Exambylaws_archive/CERTIFICATION.pdf
         title: Examination Bye-Laws, Certification, CBSE (archive)
+        authority: Central Board of Secondary Education
+        section: Bye-law on duplicate certificates
         wording: >-
-          A Candidate may obtain duplicate / triplicate certificate on payment of the prescribed fee and submission
-          of an application on a prescribed form in the event of loss/theft/mutilation of the original certificate
-          provided that an affidavit is filed to that effect before an official not below the rank of a first class
-          Magistrate or a Member of the Governing Body of the Board.
+          affidavit is filed to that effect before an official not below the rank of a first [...] some leading Newspaper and
+          shall submit the Press Clipping to the Board along with application and the affidavit.
+        supports: [result, eligibility, requires]
+        accessed_on: 2026-12-29
     fee: null
     duration: null
-    visits: {count: 0, basis: estimate}
+    visits: {count: 0, basis: estimate, note: The application can be sent to the Board.}
     instructions:
       - Have an affidavit about the loss sworn before a first class Magistrate.
       - Publish a notice of the loss in a leading newspaper and keep the clipping.
       - Apply to CBSE with both.
     limitations:
       - Only for CBSE. Other boards set their own rules.
+      - The online service is newer. Try it first.
     open_questions:
-      - The bye-law is in an archive folder. Is it still in force for applications through the online DADS portal?
-      - The DADS portal was unavailable when checked, so its fees, times and document list were not read.
+      - The bye-law is in an archive folder. Is it still in force beside the online service?
+    status: draft
+
+  - id: school_marksheet_digilocker
+    title: Get a CBSE mark sheet from DigiLocker
+    obtains: E_SCHOOL_MARKSHEET
+    jurisdiction: national
+    office: CBSE through DigiLocker (online)
+    apply_by: [online]
+    application_url: https://www.digilocker.gov.in/
+    eligibility:
+      - {fact: CBSE_CERTIFICATE, equals: true}
+    requires:
+      - purpose: Verified DigiLocker account
+        items: [DIGILOCKER_ACCOUNT]
+    sources:
+      - url: https://www.digilocker.gov.in/web/about/faq
+        title: Frequently Asked Questions, DigiLocker
+        authority: Ministry of Electronics and Information Technology
+        wording: >-
+          Fetch issued documents (e.g., CBSE, Income Tax Department, State Transport Departments). [...] Yes, DigiLocker is
+          completely free for citizens of India
+        supports: [result, eligibility, requires, fee]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration: null
+    visits: {count: 0, basis: estimate, note: Everything happens online.}
+    instructions:
+      - Sign in to DigiLocker and search for CBSE.
+      - Choose the class and year and save the mark sheet under "Issued documents".
+    limitations:
+      - A digital mark sheet is not the printed certificate. Ask the office whether it accepts it.
+    open_questions:
+      - Which years does CBSE provide in DigiLocker? No page read gives the earliest year.
+      - Which details does DigiLocker ask for, such as the roll number?
     status: draft

@@ -1,6 +1,7 @@
 /** Plain words for the API's values. The Record types make a missing value a compile error. */
 import type {
   Answer,
+  ApplyBy,
   BlockReason,
   CycleStatus,
   Exclusion,
@@ -10,6 +11,7 @@ import type {
   RemovalReason,
   RuleStatus,
   SolverStatus,
+  Supports,
 } from "@/lib/api/schema";
 import type { Incident } from "@/lib/session";
 
@@ -90,7 +92,7 @@ export const REASONS: Record<BlockReason, { title: string; text: string }> = {
   },
   no_verified_route: {
     title: "No verified rule yet",
-    text: "We only have unchecked leads. This is a gap in our data, not proof that recovery is impossible.",
+    text: "We only have leads that nobody has verified. This is a gap in our data, not proof that recovery is impossible.",
   },
   no_known_route: {
     title: "No rule in our data",
@@ -131,8 +133,28 @@ export const CYCLES: Record<CycleStatus, string> = {
 
 export const RULE_STATUS: Record<RuleStatus, string> = {
   draft: "Unverified draft",
+  review_ready: "Awaiting human review",
   verified: "Verified",
   stale: "Verification out of date",
+  rejected: "Not a route",
+};
+
+export const APPLY_BY: Record<ApplyBy, string> = {
+  online: "online",
+  phone: "by phone",
+  post: "by post",
+  in_person: "in person",
+};
+
+/** What a source is evidence for. */
+export const SUPPORTS: Record<Supports, string> = {
+  result: "what you get",
+  eligibility: "who it is for",
+  requires: "what you need",
+  fee: "the fee",
+  duration: "the time",
+  visits: "the visits",
+  procedure: "the steps",
 };
 
 export const ANSWERS: Record<Answer, string> = {

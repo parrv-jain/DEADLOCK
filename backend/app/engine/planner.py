@@ -36,6 +36,7 @@ ASSUMPTIONS = (
     "Durations are calendar days. The shortest is one day, even for an instant online service.",
     "Every application counts its own visits. Visits to the same office are not combined.",
     "Costs are official fees only, without travel, copies or taxes charged on top.",
+    "Where a fee varies, the plan counts the highest one.",
     "Offices make the final decision. A plan is based on verified requirements, not a promise.",
 )
 
@@ -208,7 +209,9 @@ class _Planner:
                     finish_day=start + rule.duration.days,
                     duration_days=rule.duration.days,
                     duration_basis=rule.duration.basis,
+                    is_immediate=rule.duration.immediate,
                     fee_paise=rule.fee.paise,
+                    fee_lowest_paise=rule.fee.lowest_paise,
                     fee_basis=rule.fee.basis,
                     visits=rule.visits.count,
                     visits_basis=rule.visits.basis,
@@ -304,7 +307,10 @@ def _require_known_values(rules: Mapping[str, Rule]) -> None:
 def _estimated(rules: list[Rule]) -> tuple[str, ...]:
     bases = {
         "elapsed_days": [rule.duration.basis for rule in rules],
-        "cost_paise": [rule.fee.basis for rule in rules],
+        # A range counts its highest fee, so the total may be too high.
+        "cost_paise": [
+            rule.fee.basis if rule.fee.lowest_paise is None else "estimate" for rule in rules
+        ],
         "visits": [rule.visits.basis for rule in rules],
     }
     return tuple(name for name, values in bases.items() if "estimate" in values)

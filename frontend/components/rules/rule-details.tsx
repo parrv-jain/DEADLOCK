@@ -6,7 +6,9 @@ import type {
   RequirementGroup,
   RuleInfo,
 } from "@/lib/api/schema";
-import { count, date, rupees } from "@/lib/format";
+import { date, list } from "@/lib/format";
+import { APPLY_BY } from "@/lib/labels";
+import { durationText, feeText, visitsText } from "@/lib/rules";
 
 type NameOf = (item: string) => string;
 
@@ -18,30 +20,56 @@ export function RuleDetails({
   rule: RuleInfo;
   nameOf: NameOf;
 }) {
-  const estimated = (basis: string) => (basis === "estimate" ? " (estimate)" : "");
+  const metrics = [
+    { text: feeText(rule.fee), note: rule.fee?.note },
+    { text: durationText(rule.duration), note: rule.duration?.note },
+    { text: visitsText(rule.visits), note: rule.visits?.note },
+  ];
   const isFictional = rule.sources.every((source) =>
     new URL(source.url).hostname.endsWith(".invalid"),
   );
   return (
     <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+      {rule.status_reason && (
+        <div className="md:col-span-2">
+          <Entry title="Why this does not work">{rule.status_reason}</Entry>
+        </div>
+      )}
       <Entry title="Office">
         {rule.office}
         <span className="block text-sm text-muted-foreground">
           {rule.jurisdiction === "delhi" ? "Delhi only" : "All of India"}
         </span>
+        {rule.apply_by.length > 0 && (
+          <span className="block">
+            Apply {list(rule.apply_by.map((way) => APPLY_BY[way]), "or")}
+          </span>
+        )}
+        {rule.application_url && !isFictional && (
+          <a
+            href={rule.application_url}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="font-semibold break-words text-teal underline"
+          >
+            Open the official service
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
       </Entry>
       <Entry title="Fee, time and visits">
-        {rule.fee
-          ? `${rupees(rule.fee.paise)}${estimated(rule.fee.basis)}`
-          : "Fee unknown"}
-        {", "}
-        {rule.duration
-          ? `${count(rule.duration.days, "day")}${estimated(rule.duration.basis)}`
-          : "time unknown"}
-        {", "}
-        {rule.visits
-          ? `${count(rule.visits.count, "visit")}${estimated(rule.visits.basis)}`
-          : "visits unknown"}
+        <ul className="space-y-1">
+          {metrics.map(({ text, note }) => (
+            <li key={text}>
+              {text}
+              {note && (
+                <span className="block text-sm text-muted-foreground">
+                  {note}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
       </Entry>
       <Entry title="What you need">
         <Requirements groups={rule.requires} nameOf={nameOf} />
@@ -62,13 +90,19 @@ export function RuleDetails({
       )}
       <Lines title="Instructions" lines={rule.instructions} />
       <Lines title="Limitations" lines={rule.limitations} />
+      <Lines title="Where official sources disagree" lines={rule.conflicts} />
+      <Lines title="Points the reviewer should confirm" lines={rule.review_notes} />
       <Lines title="Still unclear" lines={rule.open_questions} />
       <Entry title="Verification">
         {rule.status === "verified" && rule.verified_on
           ? `Checked on ${date(rule.verified_on)}`
           : rule.status === "stale"
             ? "The last check is too old, so the rule is not used in plans."
-            : "Nobody has verified this rule. It is not used in plans."}
+            : rule.status === "review_ready"
+              ? "Researched and complete, but no person has confirmed it. It is not used in plans."
+              : rule.status === "rejected"
+                ? "Never used in plans and never offered as a lead."
+                : "Nobody has verified this rule. It is not used in plans."}
       </Entry>
       <div className="md:col-span-2">
         <Entry title={isFictional ? "Source" : "Official source"}>

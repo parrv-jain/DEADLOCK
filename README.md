@@ -57,10 +57,10 @@ Open http://localhost:3000. For the faster production version, replace the last 
 | Page | Purpose |
 |---|---|
 | `/` | What DEADLOCK does |
-| `/demo` | Fictional cases to load with one click |
+| `/demo` | Fictional cases to load with one click, and invented people under the real rules |
 | `/start` | The checklist or, in a demonstration, a description. Both end in a confirmation |
 | `/plan` | Actions, timeline, graph, alternatives, history, replanning |
-| `/rules` | Every rule with its source and verification status |
+| `/rules` | Every rule with its sources, status, contradictions and open questions. Filters by document, area and status |
 
 The browser calls the API directly. If the backend is not at `http://127.0.0.1:8000`, copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local`, set `NEXT_PUBLIC_API_URL`, and restart or rebuild. The backend must list the address of the frontend in `CORS_ORIGINS`; ports 3000 on `localhost` and `127.0.0.1` are allowed by default.
 
@@ -112,7 +112,7 @@ From `backend`, in Git Bash. The data is synthetic.
 .venv/Scripts/python.exe -m app.demo refusal_with_alternative --refuse c_fast
 .venv/Scripts/python.exe -m app.demo --plan-tour                          # recovery plans
 .venv/Scripts/python.exe -m app.demo plan_choices --plan balanced         # or fastest, cheapest, fewest_visits
-.venv/Scripts/python.exe -m app.demo --official --goal PAN_CARD           # real rules, all still drafts
+.venv/Scripts/python.exe -m app.demo --official --goal PAN_CARD           # real rules, none verified yet
 ```
 
 Add `--json` for the full result.
@@ -123,7 +123,7 @@ Add `--json` for the full result.
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
-The browser tests walk through both demonstrations above with the Chrome or Edge already installed. Start backend and frontend first, then:
+The browser tests walk through both demonstrations above and the example cases with real rules, with the Chrome or Edge already installed. Start backend and frontend first, then:
 
 ```bash
 cd /c/dev/deadlock/frontend
@@ -136,9 +136,27 @@ They use a recorded AI answer. To ask the real service, which sends one request 
 AI_LIVE=1 node e2e/describe.mjs
 ```
 
+### Real rules as if they were approved
+
+**Test only.** This backend treats the rules that await review as verified, in memory, to check that planning works with them. It says nothing about whether they are correct.
+
+```bash
+cd /c/dev/deadlock/backend
+.venv/Scripts/python.exe -m uvicorn --factory tests.approved:server --port 8000   # instead of the normal one
+cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
+```
+
+## Real rules
+
+- [docs/VERIFICATION_PACKET.md](docs/VERIFICATION_PACKET.md): the 12 proposed rules and what a person has to check in each
+- [docs/OPEN_RULES.md](docs/OPEN_RULES.md): all other rules, with their open questions
+- [docs/RULE_RESEARCH.md](docs/RULE_RESEARCH.md): how the rules were researched, what is missing, and what to ask each office
+- [docs/SCHEDULING_PROPOSAL.md](docs/SCHEDULING_PROPOSAL.md): a design for immediate steps, not implemented
+- [rules/README.md](rules/README.md): the file format, and how to verify a rule
+
 ## Limitations
 
-- All 19 real rules are unverified drafts. Your own case therefore shows leads to check, not a plan.
+- No real rule is verified yet: 10 of 35 await review by a person, 25 have open questions. Your own case therefore shows leads to check, not a plan.
 - Times are calendar days and mostly estimates. Weekends, holidays and appointments are not modelled.
 - Answers stay in the browser tab until it is closed. There are no accounts and nothing is stored on the server.
 - An application cannot be marked as in progress yet.

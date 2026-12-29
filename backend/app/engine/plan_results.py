@@ -43,7 +43,9 @@ class PlanStep:
     finish_day: int
     duration_days: int
     duration_basis: Basis
+    is_immediate: bool  # Issued on the spot. The plan still counts one day. See ASSUMPTIONS.
     fee_paise: int
+    fee_lowest_paise: int | None  # Set if the fee varies. `fee_paise` is then the highest.
     fee_basis: Basis
     visits: int
     visits_basis: Basis
@@ -75,7 +77,7 @@ class Plan:
     stages: tuple[Stage, ...]
     totals: Totals
     processing_days: int  # All durations added up. More than elapsed_days when work overlaps.
-    estimated: tuple[str, ...]  # Totals that include at least one estimate.
+    estimated: tuple[str, ...]  # Totals that include at least one estimate or fee range.
     solver: SolverReport
     summary: str
     trade_off: str | None  # For an alternative: how it differs from the main plan.

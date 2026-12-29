@@ -1,5 +1,5 @@
-# Real procedures. Every rule here is an unverified draft: see rules/README.md before changing status.
-# Pages read on 2026-12-29. Add checked_on only when a person has compared the rule with the page.
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
 dataset: official
 rules:
   - id: voter_id_replacement
@@ -7,6 +7,8 @@ rules:
     obtains: VOTER_ID
     jurisdiction: national
     office: Electoral Registration Officer of your constituency
+    apply_by: [online, in_person]
+    application_url: https://voters.eci.gov.in/
     eligibility:
       - {fact: REGISTERED_VOTER, equals: true}
     requires:
@@ -15,27 +17,87 @@ rules:
     sources:
       - url: https://voters.eci.gov.in/guidelines/Form-8_en.pdf
         title: Guidelines for filling up the application Form-8, Election Commission of India
+        authority: Election Commission of India
+        section: Item 6, Application for replacement EPIC without correction
         wording: >-
-          The applicant shall put a tick in appropriate box seeking for a replacement EPIC. He shall return his
-          mutilated/old EPIC or submit a copy of FIR/Police report for lost EPIC.
-      - url: https://ceodelhi.gov.in/PDFFolder/forms/Form-8.pdf
-        title: Form 8, Chief Electoral Officer Delhi
+          appropriate box seeking for a replacement EPIC. He shall return his mutilated/old EPIC or submit a copy of
+          FIR/Police report for lost EPIC.
+        supports: [result, requires, procedure]
+        accessed_on: 2026-12-29
+      - url: https://www.eci.gov.in/voters-services-portal
+        title: Voters' Services Portal, Election Commission of India
+        authority: Election Commission of India
         wording: >-
-          I request that a replacement EPIC may be issued to me as my original EPIC is- Destroyed due to reason
-          beyond control like floods, fire, other natural disaster etc. / Lost / Mutilated
+          If you have lost your EPIC, you can apply for a duplicate one online through the VSP. You will need to provide
+          your EPIC number or your basic information, such as your name, date of birth, and address.
+        supports: [result, eligibility, procedure]
+        accessed_on: 2026-12-29
     fee: null
     duration: null
-    visits: {count: 0, basis: estimate}
+    visits: {count: 0, basis: estimate, note: The Election Commission describes an online application.}
     instructions:
       - Fill in Form 8 and choose "Issue of Replacement EPIC without correction".
       - Tick whether the card was lost, destroyed or damaged.
       - Attach the police report and submit the form online or to the Electoral Registration Officer.
     limitations:
       - Only for people already on the electoral roll.
+      - If you do not know the EPIC number, give your name, date of birth and address instead.
       - If you find the old card later, you must return it.
+    review_notes:
+      - >-
+        The guideline accepts a "Police report". Delhi Police describes its online Lost Report as a police report used
+        for getting a duplicate document. The rule accepts it for that reason. The officer decides.
     open_questions:
       - Is a police report also needed when the card was destroyed in a flood or fire?
-      - Is the Delhi Police online Lost Report accepted as the police report?
-      - The form asks for the EPIC number. What if the applicant does not know it?
-      - The pages do not state a fee or processing time.
+      - No page read states a fee for a replacement.
+      - >-
+        The Election Commission promises delivery within 15 days of an update in the roll (18 June 2025), naming new
+        enrolments and changes. Does this cover a replacement without a change?
+    status: draft
+
+  - id: voter_id_download
+    title: Download the e-EPIC (digital voter ID)
+    obtains: E_EPIC
+    jurisdiction: national
+    office: Election Commission of India (online)
+    apply_by: [online]
+    application_url: https://voters.eci.gov.in/
+    eligibility:
+      - {fact: REGISTERED_VOTER, equals: true}
+    requires:
+      - purpose: Find your voter record
+        items: [EPIC_NUMBER_KNOWN, VOTER_ID, VOTER_ID_COPY]
+      - purpose: Receive the one-time password
+        items: [VOTER_LINKED_MOBILE]
+    sources:
+      - url: https://old.eci.gov.in/e-epic/
+        title: e-EPIC, Election Commission of India (earlier website)
+        authority: Election Commission of India
+        section: How to Download e-EPIC
+        wording: >-
+          Equally valid as a proof of document for voter identification [...] Enter EPIC Number or Form Reference Number
+          Verify the OTP sent on the registered mobile number Click on Download e-EPIC
+        supports: [result, requires, procedure]
+        accessed_on: 2026-12-29
+      - url: https://www.eci.gov.in/voters-services-portal
+        title: Voters' Services Portal, Election Commission of India
+        authority: Election Commission of India
+        wording: You can download a digital copy of your EPIC (e-EPIC) online through the VSP.
+        supports: [result, eligibility]
+        accessed_on: 2026-12-29
+    fee: null
+    duration: null
+    visits: {count: 0, basis: estimate, note: Everything happens online.}
+    instructions:
+      - Sign in to the Voters' Services Portal with your mobile number.
+      - Choose the e-EPIC download and enter your EPIC number.
+      - Confirm with the one-time password and save the PDF.
+    limitations:
+      - A form reference number works too, but only after a recent application.
+      - >-
+        If your mobile number is not in the voter record, the page describes an online check of your face, after which
+        you can add it.
+    open_questions:
+      - The steps come from the Commission's earlier website. The current portal could not be read without signing in.
+      - No page read states whether the download is free, or whether it is immediate.
     status: draft

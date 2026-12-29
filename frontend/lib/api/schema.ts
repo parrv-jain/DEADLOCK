@@ -69,6 +69,8 @@ export type ApiHealth = {
 
 export type ApplicationResult = "recovered" | "refused";
 
+export type ApplyBy = "online" | "phone" | "post" | "in_person";
+
 export type BalanceScale = {
   best: Totals;
   spread: Totals;
@@ -192,7 +194,9 @@ export type DocumentForm = "original" | "photocopy" | "digital_copy";
 
 export type Duration = {
   days: number;
+  immediate: boolean;
   basis: "official" | "estimate";
+  note: string | null;
 };
 
 export type EdgeType = "option" | "requires" | "obtains" | "eligibility" | "goal";
@@ -217,6 +221,20 @@ export type ErrorDetail = {
 
 export type ErrorResponse = {
   error: ErrorBody;
+};
+
+export type ExampleCaseInfo = {
+  id: string;
+  title: string;
+  description: string;
+  incident: IncidentType;
+  case: CaseState;
+  preferences: Preferences;
+};
+
+export type ExampleCaseList = {
+  notice: string;
+  examples: ExampleCaseInfo[];
 };
 
 export type Exclusion = "other_jurisdiction" | "not_eligible" | "refused" | "unverified" | "eligibility_unknown";
@@ -266,7 +284,9 @@ export type FactSuggestion = {
 
 export type Fee = {
   paise: number;
+  lowest_paise: number | null;
   basis: "official" | "estimate";
+  note: string | null;
 };
 
 export type GoalBasis = "stated" | "lost";
@@ -546,7 +566,9 @@ export type PlanStep = {
   finish_day: number;
   duration_days: number;
   duration_basis: "official" | "estimate";
+  is_immediate: boolean;
   fee_paise: number;
+  fee_lowest_paise: number | null;
   fee_basis: "official" | "estimate";
   visits: number;
   visits_basis: "official" | "estimate";
@@ -644,7 +666,9 @@ export type RuleCounts = {
   total: number;
   verified: number;
   draft: number;
+  review_ready: number;
   stale: number;
+  rejected: number;
 };
 
 export type RuleInfo = {
@@ -654,7 +678,10 @@ export type RuleInfo = {
   obtains_name: string;
   jurisdiction: Jurisdiction;
   office: string;
+  apply_by: ApplyBy[];
+  application_url: string | null;
   status: RuleStatus;
+  status_reason: string | null;
   usable_in_plans: boolean;
   verified_on: string | null;
   eligibility: EligibilityCondition[];
@@ -665,6 +692,8 @@ export type RuleInfo = {
   visits: Visits | null;
   instructions: string[];
   limitations: string[];
+  conflicts: string[];
+  review_notes: string[];
   open_questions: string[];
   sources: Source[];
 };
@@ -677,9 +706,10 @@ export type RuleList = {
   notice: string;
   counts: RuleCounts;
   rules: RuleInfo[];
+  rejected: RuleInfo[];
 };
 
-export type RuleStatus = "draft" | "verified" | "stale";
+export type RuleStatus = "draft" | "review_ready" | "verified" | "stale" | "rejected";
 
 export type ScenarioDetail = {
   id: string;
@@ -723,6 +753,11 @@ export type Source = {
   url: string;
   title: string;
   wording: string;
+  authority: string | null;
+  section: string | null;
+  supports: Supports[];
+  published_on: string | null;
+  accessed_on: string | null;
   checked_on: string | null;
 };
 
@@ -735,6 +770,8 @@ export type SuggestedEvent = {
   label: string;
   event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
 };
+
+export type Supports = "result" | "eligibility" | "requires" | "fee" | "duration" | "visits" | "procedure";
 
 export type Totals = {
   elapsed_days: number;
@@ -757,6 +794,7 @@ export type ValueBasis = "reported" | "from_rule" | "unknown";
 export type Visits = {
   count: number;
   basis: "official" | "estimate";
+  note: string | null;
 };
 
 export type Weights = {

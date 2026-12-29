@@ -171,6 +171,8 @@ class Explainer:
             if waited_for
             else "Start right away."
         )
+        if rule.duration.immediate:
+            return f"{begin} The result comes immediately. The plan allows one day for it."
         about = "about " if rule.duration.basis == "estimate" else ""
         return f"{begin} Takes {about}{_count(rule.duration.days, 'day')}."
 

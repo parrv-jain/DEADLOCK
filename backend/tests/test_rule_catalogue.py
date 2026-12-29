@@ -12,6 +12,7 @@ OFFICIAL_HOSTS = (
     ".gov.in",
     ".nic.in",
     "tinpan.proteantech.in",  # Appointed by the Income Tax Department for PAN services.
+    "onlineservices.proteantech.in",  # Its application site.
     "www.pan.utiitsl.com",  # Appointed by the Income Tax Department for PAN services.
     "sbi.bank.in",
 )
@@ -58,7 +59,7 @@ def test_disaster_relief_is_a_goal_not_a_document(catalogue: RuleSet):
 
 
 def test_every_rule_cites_an_official_site(catalogue: RuleSet):
-    for rule in catalogue.rules.values():
+    for rule in [*catalogue.rules.values(), *catalogue.rejected.values()]:
         assert rule.sources, rule.id
         for source in rule.sources:
             assert (source.url.host or "").endswith(OFFICIAL_HOSTS), f"{rule.id}: {source.url}"

@@ -358,6 +358,38 @@
     }
    }
   },
+  "/api/v1/example-cases": {
+   "get": {
+    "tags": [
+     "Scenarios"
+    ],
+    "summary": "Example Cases",
+    "description": "Invented people whose cases use the **real** rules. No outcome is stored: plan them.",
+    "operationId": "getExampleCases",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExampleCaseList"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/ai/status": {
    "get": {
     "tags": [
@@ -1825,6 +1857,7 @@
              "finish_day": 1,
              "duration_days": 1,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 0,
              "fee_basis": "estimate",
              "visits": 0,
@@ -1841,6 +1874,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -1858,6 +1892,7 @@
              "finish_day": 3,
              "duration_days": 2,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 50000,
              "fee_basis": "estimate",
              "visits": 1,
@@ -1881,6 +1916,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -1898,6 +1934,7 @@
              "finish_day": 13,
              "duration_days": 10,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 30000,
              "fee_basis": "estimate",
              "visits": 2,
@@ -1928,6 +1965,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -2000,6 +2038,7 @@
               "finish_day": 1,
               "duration_days": 1,
               "duration_basis": "estimate",
+              "is_immediate": false,
               "fee_paise": 0,
               "fee_basis": "estimate",
               "visits": 0,
@@ -2016,6 +2055,7 @@
                 "url": "https://examplia.example.invalid/handbook",
                 "title": "Invented Examplia handbook",
                 "wording": "Invented wording for the demonstration",
+                "supports": [],
                 "checked_on": "2026-01-01"
                }
               ],
@@ -2033,6 +2073,7 @@
               "finish_day": 16,
               "duration_days": 15,
               "duration_basis": "estimate",
+              "is_immediate": false,
               "fee_paise": 5000,
               "fee_basis": "estimate",
               "visits": 0,
@@ -2056,6 +2097,7 @@
                 "url": "https://examplia.example.invalid/handbook",
                 "title": "Invented Examplia handbook",
                 "wording": "Invented wording for the demonstration",
+                "supports": [],
                 "checked_on": "2026-01-01"
                }
               ],
@@ -2073,6 +2115,7 @@
               "finish_day": 26,
               "duration_days": 10,
               "duration_basis": "estimate",
+              "is_immediate": false,
               "fee_paise": 30000,
               "fee_basis": "estimate",
               "visits": 2,
@@ -2103,6 +2146,7 @@
                 "url": "https://examplia.example.invalid/handbook",
                 "title": "Invented Examplia handbook",
                 "wording": "Invented wording for the demonstration",
+                "supports": [],
                 "checked_on": "2026-01-01"
                }
               ],
@@ -2194,6 +2238,7 @@
            "Durations are calendar days. The shortest is one day, even for an instant online service.",
            "Every application counts its own visits. Visits to the same office are not combined.",
            "Costs are official fees only, without travel, copies or taxes charged on top.",
+           "Where a fee varies, the plan counts the highest one.",
            "Offices make the final decision. A plan is based on verified requirements, not a promise."
           ],
           "notices": [
@@ -3563,6 +3608,7 @@
              "finish_day": 1,
              "duration_days": 1,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 0,
              "fee_basis": "estimate",
              "visits": 0,
@@ -3579,6 +3625,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -3596,6 +3643,7 @@
              "finish_day": 16,
              "duration_days": 15,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 5000,
              "fee_basis": "estimate",
              "visits": 0,
@@ -3619,6 +3667,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -3636,6 +3685,7 @@
              "finish_day": 26,
              "duration_days": 10,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 30000,
              "fee_basis": "estimate",
              "visits": 2,
@@ -3666,6 +3716,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -3756,6 +3807,7 @@
            "Durations are calendar days. The shortest is one day, even for an instant online service.",
            "Every application counts its own visits. Visits to the same office are not combined.",
            "Costs are official fees only, without travel, copies or taxes charged on top.",
+           "Where a fee varies, the plan counts the highest one.",
            "Offices make the final decision. A plan is based on verified requirements, not a promise."
           ],
           "notices": [
@@ -4826,6 +4878,7 @@
              "finish_day": 1,
              "duration_days": 1,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 0,
              "fee_basis": "estimate",
              "visits": 0,
@@ -4842,6 +4895,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -4859,6 +4913,7 @@
              "finish_day": 3,
              "duration_days": 2,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 50000,
              "fee_basis": "estimate",
              "visits": 1,
@@ -4882,6 +4937,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -4899,6 +4955,7 @@
              "finish_day": 13,
              "duration_days": 10,
              "duration_basis": "estimate",
+             "is_immediate": false,
              "fee_paise": 30000,
              "fee_basis": "estimate",
              "visits": 2,
@@ -4929,6 +4986,7 @@
                "url": "https://examplia.example.invalid/handbook",
                "title": "Invented Examplia handbook",
                "wording": "Invented wording for the demonstration",
+               "supports": [],
                "checked_on": "2026-01-01"
               }
              ],
@@ -5458,6 +5516,16 @@
      "refused"
     ],
     "title": "ApplicationResult"
+   },
+   "ApplyBy": {
+    "type": "string",
+    "enum": [
+     "online",
+     "phone",
+     "post",
+     "in_person"
+    ],
+    "title": "ApplyBy"
    },
    "BalanceScale": {
     "properties": {
@@ -6192,6 +6260,11 @@
       "minimum": 1.0,
       "title": "Days"
      },
+     "immediate": {
+      "type": "boolean",
+      "title": "Immediate",
+      "default": false
+     },
      "basis": {
       "type": "string",
       "enum": [
@@ -6199,6 +6272,18 @@
        "estimate"
       ],
       "title": "Basis"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      }
     },
     "additionalProperties": false,
@@ -6352,6 +6437,63 @@
      "error"
     ],
     "title": "ErrorResponse"
+   },
+   "ExampleCaseInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "incident": {
+      "$ref": "#/components/schemas/IncidentType"
+     },
+     "case": {
+      "$ref": "#/components/schemas/CaseState"
+     },
+     "preferences": {
+      "$ref": "#/components/schemas/Preferences"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "description",
+     "incident",
+     "case",
+     "preferences"
+    ],
+    "title": "ExampleCaseInfo"
+   },
+   "ExampleCaseList": {
+    "properties": {
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     },
+     "examples": {
+      "items": {
+       "$ref": "#/components/schemas/ExampleCaseInfo"
+      },
+      "type": "array",
+      "title": "Examples"
+     }
+    },
+    "type": "object",
+    "required": [
+     "notice",
+     "examples"
+    ],
+    "title": "ExampleCaseList",
+    "description": "Invented people under the real rules. Not demonstrations, whose rules are invented too."
    },
    "Exclusion": {
     "type": "string",
@@ -6625,6 +6767,18 @@
       "minimum": 0.0,
       "title": "Paise"
      },
+     "lowest_paise": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lowest Paise"
+     },
      "basis": {
       "type": "string",
       "enum": [
@@ -6632,6 +6786,18 @@
        "estimate"
       ],
       "title": "Basis"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      }
     },
     "additionalProperties": false,
@@ -8119,9 +8285,24 @@
       ],
       "title": "Duration Basis"
      },
+     "is_immediate": {
+      "type": "boolean",
+      "title": "Is Immediate"
+     },
      "fee_paise": {
       "type": "integer",
       "title": "Fee Paise"
+     },
+     "fee_lowest_paise": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fee Lowest Paise"
      },
      "fee_basis": {
       "type": "string",
@@ -8202,7 +8383,9 @@
      "finish_day",
      "duration_days",
      "duration_basis",
+     "is_immediate",
      "fee_paise",
+     "fee_lowest_paise",
      "fee_basis",
      "visits",
      "visits_basis",
@@ -8689,9 +8872,17 @@
       "type": "integer",
       "title": "Draft"
      },
+     "review_ready": {
+      "type": "integer",
+      "title": "Review Ready"
+     },
      "stale": {
       "type": "integer",
       "title": "Stale"
+     },
+     "rejected": {
+      "type": "integer",
+      "title": "Rejected"
      }
     },
     "type": "object",
@@ -8699,7 +8890,9 @@
      "total",
      "verified",
      "draft",
-     "stale"
+     "review_ready",
+     "stale",
+     "rejected"
     ],
     "title": "RuleCounts"
    },
@@ -8728,8 +8921,40 @@
       "type": "string",
       "title": "Office"
      },
+     "apply_by": {
+      "items": {
+       "$ref": "#/components/schemas/ApplyBy"
+      },
+      "type": "array",
+      "title": "Apply By"
+     },
+     "application_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2083,
+        "minLength": 1,
+        "format": "uri"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Url"
+     },
      "status": {
       "$ref": "#/components/schemas/RuleStatus"
+     },
+     "status_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Reason"
      },
      "usable_in_plans": {
       "type": "boolean",
@@ -8809,6 +9034,20 @@
       "type": "array",
       "title": "Limitations"
      },
+     "conflicts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Conflicts"
+     },
+     "review_notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Review Notes"
+     },
      "open_questions": {
       "items": {
        "type": "string"
@@ -8832,7 +9071,10 @@
      "obtains_name",
      "jurisdiction",
      "office",
+     "apply_by",
+     "application_url",
      "status",
+     "status_reason",
      "usable_in_plans",
      "verified_on",
      "eligibility",
@@ -8843,6 +9085,8 @@
      "visits",
      "instructions",
      "limitations",
+     "conflicts",
+     "review_notes",
      "open_questions",
      "sources"
     ],
@@ -8885,6 +9129,13 @@
       },
       "type": "array",
       "title": "Rules"
+     },
+     "rejected": {
+      "items": {
+       "$ref": "#/components/schemas/RuleInfo"
+      },
+      "type": "array",
+      "title": "Rejected"
      }
     },
     "type": "object",
@@ -8895,7 +9146,8 @@
      "as_of",
      "notice",
      "counts",
-     "rules"
+     "rules",
+     "rejected"
     ],
     "title": "RuleList"
    },
@@ -8903,8 +9155,10 @@
     "type": "string",
     "enum": [
      "draft",
+     "review_ready",
      "verified",
-     "stale"
+     "stale",
+     "rejected"
     ],
     "title": "RuleStatus"
    },
@@ -9122,6 +9376,62 @@
       "minLength": 1,
       "title": "Wording"
      },
+     "authority": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Authority"
+     },
+     "section": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Section"
+     },
+     "supports": {
+      "items": {
+       "$ref": "#/components/schemas/Supports"
+      },
+      "type": "array",
+      "title": "Supports",
+      "default": []
+     },
+     "published_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published On"
+     },
+     "accessed_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accessed On"
+     },
      "checked_on": {
       "anyOf": [
        {
@@ -9213,6 +9523,20 @@
      "event"
     ],
     "title": "SuggestedEvent"
+   },
+   "Supports": {
+    "type": "string",
+    "enum": [
+     "result",
+     "eligibility",
+     "requires",
+     "fee",
+     "duration",
+     "visits",
+     "procedure"
+    ],
+    "title": "Supports",
+    "description": "What a source is evidence for."
    },
    "Totals": {
     "properties": {
@@ -9313,6 +9637,18 @@
        "estimate"
       ],
       "title": "Basis"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      }
     },
     "additionalProperties": false,

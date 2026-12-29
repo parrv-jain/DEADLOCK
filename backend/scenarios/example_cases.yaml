@@ -1,0 +1,62 @@
+# Invented people under the REAL rules in rules/. Nobody here exists, and no outcome is written
+# down: the planner works each case out, with whatever has been verified so far.
+- id: flood_phone_only
+  title: Flood, with only a phone left
+  description: >-
+    Meera's ground floor flat was flooded. Every paper is gone. The phone still works, but its number was
+    never linked with Aadhaar. The post is still delivered.
+  incident: flood
+  held: [WORKING_MOBILE]
+  goals: [AADHAAR_CARD, E_AADHAAR, DRIVING_LICENCE, VOTER_ID]
+  facts: {AGE_YEARS: 41, ENROLLED_FOR_AADHAAR: true, AADHAAR_ADDRESS_GETS_POST: true, HAS_DELHI_LICENCE: true, HAS_TRANSPORT_LICENCE: false, REGISTERED_VOTER: true, DOCUMENTS_STOLEN: false, LOST_IN_DELHI: true}
+- id: fire_with_scans
+  title: Fire, but scans survived online
+  description: >-
+    A fire destroyed Kabir's desk. Scans of the Aadhaar card, PAN card and licence are still in an email
+    account, and the phone receives Aadhaar passwords.
+  incident: fire
+  held: [AADHAAR_LINKED_MOBILE, WORKING_MOBILE, AADHAAR_NUMBER_KNOWN, AADHAAR_CARD_COPY, PAN_NUMBER_KNOWN, PAN_CARD_COPY, PAN_REGISTERED_EMAIL, PERSONAL_EMAIL, DRIVING_LICENCE_COPY]
+  goals: [E_AADHAAR, AADHAAR_CARD, PAN_CARD, DRIVING_LICENCE]
+  facts: {AGE_YEARS: 29, ENROLLED_FOR_AADHAAR: true, AADHAAR_ADDRESS_GETS_POST: true, HAS_PAN: true, PAN_FROM_PROTEAN: true, PAN_FROM_UTIITSL: false, HAS_DELHI_LICENCE: true, HAS_TRANSPORT_LICENCE: false, DOCUMENTS_STOLEN: false, LOST_IN_DELHI: true}
+- id: stolen_bag
+  title: Bag stolen on the metro
+  description: >-
+    Farah's bag was stolen in Delhi with the Aadhaar card, PAN card and voter ID inside. This was a theft, so
+    an online Lost Report is not the right report.
+  incident: theft
+  held: [WORKING_MOBILE, PERSONAL_EMAIL, PAN_NUMBER_KNOWN]
+  goals: [AADHAAR_CARD, PAN_CARD, VOTER_ID]
+  facts: {AGE_YEARS: 34, ENROLLED_FOR_AADHAAR: true, AADHAAR_ADDRESS_GETS_POST: true, HAS_PAN: true, PAN_FROM_PROTEAN: false, PAN_FROM_UTIITSL: true, REGISTERED_VOTER: true, DOCUMENTS_STOLEN: true, LOST_IN_DELHI: true}
+- id: licence_few_visits
+  title: Lost licence, as few visits as possible
+  description: >-
+    Simran lost the driving licence and the Aadhaar card, already has the police Lost Report and a photocopy of
+    the licence, and finds it hard to travel.
+  incident: other
+  held: [WORKING_MOBILE, POLICE_LOST_REPORT, DRIVING_LICENCE_COPY]
+  goals: [DRIVING_LICENCE]
+  facts: {AGE_YEARS: 63, ENROLLED_FOR_AADHAAR: true, AADHAAR_ADDRESS_GETS_POST: true, HAS_DELHI_LICENCE: true, HAS_TRANSPORT_LICENCE: false, DOCUMENTS_STOLEN: false, LOST_IN_DELHI: true}
+  objective: fewest_visits
+- id: child_first_aadhaar
+  title: A child's papers
+  description: >-
+    The birth certificate of Joseph's daughter was lost in a flood before she was ever enrolled for Aadhaar. She is 7.
+  incident: flood
+  held: [WORKING_MOBILE, PERSONAL_EMAIL, PARENT_AADHAAR]
+  goals: [BIRTH_CERTIFICATE, AADHAAR_CARD]
+  facts: {AGE_YEARS: 7, ENROLLED_FOR_AADHAAR: false, BIRTH_REGISTERED: true, BORN_IN_NDMC_AREA: false}
+- id: open_questions
+  title: Many answers still missing
+  description: >-
+    Dev is helping a neighbour after a fire and does not know much about the lost documents yet.
+  incident: fire
+  goals: [AADHAAR_CARD, DRIVING_LICENCE, BIRTH_CERTIFICATE]
+- id: outside_delhi
+  title: Living outside Delhi
+  description: >-
+    Ananya lost the Aadhaar card and a driving licence in another state. Only national rules apply there.
+  incident: other
+  jurisdiction: national
+  held: [WORKING_MOBILE]
+  goals: [AADHAAR_CARD, DRIVING_LICENCE]
+  facts: {AGE_YEARS: 26, ENROLLED_FOR_AADHAAR: true, AADHAAR_ADDRESS_GETS_POST: true, HAS_DELHI_LICENCE: false, LOST_IN_DELHI: false}
