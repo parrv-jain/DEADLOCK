@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 
 from app.rules.__main__ import main
-from app.rules.loader import RuleLoadError, RuleSet, load_rules, verified_rules
-from app.rules.models import Dataset
+from app.rules.loader import RuleLoadError, load_rules
+from app.rules.models import Dataset, RuleSet, verified_rules
 
 FIXTURES = Path(__file__).parent / "fixtures" / "rules"
 TODAY = date(2026, 1, 31)

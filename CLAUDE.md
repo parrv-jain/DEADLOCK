@@ -91,7 +91,10 @@ Fees and durations carry their own provenance, `official` or `estimate`. Sources
 
 - **Reachability** is a fixpoint: start from held items, fire every route whose groups are satisfied, repeat until nothing changes. Unreached items are blocked.
 - **A cycle is not a deadlock.** Another route may break it. Decide with reachability; use NetworkX SCCs only to *explain* a block.
-- **Blocked reasons are distinct**, never merged: `circular` (blocked by a dependency loop), `missing_prerequisite` (needs something with no way to obtain it), `no_verified_route` (our data has a gap, which does not mean recovery is impossible).
+- **A deadlock** is a loop that stays shut even if everything outside it were available. A route that needs its own result is not an alternative.
+- **Unknown is not yes.** A route with an unanswered eligibility question is left out and the question is reported.
+- **Blocked reasons are distinct**, never merged: `circular` (in or behind a deadlock), `missing_prerequisite` (needs something the person does not have), `eligibility_unknown`, `not_eligible`, `route_refused`, and `no_verified_route` or `no_known_route` (our data has a gap, which does not mean recovery is impossible).
+- **Modes**: `verified` accepts only official rules, `demo` only synthetic ones.
 - **Optimiser** receives only reachable targets. Applications may run in parallel; finish-to-start constraints with durations of at least 1 rule out circular support.
 - **Objective** is lexicographic in the user's preferred order of time, cost and visits. Do not add days to rupees with arbitrary weights.
 - **Minimum missing prerequisites**: the smallest set of items which, if held, makes the target reachable. Never offer the target itself as the answer.
@@ -145,6 +148,7 @@ Commands, run from the project root (`C:\dev\deadlock`):
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1   # one-time setup
 powershell -ExecutionPolicy Bypass -File scripts\dev.ps1     # database, backend :8000, frontend :3000
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, tests, build
+cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine finds
 ```
 
 - Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.

@@ -8,17 +8,22 @@ Load one file at a time: they reuse the same IDs on purpose. All rules are `veri
 |---|---|---|
 | `chain` | Straightforward recovery | A, then B, then C |
 | `multiple_prerequisites` | AND: three things needed at once | Holding EVIDENCE_A: A and B in parallel, then C. Without it, C is blocked |
+| `shared_prerequisite` | One document needed by several others | A, then B and C in parallel, then D |
 | `alternative_routes` | OR: a fast route and a cheap one | Holding A and B: `c_fast` for time, `c_cheap` for cost |
 | `k_of_n` | Any two of three | Holding two pieces of evidence is enough, one is not |
 | `one_document_many_groups` | One document fills several groups | Holding A alone gives B |
 | `one_item_per_group` | The office wants a different item for each group | EVIDENCE_A alone is not enough; both are needed |
-| `eligibility` | Routes for different people | Age 17: `a_child`. Age 18 and never registered: `a_adult_first_time` |
+| `eligibility` | Routes for different people | Nothing answered: `eligibility_unknown`. Age 17: `a_child`. Age 18 and never registered: `a_adult_first_time` |
 | `deadlock` | Circular dependency | A and B are both blocked: `circular` |
 | `cycle_with_exit` | A loop with a way out | Holding EVIDENCE_A: A, then B. Without it, both are blocked |
+| `deadlock_with_unverified_exit` | A loop whose only way out is a draft | Both blocked: `circular`. The draft is shown as a possible escape, never used |
+| `two_deadlocks` | Independent deadlocks | A-B and C-D are separate deadlocks. E waits for the first. F is recoverable |
 | `nested_cycles` | Two loops that share B | All blocked. Holding B unlocks A, C and D |
 | `missing_prerequisite` | Needs something nobody issues | A is blocked: `missing_prerequisite` |
 | `several_minimum_sets` | Two equally small ways to unblock | Either EVIDENCE_A or EVIDENCE_B |
 | `draft_only` | Unverified procedure | A is blocked: `no_verified_route` |
 | `refusal_with_alternative` | Office refusal and replanning | C by `c_fast`. If refused, by `c_slow`. If both are refused, C is blocked |
 
-The expected results are the specification for Phases 2, 3 and 8. Phase 1 only tests that the files load.
+`backend/tests/test_engine_scenarios.py` checks every feasibility result here. Choosing between routes by time or cost belongs to Phase 3.
+
+To see a scenario: `python -m app.demo cycle_with_exit --have EVIDENCE_A` (from `backend`, with the virtual environment's Python).
