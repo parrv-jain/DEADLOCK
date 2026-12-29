@@ -10,11 +10,11 @@ How DEADLOCK is built, for developers and reviewers. Everything here exists in t
 flowchart LR
     B([Browser]) -->|HTTPS| P[Caddy<br/>reverse proxy]
     P -->|everything else| W[Website<br/>Next.js]
-    P -->|/api/| A[API<br/>FastAPI]
+    P -->|"/api/"| A[API<br/>FastAPI]
     A --> E[Planning engine<br/>pure Python]
     A -->|only saved cases| D[(PostgreSQL)]
     A -.->|only invented stories| G[[Gemini API]]
-    R[/rules/*.yaml/] -->|read at start| A
+    R["rules/*.yaml"] -->|read at start| A
 ```
 
 | Part | Task | Where |

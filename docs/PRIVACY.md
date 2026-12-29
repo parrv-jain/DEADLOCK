@@ -43,7 +43,7 @@ It is still personal data: it describes one person's situation, and an age with 
 - **Delete this case** removes the case with its history and plans at once. With the last case, the key goes too.
 - Deleting the cookies does not delete the case. It can no longer be opened by anybody and disappears when it expires.
 - A lost key cannot be replaced. The server knows only a hash, and there is nothing to prove who a person is.
-- A deleted case stays in older backups until those are deleted. After restoring one, deleted cases of the days since are back. See [DEPLOYMENT.md](DEPLOYMENT.md#after-a-restore).
+- A deleted case stays in older backups until those are deleted. After restoring one, deleted cases of the days since are back. See [DEPLOYMENT.md](DEPLOYMENT.md#restore).
 
 ## Checked on 30 December 2026
 

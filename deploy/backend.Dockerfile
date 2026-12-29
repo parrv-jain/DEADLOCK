@@ -21,6 +21,8 @@ COPY --from=packages /venv /venv
 WORKDIR /srv/deadlock/backend
 COPY rules ../rules
 COPY backend/app app
+# Not run here. The app compares them with the tables, to notice a missing migration.
+COPY backend/migrations migrations
 COPY backend/scenarios scenarios
 COPY backend/tests/fixtures/rules tests/fixtures/rules
 RUN python -m compileall -q app
@@ -40,7 +42,6 @@ RUN apt-get update \
  && apt-get install --yes --no-install-recommends age postgresql-client-17 \
  && rm -rf /var/lib/apt/lists/*
 COPY backend/alembic.ini ./
-COPY backend/migrations migrations
 COPY backend/ops ops
 USER 10001
 HEALTHCHECK NONE

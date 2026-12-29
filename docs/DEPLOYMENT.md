@@ -242,7 +242,7 @@ npx next start -H 127.0.0.1 -p 3000
 
 For the proxy, use [Caddyfile](../deploy/Caddyfile) with `127.0.0.1` instead of `backend` and `frontend`. If the database is on another machine, encrypt the connection: `?sslmode=verify-full`.
 
-The backend needs these folders beside each other as in the repository: `rules`, `backend/app`, `backend/scenarios`, and `backend/tests/fixtures/rules`, **which holds the demonstrations**.
+The backend needs these folders beside each other as in the repository: `rules`, `backend/app`, `backend/migrations`, `backend/scenarios`, and `backend/tests/fixtures/rules`, **which holds the demonstrations**.
 
 ## Before the first visitor
 

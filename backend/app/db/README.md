@@ -152,7 +152,7 @@ What to set up before real people use this, with a role for the server that cann
 .venv/Scripts/python.exe -m app.backup prune   --folder D:/backups --days 7
 ```
 
-It never changes an existing database. A backup is not encrypted and contains every saved case. How often, where, for how long, and what to do after a restore: [DEPLOYMENT.md](../../../docs/DEPLOYMENT.md#backups).
+It never changes an existing database. A backup is not encrypted and contains every saved case. How often, where, for how long, and what to do after a restore: [DEPLOYMENT.md](../../../docs/DEPLOYMENT.md#11-backups).
 
 ## Settings
 
