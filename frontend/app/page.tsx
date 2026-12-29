@@ -68,6 +68,15 @@ export default function Home() {
               Try Interactive Demo
             </Link>
           </div>
+          <p className="mt-4">
+            Been here before?{" "}
+            <Link
+              href="/cases"
+              className="font-semibold text-teal underline underline-offset-4"
+            >
+              Open my saved cases
+            </Link>
+          </p>
           <p className="mt-4 max-w-xl text-sm text-muted-foreground">
             No real rule has been verified yet, so complete plans are only
             available in the demo, which uses fictional rules. For your own case
@@ -141,8 +150,9 @@ export default function Home() {
           <h2 className="mt-3 text-2xl font-bold">Your details stay yours</h2>
           <p className="mt-2 text-muted-foreground">
             There is no account. The planning service receives your ticked
-            answers to work out a plan, and does not store them. A copy stays in
-            this browser tab until you close it or start over. Entering
+            answers to work out a plan. It stores them only if you choose to save
+            your case, and you can delete it at any time. Otherwise the only copy
+            is in this browser tab, until you close it or start over. Entering
             your details manually sends nothing to an AI service. Descriptions
             in your own words do go to an external one, so they are only open
             for the demonstration, with invented stories.

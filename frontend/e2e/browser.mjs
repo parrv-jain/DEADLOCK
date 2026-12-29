@@ -13,10 +13,13 @@ const BROWSERS = [
 ];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function openBrowser(shots) {
+/** Give a `profile` folder to come back later as the same browser. It is then not deleted. */
+export async function openBrowser(shots, kept = null) {
   const path = BROWSERS.find((entry) => entry && existsSync(entry));
   if (!path) throw new Error("No Chrome or Edge found. Set BROWSER_PATH.");
-  const profile = mkdtempSync(join(tmpdir(), "deadlock-e2e-"));
+  const profile = kept ?? mkdtempSync(join(tmpdir(), "deadlock-e2e-"));
+  const portFile = join(profile, "DevToolsActivePort");
+  rmSync(portFile, { force: true }); // From the last time.
   const child = spawn(
     path,
     [
@@ -29,7 +32,6 @@ export async function openBrowser(shots) {
     ],
     { stdio: "ignore" },
   );
-  const portFile = join(profile, "DevToolsActivePort");
   for (let i = 0; i < 100 && !existsSync(portFile); i += 1) await sleep(100);
   await sleep(200);
   const [port] = readFileSync(portFile, "utf8").split("\n");
@@ -269,6 +271,7 @@ export async function openBrowser(shots) {
       send("Browser.close").catch(() => {});
       await Promise.race([closed, sleep(5000)]);
       child.kill();
+      if (kept) return;
       try {
         rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
       } catch {

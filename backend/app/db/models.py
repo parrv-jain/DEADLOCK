@@ -4,6 +4,7 @@ Used only inside `app/db`. Everyone else gets the records from `records.py`.
 """
 
 from datetime import date
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -21,9 +22,10 @@ from app.db.types import JsonObject, UtcDateTime
 from app.engine.objectives import Objective
 from app.engine.plan_results import Outcome
 from app.rules.models import Dataset
+from app.schemas.extraction import IncidentType
 
 
-def _one_of(column: str, values: type[Dataset] | type[Outcome] | type[Objective]) -> str:
+def _one_of(column: str, values: type[StrEnum]) -> str:
     return f"{column} IN ({', '.join(f"'{value}'" for value in values)})"
 
 
@@ -43,22 +45,40 @@ class RuleCatalogueRow(Base):
     created_at: Mapped[UtcDateTime] = mapped_column(server_default=func.now())
 
 
+class OwnerRow(Base):
+    """A browser that has saved something. Known only by the hash of its random key."""
+
+    __tablename__ = "session_owners"
+    __table_args__ = (CheckConstraint("octet_length(key_hash) = 32", name="key_hash"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    key_hash: Mapped[bytes] = mapped_column(unique=True)
+    created_at: Mapped[UtcDateTime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[UtcDateTime] = mapped_column(index=True)
+
+
 class SessionRow(Base):
     __tablename__ = "recovery_sessions"
     __table_args__ = (
         UniqueConstraint("id", "dataset"),
-        CheckConstraint("octet_length(access_key_hash) = 32", name="access_key_hash"),
+        UniqueConstraint("owner_id", "request_id"),  # Also the index for listing by owner.
+        CheckConstraint(_one_of("incident", IncidentType), name="incident"),
+        CheckConstraint("expires_at > last_active_at", name="expires_at"),
         CheckConstraint(_one_of("dataset", Dataset), name="dataset"),
         CheckConstraint("(dataset = 'synthetic') = (scenario_id IS NOT NULL)", name="scenario"),
         CheckConstraint("updated_at >= created_at", name="updated_at"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    access_key_hash: Mapped[bytes]
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("session_owners.id", ondelete="CASCADE"))
+    request_id: Mapped[UUID | None]  # Recognises a request that is sent again.
     dataset: Mapped[str]
     scenario_id: Mapped[str | None]
+    incident: Mapped[str | None]
     created_at: Mapped[UtcDateTime] = mapped_column(server_default=func.now())
-    updated_at: Mapped[UtcDateTime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[UtcDateTime] = mapped_column(server_default=func.now())  # Data changed.
+    last_active_at: Mapped[UtcDateTime] = mapped_column(server_default=func.now())  # Or opened.
+    expires_at: Mapped[UtcDateTime] = mapped_column(index=True)
 
 
 class CaseRevisionRow(Base):
@@ -171,6 +191,7 @@ class ReplanningEventRow(Base):
 
     __tablename__ = "replanning_events"
     __table_args__ = (
+        UniqueConstraint("session_id", "request_id"),
         ForeignKeyConstraint(
             ["session_id", "previous_version"],
             ["plans.session_id", "plans.version"],
@@ -191,6 +212,7 @@ class ReplanningEventRow(Base):
     session_id: Mapped[UUID] = mapped_column(primary_key=True)
     resulting_version: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     previous_version: Mapped[int]
+    request_id: Mapped[UUID | None]
     event_type: Mapped[str]
     format: Mapped[int]
     event: Mapped[JsonObject]

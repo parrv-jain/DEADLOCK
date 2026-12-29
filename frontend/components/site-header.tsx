@@ -19,6 +19,7 @@ export function SiteHeader() {
     session
       ? { href: "/plan", label: "My plan" }
       : { href: "/start", label: "Start" },
+    { href: "/cases", label: "My cases" },
     ...LINKS,
   ];
   return (
@@ -38,7 +39,7 @@ export function SiteHeader() {
               href={link.href}
               aria-current={path === link.href ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center border-b-3 border-transparent px-3 font-semibold text-muted-foreground hover:text-ink sm:min-h-14",
+                "flex min-h-11 items-center border-b-3 border-transparent px-2 font-semibold sm:px-3 text-muted-foreground hover:text-ink sm:min-h-14",
                 path === link.href && "border-teal text-ink",
               )}
             >

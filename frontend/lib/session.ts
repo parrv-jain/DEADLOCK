@@ -13,10 +13,13 @@ import type {
   CaseState,
   ExampleCaseInfo,
   ExtractResponse,
+  HistoricalPlan,
   PlanResponse,
   Preferences,
   ReplanRequest,
   ReplanResponse,
+  SavedCase,
+  SavedPlanCheck,
 } from "@/lib/api/schema";
 import { applyReview, startReview, type Review } from "@/lib/review";
 import { firstOpenStep } from "@/lib/wizard";
@@ -38,9 +41,28 @@ export type Draft = {
   preferences: Preferences;
   /** Answers that have a default value, once the user has really chosen them. */
   chosen: Chosen[];
+  /** The saved case that these answers belong to. Confirming them changes it. */
+  editing: Editing | null;
 };
 
+/** `gone`: it cannot be opened any more, so confirming makes a plan in this tab only. */
+export type Editing = { id: string; revision: number; gone: boolean };
+
 export type LogEntry = { label: string; headline: string; notes: string[] };
+
+/** Where the plan is saved, and which state of it this tab shows. Contains no secret. */
+export type SavedRef = {
+  id: string;
+  revision: number;
+  version: number;
+  updatedAt: string;
+  expiresAt: string;
+  check: SavedPlanCheck;
+  /** It cannot be opened any more: deleted, expired, or the cookie is lost. */
+  gone: boolean;
+  /** Another tab changed it, and this one has just caught up. */
+  changedElsewhere: boolean;
+};
 
 export type Session = {
   incident: Incident | null;
@@ -50,6 +72,8 @@ export type Session = {
   latest:
     (Pick<ReplanResponse, "changes" | "previous"> & { label: string }) | null;
   log: LogEntry[];
+  /** Null while the plan exists only in this tab. */
+  saved: SavedRef | null;
 };
 
 export type State = {
@@ -60,6 +84,8 @@ export type State = {
   /** What is being worked on. While set, no other request is started. */
   pending: string | null;
   problem: ApiProblem | null;
+  /** Why the saved case could not be compared with the copy in this tab. */
+  unchecked: ApiProblem | null;
   /** The user's own words and what was read from them. Only in memory, never in storage. */
   description: string;
   reading: Reading | null;
@@ -94,6 +120,45 @@ export function emptyDraft(): Draft {
       weights: { time: 1, cost: 1, visits: 1 },
     },
     chosen: [],
+    editing: null,
+  };
+}
+
+function savedRef(saved: SavedCase): SavedRef | null {
+  return (
+    saved.plan && {
+      id: saved.id,
+      revision: saved.revision,
+      version: saved.plan.version,
+      updatedAt: saved.updated_at,
+      expiresAt: saved.expires_at,
+      check: saved.plan.check,
+      gone: false,
+      changedElsewhere: false,
+    }
+  );
+}
+
+/** What the server has saved is what the tab shows. */
+function sessionOf(
+  saved: SavedCase,
+  more: Partial<Pick<Session, "latest" | "log">> = {},
+): Session {
+  if (!saved.plan) throw new Error("A saved case without a plan");
+  return {
+    incident: saved.incident,
+    scenario:
+      saved.scenario_id === null
+        ? null
+        : {
+            id: saved.scenario_id,
+            title: saved.scenario_title ?? saved.scenario_id,
+          },
+    response: saved.plan.response,
+    latest: null,
+    log: [],
+    saved: savedRef(saved),
+    ...more,
   };
 }
 
@@ -103,6 +168,7 @@ const INITIAL: State = {
   session: null,
   pending: null,
   problem: null,
+  unchecked: null,
   ...NOTHING_DESCRIBED,
 };
 
@@ -112,6 +178,10 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
   let state = INITIAL;
   /** Changes on reset, so that a late reply cannot bring an old session back. */
   let generation = 0;
+  /** The ID of a request without a confirmed answer. Trying again must not count twice. */
+  let unanswered: { content: string; id: string } | null = null;
+  /** The tab has just received the saved case, so there is no need to ask again. */
+  let fresh = false;
   const listeners = new Set<() => void>();
 
   function set(changes: Partial<State>) {
@@ -134,7 +204,10 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
       const saved = JSON.parse(storage()?.getItem(STORAGE_KEY) ?? "null");
       if (saved?.draft?.case && saved.draft.preferences) {
         const draft = { ...emptyDraft(), ...saved.draft };
-        return { draft, session: saved.session ?? null };
+        const session = saved.session
+          ? { ...saved.session, saved: saved.session.saved ?? null }
+          : null;
+        return { draft, session };
       }
     } catch {
       // Unreadable: start fresh.
@@ -147,6 +220,7 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
     label: string,
     request: () => Promise<T>,
     apply: (reply: T) => Partial<State>,
+    failed: (problem: ApiProblem) => Partial<State> = (problem) => ({ problem }),
   ): Promise<boolean> {
     if (state.pending) return false;
     const started = generation;
@@ -158,13 +232,122 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
       return true;
     } catch (error) {
       if (started !== generation) return false;
-      const problem: ApiProblem =
-        error instanceof ApiError
-          ? error.problem
-          : { kind: "server", message: "Something went wrong.", details: [] };
-      set({ pending: null, problem });
+      set({ ...failed(problemOf(error)), pending: null });
       return false;
     }
+  }
+
+  const problemOf = (error: unknown): ApiProblem =>
+    error instanceof ApiError
+      ? error.problem
+      : { kind: "server", message: "Something went wrong.", details: [] };
+
+  function requestId(content: unknown): string {
+    const text = JSON.stringify(content);
+    if (unanswered?.content !== text) {
+      unanswered = { content: text, id: crypto.randomUUID() };
+    }
+    return unanswered.id;
+  }
+
+  /** Remembers that the saved case has gone. The copy in this tab stays until the user decides. */
+  function markGone(id: string): Partial<State> {
+    const { session, draft } = state;
+    return {
+      ...(session?.saved?.id === id && {
+        session: { ...session, saved: { ...session.saved, gone: true } },
+      }),
+      ...(draft.editing?.id === id && {
+        draft: { ...draft, editing: { ...draft.editing, gone: true } },
+      }),
+    };
+  }
+
+  /** Like `run`, for one saved case. */
+  function runSaved<T>(
+    id: string,
+    label: string,
+    request: () => Promise<T>,
+    apply: (reply: T) => Partial<State>,
+  ) {
+    return run(
+      label,
+      request,
+      (reply) => {
+        unanswered = null;
+        fresh = true;
+        return { unchecked: null, ...apply(reply) };
+      },
+      (problem) => ({
+        problem,
+        ...(problem.kind === "gone" && markGone(id)),
+      }),
+    );
+  }
+
+  /** Makes a new plan of a saved case, and says how it differs from the one shown before. */
+  async function planAgain(id: string, before: number | null) {
+    const saved = await client.saved.plan(id);
+    const comparison =
+      before === null || before === saved.plan?.version
+        ? null
+        : await client
+            .get(paths.savedPlan(id, before))
+            // The plan is saved. Without the comparison only the summary of changes is missing.
+            .then((old: HistoricalPlan) => old.comparison, () => null);
+    return { saved, comparison };
+  }
+
+  function planned(
+    { saved, comparison }: Awaited<ReturnType<typeof planAgain>>,
+    label: string,
+  ): Session {
+    const log = state.session?.saved?.id === saved.id ? state.session.log : [];
+    if (!comparison) return sessionOf(saved, { log });
+    return sessionOf(saved, {
+      latest: { label, ...comparison },
+      log: [...log, entry(label, saved.plan!.response, comparison.changes)],
+    });
+  }
+
+  function entry(
+    label: string,
+    response: PlanResponse,
+    changes?: ReplanResponse["changes"],
+  ): LogEntry {
+    return {
+      label,
+      headline: response.result.headline,
+      notes: changes?.notifications.map((note) => note.text) ?? [],
+    };
+  }
+
+  /** Changes the saved answers, then plans. The answers stay saved if the planning fails. */
+  function confirmSaved(draft: Draft, { id, revision }: Editing) {
+    const shown = state.session?.saved;
+    const before = shown?.id === id ? shown.version : null;
+    return runSaved(
+      id,
+      "Saving your answers and planning again",
+      async () => {
+        const saved = await client.saved.update(id, {
+          case: draft.case,
+          preferences: draft.preferences,
+          incident: draft.incident,
+          based_on: revision,
+        });
+        try {
+          return { ...(await planAgain(id, before)), problem: null };
+        } catch (error) {
+          return { saved, comparison: null, problem: problemOf(error) };
+        }
+      },
+      ({ problem, ...reply }) => ({
+        session: planned(reply, "Changed your answers"),
+        draft: emptyDraft(),
+        problem,
+      }),
+    );
   }
 
   return {
@@ -263,6 +446,7 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
               : scenario.case,
             preferences: scenario.preferences,
             chosen: [],
+            editing: null,
           },
           ...NOTHING_DESCRIBED,
         }),
@@ -280,6 +464,7 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
           case: example.case,
           preferences: example.preferences,
           chosen: ["area", "objective"],
+          editing: null,
         },
         problem: null,
         ...NOTHING_DESCRIBED,
@@ -289,6 +474,9 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
     /** The user has checked the answers. Nothing is planned before this. */
     confirm() {
       const { draft } = state;
+      if (draft.editing && !draft.editing.gone) {
+        return confirmSaved(draft, draft.editing);
+      }
       return run(
         "Working out your recovery plan",
         () => client.plan({ case: draft.case, preferences: draft.preferences }),
@@ -298,14 +486,10 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
             scenario: draft.scenario,
             response,
             latest: null,
-            log: [
-              {
-                label: "First plan",
-                headline: response.result.headline,
-                notes: [],
-              },
-            ],
+            log: [entry("First plan", response)],
+            saved: null,
           },
+          ...(draft.editing && { draft: { ...draft, editing: null } }),
         }),
       );
     },
@@ -313,6 +497,29 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
     send(event: ReplanEvent, label: string) {
       const { session } = state;
       if (!session) return Promise.resolve(false);
+      const { saved } = session;
+      if (saved) {
+        if (saved.gone || !saved.check.is_current) return Promise.resolve(false);
+        const body = { event, based_on: saved.version };
+        return runSaved(
+          saved.id,
+          "Saving this and updating your plan",
+          () =>
+            client.saved.record(saved.id, {
+              ...body,
+              request_id: requestId([saved.id, body]),
+            }),
+          ({ saved: after, changes, previous }) => ({
+            session: sessionOf(after, {
+              latest: { label, changes, previous },
+              log: [
+                ...session.log,
+                entry(label, after.plan!.response, changes),
+              ],
+            }),
+          }),
+        );
+      }
       const { case: current, preferences } = session.response;
       return run(
         "Updating your plan",
@@ -322,14 +529,7 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
             ...session,
             response,
             latest: { label, changes, previous },
-            log: [
-              ...session.log,
-              {
-                label,
-                headline: response.result.headline,
-                notes: changes.notifications.map((note) => note.text),
-              },
-            ],
+            log: [...session.log, entry(label, response, changes)],
           },
         }),
       );
@@ -348,10 +548,136 @@ export function createSessionStore(client: Api, storage: () => Storage | null) {
           case: session.response.case,
           preferences: session.response.preferences,
           chosen: ["area", "objective"],
+          editing: session.saved && !session.saved.gone
+            ? {
+                id: session.saved.id,
+                revision: session.saved.revision,
+                gone: false,
+              }
+            : null,
         },
         problem: null,
         ...NOTHING_DESCRIBED,
       });
+    },
+
+    /** Leaves the saved case as it is. */
+    cancelEditing() {
+      set({ draft: emptyDraft(), problem: null, ...NOTHING_DESCRIBED });
+    },
+
+    /** The user has read what is stored, and asked for it. */
+    saveCase() {
+      const { session } = state;
+      if (!session || session.saved) return Promise.resolve(false);
+      const { incident, response } = session;
+      const body = {
+        case: response.case,
+        preferences: response.preferences,
+        incident,
+      };
+      return run(
+        "Saving your case",
+        () => client.saved.save({ ...body, request_id: requestId(body) }),
+        (saved) => {
+          unanswered = null;
+          fresh = true;
+          const { latest, log } = session;
+          return { session: sessionOf(saved, { latest, log }), unchecked: null };
+        },
+      );
+    },
+
+    /** Shows the newest state of a saved case, in place of what this tab had. */
+    openSaved(id: string) {
+      return runSaved(
+        id,
+        "Opening your case",
+        async () => {
+          const saved = await client.get(paths.savedCase(id));
+          return saved.plan ? saved : client.saved.plan(id);
+        },
+        (saved) => ({
+          session: sessionOf(saved),
+          ...(state.draft.editing?.id === id && { draft: emptyDraft() }),
+        }),
+      );
+    },
+
+    /** Compares the copy in this tab with what is saved. Quiet: other work goes first. */
+    async refreshSaved(asked = false) {
+      const shown = state.session?.saved;
+      if (!shown || shown.gone || state.pending) return;
+      if (fresh && !asked) {
+        fresh = false;
+        return;
+      }
+      const started = generation;
+      const isStillShown = () =>
+        started === generation &&
+        !state.pending &&
+        state.session?.saved === shown;
+      try {
+        const saved = await client.get(paths.savedCase(shown.id));
+        if (!isStillShown()) return;
+        const same =
+          saved.revision === shown.revision &&
+          saved.plan?.version === shown.version;
+        const { latest, log } = state.session!;
+        const next = sessionOf(saved, { latest: same ? latest : null, log });
+        set({
+          unchecked: null,
+          session: {
+            ...next,
+            saved: { ...next.saved!, changedElsewhere: !same },
+          },
+        });
+      } catch (error) {
+        if (!isStillShown()) return;
+        const problem = problemOf(error);
+        set(
+          problem.kind === "gone"
+            ? { unchecked: null, ...markGone(shown.id) }
+            : { unchecked: problem },
+        );
+      }
+    },
+
+    /** Plans the saved answers with the current rules. The plan before stays in the history. */
+    remakePlan() {
+      const saved = state.session?.saved;
+      if (!saved) return Promise.resolve(false);
+      return runSaved(
+        saved.id,
+        "Making a new plan",
+        () => planAgain(saved.id, saved.version),
+        (reply) => ({ session: planned(reply, "Made a new plan") }),
+      );
+    },
+
+    /** For good. Also removes the copy in this tab. */
+    deleteSaved(id: string) {
+      return runSaved(
+        id,
+        "Deleting your case",
+        () => client.saved.remove(id),
+        () => ({
+          ...(state.session?.saved?.id === id && { session: null }),
+          ...(state.draft.editing?.id === id && { draft: emptyDraft() }),
+        }),
+      );
+    },
+
+    /** Only when the user asks for it: goes on with the copy in this tab, which is not saved. */
+    keepInTab() {
+      const { session } = state;
+      if (session?.saved) {
+        set({
+          session: { ...session, saved: null },
+          problem: null,
+          unchecked: null,
+        });
+      }
     },
 
     dismissLatest() {

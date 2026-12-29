@@ -39,31 +39,45 @@ from app.schemas.extraction import IncidentType
 # Errors
 
 
+ErrorCode = Literal[
+    "bad_request",
+    "invalid_request",
+    "invalid_case",
+    "unknown_scenario",
+    "not_found",
+    "method_not_allowed",
+    "request_too_large",
+    "busy",
+    "ai_not_available",
+    "ai_demonstration_only",
+    "ai_unavailable",
+    "ai_timeout",
+    "ai_rate_limited",
+    "ai_quota_reached",
+    "ai_refused",
+    "ai_invalid_answer",
+    "origin_not_allowed",
+    "no_saved_cases",
+    "saved_case_not_found",
+    "saved_plan_not_found",
+    "saved_case_changed",
+    "saved_plan_outdated",
+    "too_many_saved_cases",
+    "request_reused",
+    "storage_unavailable",
+    "storage_failed",
+    "saved_case_unreadable",
+    "internal_error",
+]
+
+
 class ErrorDetail(BaseModel):
     field: str | None
     message: str
 
 
 class ErrorBody(BaseModel):
-    code: Literal[
-        "bad_request",
-        "invalid_request",
-        "invalid_case",
-        "unknown_scenario",
-        "not_found",
-        "method_not_allowed",
-        "request_too_large",
-        "busy",
-        "ai_not_available",
-        "ai_demonstration_only",
-        "ai_unavailable",
-        "ai_timeout",
-        "ai_rate_limited",
-        "ai_quota_reached",
-        "ai_refused",
-        "ai_invalid_answer",
-        "internal_error",
-    ]
+    code: ErrorCode
     message: str
     details: list[ErrorDetail]
 

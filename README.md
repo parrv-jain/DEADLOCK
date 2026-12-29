@@ -4,7 +4,7 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, the web app, and [storage](backend/app/db/README.md) that the web app does not use yet. No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. People can [save a case](backend/app/db/README.md) and come back to it, without an account. No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
@@ -43,11 +43,11 @@ cd /c/dev/deadlock/backend
 .venv/Scripts/python.exe -m app.storage_walkthrough        # save, replan and delete a fictional session
 ```
 
-Then start the backend and the frontend as below. More commands, the tables, privacy and tests: [backend/app/db/README.md](backend/app/db/README.md).
+Then start the backend and the frontend as below. Restart the backend after an update of the tables. More commands, the tables, privacy and tests: [backend/app/db/README.md](backend/app/db/README.md).
 
 ## Run without a database (Git Bash)
 
-Neither a database nor an API key is needed. After setup, use two terminals, for example in VS Code: Terminal > New Terminal, then choose Git Bash.
+Neither a database nor an API key is needed. Only saving cases needs the database; without it, the app says so and everything else works. After setup, use two terminals, for example in VS Code: Terminal > New Terminal, then choose Git Bash.
 
 Terminal 1, backend:
 
@@ -72,9 +72,10 @@ Open http://localhost:3000. For the faster production version, replace the last 
 | `/demo` | Fictional cases to load with one click, and invented people under the real rules |
 | `/start` | The checklist or, in a demonstration, a description. Both end in a confirmation |
 | `/plan` | Actions, timeline, graph, alternatives, history, replanning |
+| `/cases` | Cases saved in this browser: continue, delete, start another |
 | `/rules` | Every rule with its sources, status, contradictions and open questions. Filters by document, area and status |
 
-The browser calls the API directly. If the backend is not at `http://127.0.0.1:8000`, copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local`, set `NEXT_PUBLIC_API_URL`, and restart or rebuild. The backend must list the address of the frontend in `CORS_ORIGINS`; ports 3000 on `localhost` and `127.0.0.1` are allowed by default.
+The browser calls the API directly, except for saved cases: those go through the website, because their key is a cookie. If the backend is not at `http://127.0.0.1:8000`, copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local`, set `NEXT_PUBLIC_API_URL`, and restart or rebuild. If the website itself reaches the backend under another address, also set `API_PROXY_URL`. The backend must list the address of the frontend in `CORS_ORIGINS`; ports 3000 on `localhost` and `127.0.0.1` are allowed by default.
 
 ## AI help (optional)
 
@@ -99,6 +100,8 @@ Descriptions go to Google. Without billing on the key's project, Google may use 
 4. Refuse the citizen card interview. Four goals are on hold because something is missing. This is not a deadlock.
 5. Under "What if", let the town hall refuse statements from neighbours. Now three documents are in a genuine deadlock.
 6. Choose **I have this** beside the bank booklet. Everything can be recovered again.
+
+To see saving, choose **Save this case** above the plan, close the browser, open it again and go to **My cases**. The History tab shows every plan and what changed.
 
 **Several documents on one day** shows results that come at once: four steps in order on the first day, a card after 3 days, and its digital copy on the day it arrives. Let the phone shop refuse, and everything moves by 4 days.
 
@@ -152,6 +155,27 @@ They use a recorded AI answer. To ask the real service, which sends one request 
 AI_LIVE=1 node e2e/describe.mjs
 ```
 
+### Saved cases in real browsers
+
+This walkthrough restarts the backend, cuts off the database and lets a month pass. So it has a stack of its own, with a database that exists only for the test. Yours is not opened. It takes about two minutes. Three terminals:
+
+```bash
+# 1. Test backend on port 8100. Ctrl+C also deletes its database.
+cd /c/dev/deadlock/backend
+.venv/Scripts/python.exe -m tests.saved_cases_stack
+
+# 2. Frontend for that backend
+cd /c/dev/deadlock/frontend
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8100 npm run build
+npx next start -p 3100
+
+# 3. The walkthrough
+cd /c/dev/deadlock/frontend
+npm run test:e2e:saved
+```
+
+Afterwards run `npm run build` once more, so that the frontend uses your own backend again.
+
 ### Real rules as if they were approved
 
 **Test only.** This backend treats the rules that await review as verified, in memory, to check that planning works with them. It says nothing about whether they are correct.
@@ -175,7 +199,9 @@ cd ../frontend && TEST_APPROVAL=1 node e2e/real-rules.mjs
 - No real rule is verified yet: 10 of 35 await review by a person, 25 have open questions. Your own case therefore shows leads to check, not a plan.
 - "Same day" is a statement about the calendar. The app does not check whether several steps fit into one day.
 - Times are calendar days and mostly estimates. Weekends, holidays and appointments are not modelled.
-- Answers stay in the browser tab until it is closed. There are no accounts. The backend can already [store cases and plans](backend/app/db/README.md), but no page or endpoint uses that yet, so nothing you enter is stored on the server.
+- Without saving, answers stay in the browser tab until it is closed.
+- There are no accounts. A saved case opens only in the browser that saved it. If its cookies are deleted, nobody can open the case again.
+- Saved cases expire 30 days after their last use. Deleting expired ones from the database needs a [scheduled command](backend/app/db/README.md#retention).
 - An application cannot be marked as in progress yet.
 - AI can misunderstand a text, and removing ID numbers before sending does not catch everything. Languages other than English, Hindi and Hinglish are not tested.
 

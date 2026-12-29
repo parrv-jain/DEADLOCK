@@ -8,12 +8,21 @@ configured database itself is never opened, so no test can harm it. If a run is 
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 from secrets import token_hex
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import URL, Engine, NullPool, create_engine, make_url, text
+from alembic.runtime.migration import MigrationContext
+from sqlalchemy import (
+    URL,
+    Engine,
+    NullPool,
+    create_engine,
+    make_url,
+    text,
+)
 
 from app.config import BACKEND_DIR, get_settings
 
@@ -52,8 +61,15 @@ def migrate(engine: Engine, revision: str) -> None:
     config = Config(BACKEND_DIR / "alembic.ini")
     with engine.connect() as connection:
         config.attributes["connection"] = connection
-        moves_up = revision == "head"
+        current = MigrationContext.configure(connection).get_current_revision() or "base"
+        connection.rollback()  # Ends the transaction of the question. Alembic starts its own.
+        moves_up = _place(revision) > _place(current)
         (command.upgrade if moves_up else command.downgrade)(config, revision)
+
+
+def _place(revision: str) -> int:
+    """Ours are numbered in order."""
+    return int({"base": "0", "head": "9999"}.get(revision, revision))
 
 
 def wipe(engine: Engine, tables: list[str]) -> None:
@@ -61,6 +77,37 @@ def wipe(engine: Engine, tables: list[str]) -> None:
         # Asks the server, not the address, which database this really is.
         refuse_unless_disposable(connection.scalar(text("SELECT current_database()")))
         connection.execute(text(f"TRUNCATE {', '.join(tables)}"))
+
+
+def age(engine: Engine, days: int, only: str | None = None) -> None:
+    """As if the given number of days had passed without a visit to a case, or to all."""
+    shift = {"by": timedelta(days=days)}
+    with engine.begin() as connection:
+        refuse_unless_disposable(connection.scalar(text("SELECT current_database()")))
+        connection.execute(
+            text(
+                "UPDATE recovery_sessions SET created_at = created_at - :by,"
+                " updated_at = updated_at - :by, last_active_at = last_active_at - :by,"
+                " expires_at = expires_at - :by" + (" WHERE id = :id" if only else "")
+            ),
+            shift | ({"id": only} if only else {}),
+        )
+        if only is None:
+            owners = "UPDATE session_owners SET expires_at = expires_at - :by"
+            connection.execute(text(owners), shift)
+
+
+def interrupt(url: URL, interrupted: bool) -> None:
+    """Closes every connection to one disposable database and refuses new ones, or lets them in.
+
+    The server itself and its other databases are not touched.
+    """
+    refuse_unless_disposable(url.database)
+    allowed = "false" if interrupted else "true"
+    _on_server(url, f'ALTER DATABASE "{url.database}" ALLOW_CONNECTIONS {allowed}')
+    if interrupted:
+        close = "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{}'"
+        _on_server(url, close.format(url.database))
 
 
 def _on_server(server: URL, statement: str) -> None:

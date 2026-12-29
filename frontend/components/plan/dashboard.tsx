@@ -6,12 +6,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { DeleteDialog } from "@/components/cases/delete-dialog";
 import { ModeBanner } from "@/components/mode-banner";
 import { Alternatives } from "@/components/plan/alternatives";
 import { Board } from "@/components/plan/board";
 import { ChangeSummary } from "@/components/plan/change-summary";
 import { History } from "@/components/plan/history";
 import { Overview } from "@/components/plan/overview";
+import {
+  OutdatedPlan,
+  SaveDialog,
+  SavedBar,
+  SaveOffer,
+} from "@/components/plan/save-case";
+import { SavedHistory } from "@/components/plan/saved-history";
 import { StepDialog, type OpenStep } from "@/components/plan/step-dialogs";
 import { Timeline } from "@/components/plan/timeline";
 import {
@@ -26,6 +34,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { paths } from "@/lib/api/client";
 import { useApi, useSession } from "@/lib/hooks";
 import { INCIDENTS, OBJECTIVES } from "@/lib/labels";
+import { titleFor } from "@/lib/saved";
 import { sessionStore, type ReplanEvent, type Session } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { itemNames } from "@/lib/view";
@@ -62,6 +71,12 @@ export function Dashboard() {
           >
             Try Interactive Demo
           </Link>
+          <Link
+            href="/cases"
+            className={buttonVariants({ size: "lg", variant: "outline" })}
+          >
+            Open a saved case
+          </Link>
         </div>
       </div>
     );
@@ -71,8 +86,8 @@ export function Dashboard() {
 
 function Plan({ session }: { session: Session }) {
   const router = useRouter();
-  const { pending, problem } = useSession();
-  const { response, latest, scenario, incident, log } = session;
+  const { pending, problem, unchecked } = useSession();
+  const { response, latest, scenario, incident, log, saved } = session;
   const scenarioId = response.case.scenario_id;
   const catalogue = useApi(paths.documents(scenarioId));
   const rules = useApi(paths.rules(scenarioId));
@@ -80,23 +95,35 @@ function Plan({ session }: { session: Session }) {
   const [tab, setTab] = useState<string>("actions");
   const [step, setStep] = useState<OpenStep | null>(null);
   const [update, setUpdate] = useState<Update | null>(null);
-  const [resetting, setResetting] = useState(false);
+  const [asking, setAsking] = useState<"reset" | "save" | "delete" | null>(
+    null,
+  );
   const changes = useRef<HTMLElement>(null);
   const seen = useRef(log.length);
   const busy = pending !== null;
   const nameOf = itemNames(response);
   const { result } = response;
-  const dialogOpen = step !== null || update !== null;
+  const dialogOpen = step !== null || update !== null || asking !== null;
+  const outdated = saved !== null && !saved.gone && !saved.check.is_current;
+  const unfinished =
+    saved?.check.is_current &&
+    !saved.gone &&
+    ["time_limit", "failed"].includes(result.outcome);
+  // Nothing can be reported while it could not be saved, or would refer to a wrong plan.
+  const locked = busy || outdated || Boolean(saved?.gone);
 
   // The page stays mounted, but hidden, after leaving it. No dialog may outlive the visit.
   useLayoutEffect(
     () => () => {
       setStep(null);
       setUpdate(null);
-      setResetting(false);
+      setAsking(null);
     },
     [],
   );
+
+  // On every visit, because another tab may have changed the case.
+  useEffect(() => void sessionStore.refreshSaved(), []);
 
   // Bring a new comparison into view, once the dialog has let go of the focus.
   useEffect(() => {
@@ -115,7 +142,34 @@ function Plan({ session }: { session: Session }) {
     if (await sessionStore.send(event, label)) {
       setStep(null);
       setUpdate(null);
+      return;
     }
+    // Trying again cannot help. The page itself says what can.
+    const kind = sessionStore.getState().problem?.kind;
+    if (kind === "conflict" || kind === "gone") {
+      setStep(null);
+      setUpdate(null);
+    }
+  }
+
+  function ask(question: "reset" | "save" | "delete") {
+    sessionStore.dismissProblem();
+    setAsking(question);
+  }
+
+  async function save() {
+    if (await sessionStore.saveCase()) setAsking(null);
+  }
+
+  async function remove(id: string) {
+    if (await sessionStore.deleteSaved(id)) router.push("/cases");
+  }
+
+  function startAnother() {
+    if (saved && !saved.gone) {
+      sessionStore.reset(); // Everything is saved, so there is nothing to lose.
+      router.push("/start");
+    } else ask("reset");
   }
 
   function edit() {
@@ -136,14 +190,59 @@ function Plan({ session }: { session: Session }) {
           )}
         </h1>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={edit} disabled={busy}>
+          <Button
+            variant="outline"
+            onClick={edit}
+            disabled={busy || Boolean(saved?.gone)}
+          >
             Check my answers
           </Button>
-          <Button variant="ghost" onClick={() => setResetting(true)}>
-            Start over
+          <Button variant="ghost" onClick={startAnother} disabled={busy}>
+            {saved && !saved.gone ? "Start another case" : "Start over"}
           </Button>
         </div>
       </div>
+
+      {saved ? (
+        <SavedBar
+          saved={saved}
+          saving={pending}
+          unchecked={unchecked}
+          onRetry={() => void sessionStore.refreshSaved(true)}
+          onDelete={() => ask("delete")}
+          onKeep={sessionStore.keepInTab}
+        />
+      ) : (
+        <SaveOffer busy={busy} onOpen={() => ask("save")} />
+      )}
+      {outdated && (
+        <OutdatedPlan
+          check={saved.check}
+          titleOf={(route) =>
+            [result.plan, ...result.alternatives]
+              .flatMap((plan) => plan?.steps ?? [])
+              .find((entry) => entry.route === route)?.title ?? route
+          }
+          busy={busy}
+          onRemake={() => void sessionStore.remakePlan()}
+        />
+      )}
+      {unfinished && (
+        <Notice
+          tone="pending"
+          title="The planner did not finish"
+          action={
+            <Button
+              disabled={busy}
+              onClick={() => void sessionStore.remakePlan()}
+            >
+              Plan again
+            </Button>
+          }
+        >
+          Your answers are saved. You can try to plan them again.
+        </Notice>
+      )}
 
       <p role="status" className={busy ? "font-semibold text-teal" : "sr-only"}>
         {busy ? `${pending}…` : latest ? `Done: ${latest.label}` : ""}
@@ -151,7 +250,18 @@ function Plan({ session }: { session: Session }) {
       {problem && !dialogOpen && (
         <Problem
           problem={problem}
-          note="Your current plan is unchanged."
+          note={
+            problem.kind === "conflict"
+              ? "Your last change was not saved. Load the newest version, then make it again if it is still needed."
+              : problem.kind === "gone"
+                ? undefined
+                : "Your current plan is unchanged."
+          }
+          onReload={
+            problem.kind === "conflict" && saved
+              ? () => void sessionStore.openSaved(saved.id)
+              : undefined
+          }
           onDismiss={sessionStore.dismissProblem}
         />
       )}
@@ -199,7 +309,7 @@ function Plan({ session }: { session: Session }) {
               response={response}
               rules={rules.data?.rules ?? []}
               nameOf={nameOf}
-              busy={busy}
+              busy={locked}
               onAction={(action, chosen) => {
                 sessionStore.dismissProblem();
                 setStep({ action, step: chosen });
@@ -224,7 +334,7 @@ function Plan({ session }: { session: Session }) {
           </Tabs.Panel>
           <Tabs.Panel value="graph">
             <GraphPanel
-              key={log.length}
+              key={`${saved?.version}:${log.length}`}
               response={response}
               rules={rules.data?.rules ?? []}
               nameOf={nameOf}
@@ -235,7 +345,7 @@ function Plan({ session }: { session: Session }) {
               key={JSON.stringify(response.preferences)}
               response={response}
               nameOf={nameOf}
-              busy={busy}
+              busy={locked}
               onChange={(preferences) =>
                 send(
                   { type: "preferences_changed", preferences },
@@ -245,7 +355,16 @@ function Plan({ session }: { session: Session }) {
             />
           </Tabs.Panel>
           <Tabs.Panel value="history">
-            <History history={response.history} log={log} />
+            {saved && !saved.gone ? (
+              <SavedHistory
+                key={saved.id}
+                saved={saved}
+                current={response}
+                past={response.history}
+              />
+            ) : (
+              <History history={response.history} log={log} />
+            )}
           </Tabs.Panel>
         </Tabs.Root>
 
@@ -260,12 +379,12 @@ function Plan({ session }: { session: Session }) {
             <Simulation
               events={detail.data.suggested_events}
               response={response}
-              busy={busy}
+              busy={locked}
               onSend={send}
             />
           )}
           <UpdatePanel
-            busy={busy || !catalogue.data}
+            busy={locked || !catalogue.data}
             onOpen={(next) => {
               sessionStore.dismissProblem();
               setUpdate(next);
@@ -309,9 +428,26 @@ function Plan({ session }: { session: Session }) {
           onClose={() => setUpdate(null)}
         />
       )}
+      {asking === "save" && (
+        <SaveDialog
+          busy={busy}
+          problem={problem}
+          onSave={() => void save()}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking === "delete" && saved && (
+        <DeleteDialog
+          title={titleFor(scenario?.title ?? null, result.goals.map(nameOf))}
+          busy={busy}
+          problem={problem}
+          onDelete={() => void remove(saved.id)}
+          onClose={() => setAsking(null)}
+        />
+      )}
       <Dialog
-        open={resetting}
-        onClose={() => setResetting(false)}
+        open={asking === "reset"}
+        onClose={() => setAsking(null)}
         title="Start over?"
         description="This deletes your answers, your plan and its history from this browser tab. It cannot be undone."
       >
@@ -325,7 +461,7 @@ function Plan({ session }: { session: Session }) {
           >
             Delete and start over
           </Button>
-          <Button variant="outline" onClick={() => setResetting(false)}>
+          <Button variant="outline" onClick={() => setAsking(null)}>
             Keep my plan
           </Button>
         </div>

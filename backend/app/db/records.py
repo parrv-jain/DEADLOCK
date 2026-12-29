@@ -9,6 +9,7 @@ from app.engine.compare import PlanChanges
 from app.engine.objectives import Objective, Totals
 from app.engine.plan_results import Outcome
 from app.schemas.case import CaseState, Preferences, ReplanEvent
+from app.schemas.extraction import IncidentType
 from app.schemas.responses import PlanResponse
 
 
@@ -17,14 +18,17 @@ class SessionInfo:
     id: UUID
     mode: Mode
     scenario_id: str | None
+    incident: IncidentType | None
     created_at: datetime
     updated_at: datetime
+    expires_at: datetime
 
 
 @dataclass(frozen=True)
 class NewSession:
     session: SessionInfo
-    # Shown once. Only its hash is stored, so it cannot be recovered. Never log it.
+    # Opens every session of this browser. Only its hash is stored, so it cannot be recovered.
+    # It may go only into the cookie. Never log it.
     access_key: str = field(repr=False)
 
 
@@ -79,8 +83,18 @@ class PlanSummary:
     case_revision: int
     basis: RuleBasis
     outcome: Outcome
+    headline: str
+    goals_planned: tuple[str, ...]
+    goals_blocked: tuple[str, ...]
     options: tuple[OptionSummary, ...]  # The recommended plan first, then the alternatives.
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class SessionSummary:
+    session: SessionInfo
+    revision: CaseRevision  # The current one.
+    plan: PlanSummary | None  # The newest one.
 
 
 @dataclass(frozen=True)
