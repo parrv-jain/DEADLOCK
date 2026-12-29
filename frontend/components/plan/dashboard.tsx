@@ -1,0 +1,335 @@
+"use client";
+
+import { Tabs } from "@base-ui/react/tabs";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { ModeBanner } from "@/components/mode-banner";
+import { Alternatives } from "@/components/plan/alternatives";
+import { Board } from "@/components/plan/board";
+import { ChangeSummary } from "@/components/plan/change-summary";
+import { History } from "@/components/plan/history";
+import { Overview } from "@/components/plan/overview";
+import { StepDialog, type OpenStep } from "@/components/plan/step-dialogs";
+import { Timeline } from "@/components/plan/timeline";
+import {
+  Simulation,
+  UpdateDialog,
+  UpdatePanel,
+  type Update,
+} from "@/components/plan/update-panel";
+import { Loading, Notice, PageTitle, Problem } from "@/components/ui/basics";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { paths } from "@/lib/api/client";
+import { useApi, useSession } from "@/lib/hooks";
+import { INCIDENTS, OBJECTIVES } from "@/lib/labels";
+import { sessionStore, type ReplanEvent, type Session } from "@/lib/session";
+import { cn } from "@/lib/utils";
+import { itemNames } from "@/lib/view";
+
+const GraphPanel = dynamic(
+  () => import("@/components/graph/graph-panel").then((m) => m.GraphPanel),
+  { ssr: false, loading: () => <Loading>Drawing the graph…</Loading> },
+);
+
+const TABS = [
+  ["actions", "Actions"],
+  ["timeline", "Timeline"],
+  ["graph", "Graph"],
+  ["alternatives", "Alternatives"],
+  ["history", "History"],
+] as const;
+
+export function Dashboard() {
+  const { ready, session } = useSession();
+  if (!ready) return <Loading>Opening your plan…</Loading>;
+  if (!session) {
+    return (
+      <div className="py-8">
+        <PageTitle title="You have no plan yet">
+          Answer a few questions, or load a demonstration to see how it works.
+        </PageTitle>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/start" className={buttonVariants({ size: "lg" })}>
+            Start My Recovery
+          </Link>
+          <Link
+            href="/demo"
+            className={buttonVariants({ size: "lg", variant: "outline" })}
+          >
+            Try Interactive Demo
+          </Link>
+        </div>
+      </div>
+    );
+  }
+  return <Plan session={session} />;
+}
+
+function Plan({ session }: { session: Session }) {
+  const router = useRouter();
+  const { pending, problem } = useSession();
+  const { response, latest, scenario, incident, log } = session;
+  const scenarioId = response.case.scenario_id;
+  const catalogue = useApi(paths.documents(scenarioId));
+  const rules = useApi(paths.rules(scenarioId));
+  const detail = useApi(scenarioId ? paths.scenario(scenarioId) : null);
+  const [tab, setTab] = useState<string>("actions");
+  const [step, setStep] = useState<OpenStep | null>(null);
+  const [update, setUpdate] = useState<Update | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const changes = useRef<HTMLElement>(null);
+  const seen = useRef(log.length);
+  const busy = pending !== null;
+  const nameOf = itemNames(response);
+  const { result } = response;
+  const dialogOpen = step !== null || update !== null;
+
+  // The page stays mounted, but hidden, after leaving it. No dialog may outlive the visit.
+  useLayoutEffect(
+    () => () => {
+      setStep(null);
+      setUpdate(null);
+      setResetting(false);
+    },
+    [],
+  );
+
+  // Bring a new comparison into view, once the dialog has let go of the focus.
+  useEffect(() => {
+    if (log.length > seen.current) {
+      const timer = setTimeout(() => {
+        changes.current?.focus({ preventScroll: true });
+        changes.current?.scrollIntoView({ block: "start" });
+      }, 60);
+      seen.current = log.length;
+      return () => clearTimeout(timer);
+    }
+    seen.current = log.length;
+  }, [log.length]);
+
+  async function send(event: ReplanEvent, label: string) {
+    if (await sessionStore.send(event, label)) {
+      setStep(null);
+      setUpdate(null);
+    }
+  }
+
+  function edit() {
+    sessionStore.editAnswers();
+    router.push("/start");
+  }
+
+  return (
+    <div className="space-y-6">
+      <ModeBanner mode={result.mode} scenario={scenario} />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          Your recovery plan
+          {incident && (
+            <span className="block text-lg font-normal text-muted-foreground">
+              After: {INCIDENTS[incident].title.toLowerCase()}
+            </span>
+          )}
+        </h1>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={edit} disabled={busy}>
+            Check my answers
+          </Button>
+          <Button variant="ghost" onClick={() => setResetting(true)}>
+            Start over
+          </Button>
+        </div>
+      </div>
+
+      <p role="status" className={busy ? "font-semibold text-teal" : "sr-only"}>
+        {busy ? `${pending}…` : latest ? `Done: ${latest.label}` : ""}
+      </p>
+      {problem && !dialogOpen && (
+        <Problem
+          problem={problem}
+          note="Your current plan is unchanged."
+          onDismiss={sessionStore.dismissProblem}
+        />
+      )}
+      {latest && (
+        <ChangeSummary
+          ref={changes}
+          latest={latest}
+          headline={result.headline}
+          deadlocks={result.analysis.deadlocks}
+          nameOf={nameOf}
+          onDismiss={sessionStore.dismissLatest}
+        />
+      )}
+
+      <Overview response={response} />
+
+      {/* The graph needs the whole width. */}
+      <div
+        className={cn(
+          "grid items-start gap-6",
+          tab !== "graph" && "xl:grid-cols-[1fr_19rem]",
+        )}
+      >
+        <Tabs.Root
+          value={tab}
+          onValueChange={(value) => setTab(String(value))}
+          className="min-w-0"
+        >
+          <Tabs.List
+            aria-label="Views of your plan"
+            className="mb-5 flex flex-wrap border-b-2"
+          >
+            {TABS.map(([value, label]) => (
+              <Tabs.Tab
+                key={value}
+                value={value}
+                className="-mb-0.5 min-h-11 cursor-pointer border-b-4 border-transparent px-3 text-lg font-semibold text-muted-foreground hover:text-ink data-active:border-teal data-active:text-ink sm:px-4"
+              >
+                {label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+          <Tabs.Panel value="actions">
+            <Board
+              response={response}
+              rules={rules.data?.rules ?? []}
+              nameOf={nameOf}
+              busy={busy}
+              onAction={(action, chosen) => {
+                sessionStore.dismissProblem();
+                setStep({ action, step: chosen });
+              }}
+              onHave={(item) =>
+                send(
+                  { type: "item_found", item },
+                  `Now available: ${nameOf(item)}`,
+                )
+              }
+              onAnswer={() => setUpdate("answer")}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value="timeline">
+            {result.plan?.steps.length ? (
+              <Timeline plan={result.plan} nameOf={nameOf} />
+            ) : (
+              <Notice title="There is no schedule yet">
+                A timeline appears once at least one goal is within reach.
+              </Notice>
+            )}
+          </Tabs.Panel>
+          <Tabs.Panel value="graph">
+            <GraphPanel
+              key={log.length}
+              response={response}
+              rules={rules.data?.rules ?? []}
+              nameOf={nameOf}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value="alternatives">
+            <Alternatives
+              key={JSON.stringify(response.preferences)}
+              response={response}
+              nameOf={nameOf}
+              busy={busy}
+              onChange={(preferences) =>
+                send(
+                  { type: "preferences_changed", preferences },
+                  `New preference: ${OBJECTIVES[preferences.objective].title}`,
+                )
+              }
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value="history">
+            <History history={response.history} log={log} />
+          </Tabs.Panel>
+        </Tabs.Root>
+
+        <aside
+          aria-label="Update your plan"
+          className={cn(
+            "grid items-start gap-6 md:grid-cols-2",
+            tab !== "graph" && "xl:grid-cols-1",
+          )}
+        >
+          {detail.data && (
+            <Simulation
+              events={detail.data.suggested_events}
+              response={response}
+              busy={busy}
+              onSend={send}
+            />
+          )}
+          <UpdatePanel
+            busy={busy || !catalogue.data}
+            onOpen={(next) => {
+              sessionStore.dismissProblem();
+              setUpdate(next);
+            }}
+          />
+          {catalogue.problem && (
+            <Problem problem={catalogue.problem} onRetry={catalogue.retry} />
+          )}
+          {rules.problem && (
+            <Problem
+              problem={rules.problem}
+              onRetry={rules.retry}
+              note="Your plan is shown, but details of leads are missing."
+            />
+          )}
+          {detail.problem && (
+            <Problem problem={detail.problem} onRetry={detail.retry} />
+          )}
+        </aside>
+      </div>
+
+      {step && (
+        <StepDialog
+          open={step}
+          response={response}
+          nameOf={nameOf}
+          pending={busy}
+          problem={problem}
+          onSend={send}
+          onClose={() => setStep(null)}
+        />
+      )}
+      {update && catalogue.data && (
+        <UpdateDialog
+          update={update}
+          catalogue={catalogue.data}
+          response={response}
+          pending={busy}
+          problem={problem}
+          onSend={send}
+          onClose={() => setUpdate(null)}
+        />
+      )}
+      <Dialog
+        open={resetting}
+        onClose={() => setResetting(false)}
+        title="Start over?"
+        description="This deletes your answers, your plan and its history from this browser tab. It cannot be undone."
+      >
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="destructive"
+            onClick={() => {
+              sessionStore.reset();
+              router.push("/start");
+            }}
+          >
+            Delete and start over
+          </Button>
+          <Button variant="outline" onClick={() => setResetting(false)}>
+            Keep my plan
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

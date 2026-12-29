@@ -1,0 +1,645 @@
+// Generated from the API by `python -m app.export_openapi`. Do not edit.
+
+export type ActionChange = {
+  route: string;
+  title: string;
+  obtains: string;
+};
+
+export type AnalyseRequest = {
+  case: CaseState;
+  whole_graph?: boolean;
+};
+
+export type AnalyseResponse = {
+  case: CaseState;
+  analysis: Analysis;
+  graph: GraphView;
+};
+
+export type Analysis = {
+  mode: Mode;
+  dataset: Dataset;
+  as_of: string;
+  all_goals_achievable: boolean | null;
+  held: string[];
+  ready_routes: string[];
+  recoverable: string[];
+  unreachable: string[];
+  unanswered_facts: string[];
+  goals: GoalResult[];
+  items: ItemResult[];
+  routes: RouteResult[];
+  cycles: CycleResult[];
+  deadlocks: DeadlockResult[];
+  notices: string[];
+};
+
+export type Answer = "met" | "unmet" | "unknown";
+
+export type AnswerType = "yes_no" | "number";
+
+export type ApiHealth = {
+  status: "ok";
+  version: string;
+  official_rules: RuleCounts;
+  scenarios: number;
+};
+
+export type ApplicationResult = "recovered" | "refused";
+
+export type BalanceScale = {
+  best: Totals;
+  spread: Totals;
+  weights: Weights;
+  proven: boolean;
+};
+
+export type BalanceWeights = {
+  time: number;
+  cost: number;
+  visits: number;
+};
+
+export type BlockReason = "circular" | "missing_prerequisite" | "eligibility_unknown" | "no_verified_route" | "no_known_route" | "route_refused" | "not_eligible";
+
+export type Board = {
+  do_now: string[];
+  do_next: string[];
+  on_hold: OnHoldItem[];
+};
+
+export type Bucket = "do_now" | "do_next";
+
+export type CaseState = {
+  mode: Mode;
+  scenario_id: string | null;
+  jurisdiction: Jurisdiction;
+  held: string[];
+  facts: Record<string, boolean | number>;
+  goals: string[];
+  refused_routes: string[];
+  history: PastApplication[];
+};
+
+export type Catalogue = {
+  mode: Mode;
+  dataset: Dataset;
+  scenario_id: string | null;
+  as_of: string;
+  notice: string;
+  documents: CatalogueItem[];
+  evidence: CatalogueItem[];
+  questions: CatalogueItem[];
+  benefits: CatalogueItem[];
+  goals: string[];
+  jurisdictions: Jurisdiction[];
+  objectives: Objective[];
+};
+
+export type CatalogueItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  kind: ItemKind;
+  form: DocumentForm | null;
+  answer: AnswerType | null;
+  is_goal: boolean;
+  verified_routes: number;
+  unverified_routes: number;
+};
+
+export type ConditionResult = {
+  fact: string;
+  description: string;
+  answer: Answer;
+};
+
+export type CycleResult = {
+  id: string;
+  items: string[];
+  routes: string[];
+  example: string[];
+  status: CycleStatus;
+  held_members: string[];
+  escape_routes: string[];
+  explanation: string;
+};
+
+export type CycleStatus = "escaped" | "deadlock" | "blocked";
+
+export type Dataset = "official" | "synthetic";
+
+export type DeadlockResult = {
+  id: string;
+  items: string[];
+  routes: string[];
+  example: string[];
+  possible_escapes: string[];
+  explanation: string;
+};
+
+export type Difference = {
+  before: number | null;
+  after: number | null;
+  change: number | null;
+};
+
+export type DocumentForm = "original" | "photocopy" | "digital_copy";
+
+export type Duration = {
+  days: number;
+  basis: "official" | "estimate";
+};
+
+export type EdgeType = "option" | "requires" | "obtains" | "eligibility" | "goal";
+
+export type EligibilityCondition = {
+  fact: string;
+  equals: boolean | null;
+  minimum: number | null;
+  maximum: number | null;
+};
+
+export type ErrorBody = {
+  code: "bad_request" | "invalid_request" | "invalid_case" | "unknown_scenario" | "not_found" | "method_not_allowed" | "request_too_large" | "busy" | "internal_error";
+  message: string;
+  details: ErrorDetail[];
+};
+
+export type ErrorDetail = {
+  field: string | null;
+  message: string;
+};
+
+export type ErrorResponse = {
+  error: ErrorBody;
+};
+
+export type Exclusion = "other_jurisdiction" | "not_eligible" | "refused" | "unverified" | "eligibility_unknown";
+
+export type FactCorrected = {
+  type: "fact_corrected";
+  fact: string;
+  value: boolean | number | null;
+};
+
+export type Fee = {
+  paise: number;
+  basis: "official" | "estimate";
+};
+
+export type GoalResult = {
+  item: string;
+  status: GoalStatus;
+  routes: string[];
+  reason: BlockReason | null;
+  unlock_options: UnlockOptions | null;
+  explanation: string;
+};
+
+export type GoalStatus = "held" | "achievable" | "blocked";
+
+export type GoalsChanged = {
+  type: "goals_changed";
+  goals: string[];
+};
+
+export type GraphEdge = {
+  id: string;
+  source: string;
+  target: string;
+  type: EdgeType;
+  in_deadlock: boolean;
+};
+
+export type GraphNode = {
+  id: string;
+  type: NodeType;
+  label: string;
+  status: string;
+  logic: Logic | null;
+  at_least: number | null;
+  item_kind: ItemKind | null;
+  item: string | null;
+  rule: string | null;
+  in_cycle: boolean;
+  in_deadlock: boolean;
+};
+
+export type GraphView = {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+};
+
+export type GroupResult = {
+  purpose: string | null;
+  options: string[];
+  at_least: number;
+  available: string[];
+  met: boolean;
+};
+
+export type Health = {
+  status: "ok" | "degraded";
+  database: "ok" | "unavailable";
+};
+
+export type HistorySummary = {
+  applications: PastApplicationSummary[];
+  paid_paise: number;
+  visits: number;
+  processing_days: number;
+  has_unknown_values: boolean;
+  includes_rule_values: boolean;
+};
+
+export type ItemFound = {
+  type: "item_found";
+  item: string;
+};
+
+export type ItemKind = "document" | "evidence" | "fact" | "benefit";
+
+export type ItemRecovered = {
+  type: "item_recovered";
+  item: string;
+  route: string | null;
+  paid_paise: number | null;
+  visits: number | null;
+  days: number | null;
+};
+
+export type ItemResult = {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  status: ItemStatus;
+  round: number | null;
+  routes: string[];
+  unverified_leads: string[];
+  reason: BlockReason | null;
+  root_causes: string[];
+  deadlocks: string[];
+  explanation: string;
+};
+
+export type ItemStatus = "held" | "recoverable_now" | "recoverable_later" | "blocked";
+
+export type Jurisdiction = "national" | "delhi";
+
+export type Logic = "any" | "all" | "at_least";
+
+export type Mode = "verified" | "demo";
+
+export type MovedAction = {
+  route: string;
+  title: string;
+  obtains: string;
+  number_before: number;
+  number_after: number;
+  start_day_before: number;
+  start_day_after: number;
+  bucket_before: Bucket;
+  bucket_after: Bucket;
+};
+
+export type NodeType = "item" | "group" | "route" | "condition" | "goal";
+
+export type Notification = {
+  kind: NotificationKind;
+  text: string;
+};
+
+export type NotificationKind = "goal_reached" | "goal_unlocked" | "goal_blocked" | "actions_removed" | "actions_added" | "order_changed" | "estimate_changed" | "no_plan" | "no_change";
+
+export type Objective = "fastest" | "cheapest" | "fewest_visits" | "balanced";
+
+export type OnHoldItem = {
+  item: string;
+  name: string;
+  reason: BlockReason;
+  explanation: string;
+  deadlocks: string[];
+  unverified_leads: string[];
+  unlock_options: UnlockOptions | null;
+};
+
+export type Outcome = "complete" | "partial" | "blocked" | "nothing_to_do" | "time_limit" | "failed";
+
+export type PastApplication = {
+  route: string;
+  result: ApplicationResult;
+  paid_paise: number | null;
+  visits: number | null;
+  days: number | null;
+};
+
+export type PastApplicationSummary = {
+  route: string;
+  title: string;
+  obtains: string;
+  result: ApplicationResult;
+  paid_paise: PastValue;
+  visits: PastValue;
+  days: PastValue;
+};
+
+export type PastValue = {
+  value: number | null;
+  basis: ValueBasis;
+};
+
+export type Plan = {
+  objective: Objective;
+  best_for: Objective[];
+  is_complete: boolean;
+  goals: string[];
+  steps: PlanStep[];
+  stages: Stage[];
+  totals: Totals;
+  processing_days: number;
+  estimated: string[];
+  solver: SolverReport;
+  summary: string;
+  trade_off: string | null;
+};
+
+export type PlanChanges = {
+  removed_actions: RemovedAction[];
+  added_actions: ActionChange[];
+  kept_actions: string[];
+  order_changed: boolean;
+  moved_actions: MovedAction[];
+  remaining_days: Difference;
+  remaining_cost_paise: Difference;
+  remaining_visits: Difference;
+  same_goals_planned: boolean;
+  goals_reached: string[];
+  goals_unlocked: string[];
+  goals_blocked: string[];
+  goals_added: string[];
+  goals_dropped: string[];
+  notifications: Notification[];
+};
+
+export type PlanRequest = {
+  case: CaseState;
+  preferences?: Preferences;
+  time_limit_seconds?: number | null;
+};
+
+export type PlanResponse = {
+  case: CaseState;
+  preferences: Preferences;
+  result: PlanResult;
+  board: Board;
+  graph: GraphView;
+  history: HistorySummary;
+};
+
+export type PlanResult = {
+  outcome: Outcome;
+  headline: string;
+  objective: Objective;
+  mode: Mode;
+  dataset: Dataset;
+  as_of: string;
+  held: string[];
+  goals: string[];
+  goals_already_held: string[];
+  goals_blocked: string[];
+  plan: Plan | null;
+  alternatives: Plan[];
+  solver_runs: [Objective, SolverReport][];
+  balance: BalanceScale | null;
+  assumptions: string[];
+  notices: string[];
+  problems: string[];
+  analysis: Analysis;
+};
+
+export type PlanStep = {
+  number: number;
+  route: string;
+  title: string;
+  office: string;
+  obtains: string;
+  bucket: Bucket;
+  start_day: number;
+  finish_day: number;
+  duration_days: number;
+  duration_basis: "official" | "estimate";
+  fee_paise: number;
+  fee_basis: "official" | "estimate";
+  visits: number;
+  visits_basis: "official" | "estimate";
+  uses: Use[];
+  after: string[];
+  is_goal: boolean;
+  instructions: string[];
+  limitations: string[];
+  sources: Source[];
+  rule_status: RuleStatus;
+  explanation: string;
+};
+
+export type Preferences = {
+  objective: Objective;
+  weights: BalanceWeights;
+};
+
+export type PreferencesChanged = {
+  type: "preferences_changed";
+  preferences: Preferences;
+};
+
+export type PreviousPlan = {
+  outcome: Outcome;
+  headline: string;
+  plan: Plan | null;
+};
+
+export type RemovalReason = "already_held" | "refused" | "not_available" | "blocked" | "replaced" | "not_needed" | "no_plan";
+
+export type RemovedAction = {
+  route: string;
+  title: string;
+  obtains: string;
+  reason: RemovalReason;
+};
+
+export type ReplanRequest = {
+  case: CaseState;
+  preferences?: Preferences;
+  time_limit_seconds?: number | null;
+  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+};
+
+export type ReplanResponse = {
+  case: CaseState;
+  preferences: Preferences;
+  result: PlanResult;
+  board: Board;
+  graph: GraphView;
+  history: HistorySummary;
+  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+  previous: PreviousPlan;
+  changes: PlanChanges;
+};
+
+export type RequirementGroup = {
+  purpose: string | null;
+  items: string[];
+  at_least: number;
+};
+
+export type RouteRefused = {
+  type: "route_refused";
+  route: string;
+  paid_paise: number | null;
+  visits: number | null;
+  days: number | null;
+};
+
+export type RouteResult = {
+  id: string;
+  title: string;
+  office: string;
+  obtains: string;
+  rule_status: RuleStatus;
+  status: RouteStatus;
+  round: number | null;
+  excluded_because: Exclusion | null;
+  conditions: ConditionResult[];
+  groups: GroupResult[];
+  one_item_per_group: boolean;
+  missing: string[];
+};
+
+export type RouteStatus = "ready" | "later" | "blocked" | "excluded" | "not_needed" | "needs_own_result";
+
+export type RuleCounts = {
+  total: number;
+  verified: number;
+  draft: number;
+  stale: number;
+};
+
+export type RuleInfo = {
+  id: string;
+  title: string;
+  obtains: string;
+  obtains_name: string;
+  jurisdiction: Jurisdiction;
+  office: string;
+  status: RuleStatus;
+  usable_in_plans: boolean;
+  verified_on: string | null;
+  eligibility: EligibilityCondition[];
+  requires: RequirementGroup[];
+  one_item_per_group: boolean;
+  fee: Fee | null;
+  duration: Duration | null;
+  visits: Visits | null;
+  instructions: string[];
+  limitations: string[];
+  open_questions: string[];
+  sources: Source[];
+};
+
+export type RuleList = {
+  mode: Mode;
+  dataset: Dataset;
+  scenario_id: string | null;
+  as_of: string;
+  notice: string;
+  counts: RuleCounts;
+  rules: RuleInfo[];
+};
+
+export type RuleStatus = "draft" | "verified" | "stale";
+
+export type ScenarioDetail = {
+  id: string;
+  title: string;
+  description: string;
+  held: string[];
+  goals: string[];
+  case: CaseState;
+  preferences: Preferences;
+  suggested_events: SuggestedEvent[];
+  catalogue: Catalogue;
+  rules: RuleInfo[];
+};
+
+export type ScenarioList = {
+  dataset: "synthetic";
+  notice: string;
+  scenarios: ScenarioSummary[];
+};
+
+export type ScenarioSummary = {
+  id: string;
+  title: string;
+  description: string;
+  held: string[];
+  goals: string[];
+};
+
+export type SolverReport = {
+  status: SolverStatus;
+  tie_breaks_proven: boolean;
+  objective_value: number | null;
+  objective_bound: number | null;
+  time_limit_seconds: number;
+  wall_seconds: number;
+};
+
+export type SolverStatus = "optimal" | "feasible" | "infeasible" | "unknown" | "model_invalid";
+
+export type Source = {
+  url: string;
+  title: string;
+  wording: string;
+  checked_on: string | null;
+};
+
+export type Stage = {
+  start_day: number;
+  routes: string[];
+};
+
+export type SuggestedEvent = {
+  label: string;
+  event: RouteRefused | ItemRecovered | ItemFound | FactCorrected | GoalsChanged | PreferencesChanged;
+};
+
+export type Totals = {
+  elapsed_days: number;
+  cost_paise: number;
+  visits: number;
+};
+
+export type UnlockOptions = {
+  sets: string[][];
+  complete: boolean;
+};
+
+export type Use = {
+  purpose: string | null;
+  items: string[];
+};
+
+export type ValueBasis = "reported" | "from_rule" | "unknown";
+
+export type Visits = {
+  count: number;
+  basis: "official" | "estimate";
+};
+
+export type Weights = {
+  time: number;
+  cost: number;
+  visits: number;
+};

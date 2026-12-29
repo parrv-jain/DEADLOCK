@@ -68,7 +68,10 @@ backend/
 frontend/
   app/            Routes
   components/     UI; components/ui is shadcn
-  lib/api/        Typed client; types generated from OpenAPI
+  lib/api/        Typed client; schema.ts is generated from OpenAPI
+  lib/            Session store, wording, graph layout; no React except hooks.ts
+  tests/          Unit and rendering tests on Node's own test runner
+  e2e/            Browser walkthrough with the installed Chrome or Edge
 rules/            Rule YAML files, the source of truth
 ```
 
@@ -155,7 +158,9 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, tests, buil
 cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine finds (--plan-tour for plans)
 ```
 
-- After changing the API, run `python -m app.export_openapi` from `backend`. A test fails if `openapi.json` is out of date.
+- After changing the API, run `python -m app.export_openapi` from `backend`. It writes `openapi.json` and `frontend/lib/api/schema.ts`. A test fails if either is out of date.
+- Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
+- Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.
 - Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.
 - After changing Python dependencies, update both `backend/pyproject.toml` and `backend/requirements.lock`.
 - This Next.js version differs from older ones. Read `frontend/AGENTS.md` and the docs it points to before writing frontend code. Uncached data must be fetched inside `<Suspense>`.

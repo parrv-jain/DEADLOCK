@@ -12,7 +12,13 @@ from app.api.errors import RequestGuard
 from app.api.examples import EVENT_EXAMPLES, EXAMPLES_FILE, REQUESTS
 from app.config import Settings
 from app.db import session as database
-from app.export_openapi import OPENAPI_FILE, build_examples, to_text
+from app.export_openapi import (
+    OPENAPI_FILE,
+    TYPES_FILE,
+    build_examples,
+    to_text,
+    to_typescript,
+)
 from app.main import app
 from app.services import planning
 from app.services.catalogue import get_catalogue
@@ -576,6 +582,7 @@ def test_openapi_file_and_examples_are_up_to_date():
     hint = "run: python -m app.export_openapi"
     assert EXAMPLES_FILE.read_text(encoding="utf-8") == to_text(build_examples()), hint
     assert OPENAPI_FILE.read_text(encoding="utf-8") == to_text(app.openapi()), hint
+    assert TYPES_FILE.read_text(encoding="utf-8") == to_typescript(app.openapi()), hint
 
 
 def test_documented_examples_work():

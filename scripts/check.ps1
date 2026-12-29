@@ -17,6 +17,7 @@ if ($Only -ne "backend") {
     Push-Location $Frontend
     try {
         npm run lint; Assert-ExitCode "ESLint"
+        npm test; Assert-ExitCode "Frontend tests"
         npm run build; Assert-ExitCode "Frontend build and type check"
     } finally { Pop-Location }
 }

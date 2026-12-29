@@ -1,0 +1,216 @@
+/** A small driver for the Chrome or Edge that is already installed, over its DevTools protocol. */
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const BROWSERS = [
+  process.env.BROWSER_PATH,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function openBrowser(shots) {
+  const path = BROWSERS.find((entry) => entry && existsSync(entry));
+  if (!path) throw new Error("No Chrome or Edge found. Set BROWSER_PATH.");
+  const profile = mkdtempSync(join(tmpdir(), "deadlock-e2e-"));
+  const child = spawn(
+    path,
+    [
+      "--headless=new",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--hide-scrollbars",
+      "about:blank",
+    ],
+    { stdio: "ignore" },
+  );
+  const portFile = join(profile, "DevToolsActivePort");
+  for (let i = 0; i < 100 && !existsSync(portFile); i += 1) await sleep(100);
+  await sleep(200);
+  const [port] = readFileSync(portFile, "utf8").split("\n");
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+  const socket = new WebSocket(
+    targets.find((target) => target.type === "page").webSocketDebuggerUrl,
+  );
+  await new Promise((resolve) => socket.addEventListener("open", resolve));
+
+  let next = 0;
+  const waiting = new Map();
+  const errors = [];
+  socket.addEventListener("message", ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.id) {
+      const { resolve, reject } = waiting.get(message.id);
+      waiting.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    } else if (message.method === "Runtime.exceptionThrown") {
+      const details = message.params.exceptionDetails;
+      errors.push(details.exception?.description ?? details.text);
+    } else if (
+      message.method === "Runtime.consoleAPICalled" &&
+      message.params.type === "error"
+    ) {
+      errors.push(
+        message.params.args.map((arg) => arg.value ?? arg.description).join(" "),
+      );
+    }
+  });
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      next += 1;
+      waiting.set(next, { resolve, reject });
+      socket.send(JSON.stringify({ id: next, method, params }));
+    });
+  await send("Runtime.enable");
+  await send("Page.enable");
+  await send("Network.enable");
+  // Smooth scrolling would move controls away while they are being clicked. A dark system
+  // setting must not change the app, which has one light theme.
+  await send("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "prefers-reduced-motion", value: "reduce" },
+      { name: "prefers-color-scheme", value: "dark" },
+    ],
+  });
+
+  async function evaluate(expression) {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (exceptionDetails) {
+      throw new Error(exceptionDetails.exception?.description);
+    }
+    return result.value;
+  }
+
+  async function until(expression, what) {
+    for (let i = 0; i < 150; i += 1) {
+      const value = await evaluate(expression).catch(() => null);
+      if (value) return value;
+      await sleep(100);
+    }
+    const text = await evaluate("document.body.innerText");
+    throw new Error(`Timed out: ${what}\nPage says:\n${text.slice(0, 1500)}`);
+  }
+
+  // Next.js keeps pages that were left in the DOM, hidden. Only what is visible counts.
+  const find = (name, within = "body") => `(() => {
+    const name = ${JSON.stringify(name)};
+    const scope = [...document.querySelectorAll(${JSON.stringify(within)})].filter((e) => e.checkVisibility());
+    const all = scope.flatMap((s) => [...s.querySelectorAll("a,button,label,summary,[role=tab]")]);
+    const label = (e) => (e.getAttribute("aria-label") ?? e.innerText).trim();
+    const seen = all.filter((e) => e.checkVisibility() && !e.disabled);
+    return seen.find((e) => label(e) === name) ?? seen.find((e) => label(e).startsWith(name));
+  })()`;
+
+  return {
+    errors,
+    evaluate,
+    until,
+    send,
+    goto: async (url) => {
+      await send("Page.navigate", { url });
+      await until(
+        `document.readyState === "complete" && location.href.startsWith(${JSON.stringify(url)})`,
+        url,
+      );
+    },
+    see: (text) =>
+      until(
+        `document.body.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())})`,
+        `text “${text}”`,
+      ),
+    has: (text) =>
+      evaluate(
+        `document.body.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())})`,
+      ),
+    /** A real mouse click, so a covered or off-screen control fails as it would for a person. */
+    click: async (name, within) => {
+      await until(`Boolean(${find(name, within)})`, `control “${name}”`);
+      const point = `(() => {
+        const e = ${find(name, within)};
+        e.scrollIntoView({ block: "center", behavior: "instant" });
+        const r = e.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return hit && (e.contains(hit) || hit.contains(e)) ? { x, y } : null;
+      })()`;
+      await until(`Boolean(${point})`, `“${name}” to be uncovered`);
+      // The page may still be scrolling. Click only once the control stands still.
+      let at = null;
+      for (let i = 0; i < 40; i += 1) {
+        const now = await evaluate(point);
+        if (at && now && at.x === now.x && at.y === now.y) break;
+        at = now;
+        await sleep(70);
+      }
+      for (const type of ["mousePressed", "mouseReleased"]) {
+        await send("Input.dispatchMouseEvent", {
+          type,
+          ...at,
+          button: "left",
+          clickCount: 1,
+        });
+      }
+    },
+    press: async (key, code = key) => {
+      const windowsVirtualKeyCode = { Tab: 9, Enter: 13, Escape: 27 }[key];
+      for (const type of ["keyDown", "keyUp"]) {
+        await send("Input.dispatchKeyEvent", {
+          type,
+          key,
+          code,
+          windowsVirtualKeyCode,
+          ...(key === "Enter" && type === "keyDown" ? { text: "\r" } : {}),
+        });
+      }
+    },
+    size: (width, height) =>
+      send("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: false,
+      }),
+    offline: (offline) =>
+      send("Network.emulateNetworkConditions", {
+        offline,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      }),
+    shot: async (name, full = true) => {
+      await sleep(350);
+      const { data } = await send("Page.captureScreenshot", {
+        format: "png",
+        captureBeyondViewport: full,
+        ...(full && {
+          clip: {
+            x: 0,
+            y: 0,
+            scale: 1,
+            ...(await evaluate(
+              "({width: innerWidth, height: document.documentElement.scrollHeight})",
+            )),
+          },
+        }),
+      });
+      writeFileSync(join(shots, `${name}.png`), Buffer.from(data, "base64"));
+    },
+    close: async () => {
+      const closed = new Promise((resolve) => child.once("exit", resolve));
+      await send("Browser.close").catch(() => {});
+      await Promise.race([closed, sleep(5000)]);
+      child.kill();
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    },
+  };
+}
