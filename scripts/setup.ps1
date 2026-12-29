@@ -40,7 +40,7 @@ if (-not (Test-Path $envFile)) {
         "DATABASE_URL=postgresql+psycopg://postgres:$password@localhost:5432/deadlock",
         "PG_HOME=$PgHome",
         "GEMINI_API_KEY=",
-        "GEMINI_MODEL="
+        "GEMINI_MODEL=gemini-3.5-flash-lite"
     )
     Start-Database $PgHome
     $env:PGPASSWORD = $password

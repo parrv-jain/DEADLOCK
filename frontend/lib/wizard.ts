@@ -1,6 +1,6 @@
 /** Pure rules of the wizard: what may be continued, and how answers change the case. */
 import type { CaseState, Catalogue } from "@/lib/api/schema";
-import type { Draft } from "@/lib/session";
+import type { Chosen, Draft } from "@/lib/session";
 
 export const STEPS = [
   "What happened",
@@ -14,6 +14,11 @@ export function toggle(values: string[], value: string): string[] {
   return values.includes(value)
     ? values.filter((entry) => entry !== value)
     : [...values, value];
+}
+
+/** Remembers that an answer with a default value is really the user's own. */
+export function choose(draft: Draft, what: Chosen): Chosen[] {
+  return draft.chosen.includes(what) ? draft.chosen : [...draft.chosen, what];
 }
 
 /** Something the person has cannot be a goal as well. */
@@ -74,5 +79,7 @@ export function fitsCatalogue(draft: Draft, catalogue: Catalogue): boolean {
     ].map((item) => item.id),
   );
   const { held, goals, facts } = draft.case;
-  return [...held, ...goals, ...Object.keys(facts)].every((id) => known.has(id));
+  return [...held, ...goals, ...Object.keys(facts)].every((id) =>
+    known.has(id),
+  );
 }

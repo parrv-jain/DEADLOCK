@@ -6,6 +6,27 @@ export type ActionChange = {
   obtains: string;
 };
 
+export type AiStatus = {
+  enabled: boolean;
+  configured: boolean;
+  available: boolean;
+  real_cases: boolean;
+  manual_entry: true;
+  provider: string;
+  max_description_characters: number;
+  languages: Language[];
+};
+
+export type Ambiguity = {
+  reason: AmbiguityReason;
+  message: string;
+  excerpt: string | null;
+  items: string[];
+  facts: string[];
+};
+
+export type AmbiguityReason = "unclear" | "unsure" | "no_excerpt" | "number_differs";
+
 export type AnalyseRequest = {
   case: CaseState;
   whole_graph?: boolean;
@@ -109,11 +130,33 @@ export type CatalogueItem = {
   unverified_routes: number;
 };
 
+export type ClarificationQuestion = {
+  id: string;
+  question: string;
+  question_translated: string | null;
+  description: string | null;
+  answer: AnswerType;
+  for_goals: string[];
+};
+
 export type ConditionResult = {
   fact: string;
   description: string;
   answer: Answer;
 };
+
+export type Contradiction = {
+  subject: "item" | "fact";
+  id: string;
+  name: string;
+  reason: ContradictionReason;
+  message: string;
+  excerpts: string[];
+  confirmed: boolean | number | null;
+  stated: boolean | number | null;
+};
+
+export type ContradictionReason = "said_both" | "differs_from_confirmed" | "goal_already_held" | "does_not_fit";
 
 export type CycleResult = {
   id: string;
@@ -162,7 +205,7 @@ export type EligibilityCondition = {
 };
 
 export type ErrorBody = {
-  code: "bad_request" | "invalid_request" | "invalid_case" | "unknown_scenario" | "not_found" | "method_not_allowed" | "request_too_large" | "busy" | "internal_error";
+  code: "bad_request" | "invalid_request" | "invalid_case" | "unknown_scenario" | "not_found" | "method_not_allowed" | "request_too_large" | "busy" | "ai_not_available" | "ai_demonstration_only" | "ai_unavailable" | "ai_timeout" | "ai_rate_limited" | "ai_quota_reached" | "ai_refused" | "ai_invalid_answer" | "internal_error";
   message: string;
   details: ErrorDetail[];
 };
@@ -178,16 +221,55 @@ export type ErrorResponse = {
 
 export type Exclusion = "other_jurisdiction" | "not_eligible" | "refused" | "unverified" | "eligibility_unknown";
 
+export type ExtractRequest = {
+  description: string;
+  case: CaseState;
+};
+
+export type ExtractResponse = {
+  mode: Mode;
+  scenario_id: string | null;
+  language: Language;
+  incident: IncidentSuggestion | null;
+  jurisdiction: JurisdictionSuggestion | null;
+  preference: PreferenceSuggestion | null;
+  items: ItemSuggestion[];
+  facts: FactSuggestion[];
+  goals: GoalSuggestion[];
+  questions: ClarificationQuestion[];
+  ambiguities: Ambiguity[];
+  contradictions: Contradiction[];
+  warnings: ExtractionWarning[];
+};
+
+export type ExtractionWarning = {
+  code: ExtractionWarningCode;
+  message: string;
+};
+
+export type ExtractionWarningCode = "removed_before_sending" | "language_not_tested" | "nothing_found" | "not_covered" | "no_route" | "outside_coverage" | "left_out";
+
 export type FactCorrected = {
   type: "fact_corrected";
   fact: string;
   value: boolean | number | null;
 };
 
+export type FactSuggestion = {
+  id: string;
+  question: string;
+  answer: AnswerType;
+  value: boolean | number;
+  excerpt: string;
+  already_confirmed: boolean;
+};
+
 export type Fee = {
   paise: number;
   basis: "official" | "estimate";
 };
+
+export type GoalBasis = "stated" | "lost";
 
 export type GoalResult = {
   item: string;
@@ -199,6 +281,14 @@ export type GoalResult = {
 };
 
 export type GoalStatus = "held" | "achievable" | "blocked";
+
+export type GoalSuggestion = {
+  id: string;
+  name: string;
+  basis: GoalBasis;
+  excerpt: string;
+  already_confirmed: boolean;
+};
 
 export type GoalsChanged = {
   type: "goals_changed";
@@ -254,12 +344,21 @@ export type HistorySummary = {
   includes_rule_values: boolean;
 };
 
+export type IncidentSuggestion = {
+  value: IncidentType;
+  excerpt: string;
+};
+
+export type IncidentType = "flood" | "fire" | "theft" | "other";
+
 export type ItemFound = {
   type: "item_found";
   item: string;
 };
 
 export type ItemKind = "document" | "evidence" | "fact" | "benefit";
+
+export type ItemMention = "have" | "lost" | "do_not_have";
 
 export type ItemRecovered = {
   type: "item_recovered";
@@ -286,7 +385,24 @@ export type ItemResult = {
 
 export type ItemStatus = "held" | "recoverable_now" | "recoverable_later" | "blocked";
 
+export type ItemSuggestion = {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  form: DocumentForm | null;
+  status: ItemMention;
+  excerpt: string;
+  already_confirmed: boolean;
+};
+
 export type Jurisdiction = "national" | "delhi";
+
+export type JurisdictionSuggestion = {
+  value: Jurisdiction;
+  excerpt: string;
+};
+
+export type Language = "en" | "hi" | "hinglish" | "other";
 
 export type Logic = "any" | "all" | "at_least";
 
@@ -442,6 +558,11 @@ export type PlanStep = {
   sources: Source[];
   rule_status: RuleStatus;
   explanation: string;
+};
+
+export type PreferenceSuggestion = {
+  value: Objective;
+  excerpt: string;
 };
 
 export type Preferences = {

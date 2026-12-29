@@ -1,4 +1,87 @@
 {
+ "extract": {
+  "mode": "demo",
+  "scenario_id": "flood",
+  "language": "en",
+  "incident": {
+   "value": "flood",
+   "excerpt": "A flood destroyed"
+  },
+  "jurisdiction": null,
+  "preference": {
+   "value": "fastest",
+   "excerpt": "as soon as possible"
+  },
+  "items": [
+   {
+    "id": "EX_BIRTH_RECORD",
+    "name": "Examplia birth record",
+    "kind": "document",
+    "form": "original",
+    "status": "lost",
+    "excerpt": "destroyed my citizen card and my birth record",
+    "already_confirmed": false
+   },
+   {
+    "id": "EX_CITIZEN_CARD",
+    "name": "Examplia citizen card",
+    "kind": "document",
+    "form": "original",
+    "status": "lost",
+    "excerpt": "destroyed my citizen card",
+    "already_confirmed": false
+   },
+   {
+    "id": "EX_NEIGHBOUR_STATEMENT",
+    "name": "Signed statement from a neighbour",
+    "kind": "evidence",
+    "form": null,
+    "status": "have",
+    "excerpt": "My neighbour signed a statement for me",
+    "already_confirmed": false
+   }
+  ],
+  "facts": [],
+  "goals": [
+   {
+    "id": "EX_BIRTH_RECORD",
+    "name": "Examplia birth record",
+    "basis": "lost",
+    "excerpt": "destroyed my citizen card and my birth record",
+    "already_confirmed": false
+   },
+   {
+    "id": "EX_CITIZEN_CARD",
+    "name": "Examplia citizen card",
+    "basis": "stated",
+    "excerpt": "I need a new citizen card",
+    "already_confirmed": false
+   }
+  ],
+  "questions": [
+   {
+    "id": "EX_BIRTH_REGISTERED",
+    "question": "Was your birth registered in Examplia?",
+    "question_translated": null,
+    "description": "Decides whether the registry has a record.",
+    "answer": "yes_no",
+    "for_goals": [
+     "Examplia birth record"
+    ]
+   },
+   {
+    "id": "EX_AGE_YEARS",
+    "question": "Age in completed years",
+    "question_translated": null,
+    "description": "The travel permit is for adults.",
+    "answer": "number",
+    "for_goals": []
+   }
+  ],
+  "ambiguities": [],
+  "contradictions": [],
+  "warnings": []
+ },
  "analyse": {
   "case": {
    "mode": "demo",

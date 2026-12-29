@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { DescribeForm } from "@/components/describe/describe-form";
+import { MethodPicker } from "@/components/describe/method-picker";
+import { ReviewPanel } from "@/components/describe/review-panel";
 import { ModeBanner } from "@/components/mode-banner";
 import { Loading, Problem } from "@/components/ui/basics";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,7 +21,8 @@ import {
 } from "@/components/wizard/steps";
 import { paths } from "@/lib/api/client";
 import { useApi, useSession } from "@/lib/hooks";
-import { emptyDraft, sessionStore, type Draft } from "@/lib/session";
+import { EXAMPLES } from "@/lib/review";
+import { sessionStore, type Draft } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { firstOpenStep, fitsCatalogue, stepProblem, STEPS } from "@/lib/wizard";
 
@@ -33,19 +37,21 @@ const VIEWS = [HappenedStep, HaveStep, GoalsStep, MattersStep, ConfirmStep];
 
 export function Wizard() {
   const router = useRouter();
-  const { ready, draft, pending, problem } = useSession();
+  const { ready, draft, pending, problem, description, reading } = useSession();
   const scenarioId = draft.case.scenario_id;
   const catalogue = useApi(ready ? paths.documents(scenarioId) : null);
+  const ai = useApi(ready ? paths.aiStatus() : null);
   const [shown, setShown] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const step = draft.step;
-  const before = useRef(step);
+  const place = reading ? "review" : `step ${step}`;
+  const before = useRef(place);
 
   // Tell screen readers and keyboard users that the page has changed.
   useEffect(() => {
-    if (before.current !== step) heading.current?.focus();
-    before.current = step;
-  }, [step]);
+    if (before.current !== place) heading.current?.focus();
+    before.current = place;
+  }, [place]);
 
   if (!ready) return <Loading>Opening your answers…</Loading>;
 
@@ -74,6 +80,24 @@ export function Wizard() {
     if (await sessionStore.confirm()) router.push("/plan");
   }
 
+  const demonstrationOnly =
+    ai.data !== null &&
+    ai.data.available &&
+    !ai.data.real_cases &&
+    scenarioId === null;
+  const available = ai.data
+    ? ai.data.available && !demonstrationOnly
+    : ai.problem
+      ? false
+      : null;
+  const method = available === false ? "manual" : draft.method;
+  const describing = step === 0 && !reading && method === "describe";
+  const enterManually = () => {
+    sessionStore.stopReading();
+    sessionStore.discardReading();
+    update((current) => ({ ...current, method: "manual" }));
+  };
+
   const View = VIEWS[step];
   const last = step === STEPS.length - 1;
   const data = catalogue.data;
@@ -86,7 +110,7 @@ export function Wizard() {
         tabIndex={-1}
         className="mt-6 text-3xl font-bold tracking-tight outline-none sm:text-4xl"
       >
-        {TITLES[step]}
+        {reading ? "Check what we understood" : TITLES[step]}
       </h1>
 
       <div className="mt-6">
@@ -108,10 +132,60 @@ export function Wizard() {
             onRetry={() => sessionStore.reset()}
             note="“Try again” starts over with an empty checklist."
           />
-        ) : (
-          <View
-            {...({ draft, catalogue: data, update, goTo } satisfies StepProps)}
+        ) : reading ? (
+          <ReviewPanel
+            found={reading.extraction}
+            review={reading.review}
+            current={draft.case}
+            catalogue={data}
+            onChange={sessionStore.changeReview}
+            onAccept={sessionStore.acceptReading}
+            onBack={sessionStore.discardReading}
+            onManual={enterManually}
           />
+        ) : (
+          <div className="space-y-8">
+            {step === 0 && (
+              <MethodPicker
+                method={method}
+                help={{
+                  available,
+                  demonstrationOnly,
+                  onRetry: ai.problem ? ai.retry : undefined,
+                }}
+                onPick={(picked) =>
+                  picked === "manual"
+                    ? enterManually()
+                    : update((current) => ({ ...current, method: picked }))
+                }
+              />
+            )}
+            {describing && ai.data ? (
+              <DescribeForm
+                text={description}
+                status={ai.data}
+                fictional={scenarioId !== null}
+                examples={exampleSet(scenarioId)}
+                busy={pending !== null}
+                problem={problem}
+                onChange={sessionStore.setDescription}
+                onSend={sessionStore.readDescription}
+                onStop={sessionStore.stopReading}
+                onManual={enterManually}
+              />
+            ) : (
+              (step > 0 || method === "manual") && (
+                <View
+                  {...({
+                    draft,
+                    catalogue: data,
+                    update,
+                    goTo,
+                  } satisfies StepProps)}
+                />
+              )
+            )}
+          </div>
         )}
       </div>
 
@@ -121,7 +195,7 @@ export function Wizard() {
             {shown}
           </p>
         )}
-        {problem && (
+        {problem && !describing && (
           <Problem
             problem={problem}
             note="Nothing is lost. You can try again."
@@ -135,23 +209,25 @@ export function Wizard() {
               Back
             </Button>
           )}
-          <Button
-            size="lg"
-            onClick={next}
-            disabled={!data || pending !== null}
-          >
-            {pending
-              ? `${pending}…`
-              : last
-                ? "This is right, make my plan"
-                : "Continue"}
-          </Button>
+          {!reading && (step > 0 || method === "manual") && (
+            <Button
+              size="lg"
+              onClick={next}
+              disabled={!data || pending !== null}
+            >
+              {pending
+                ? `${pending}…`
+                : last
+                  ? "This is right, make my plan"
+                  : "Continue"}
+            </Button>
+          )}
           {draft.scenario ? (
             <Button
               variant="link"
               size="lg"
               disabled={pending !== null}
-              onClick={() => update(emptyDraft)}
+              onClick={sessionStore.startOwnCase}
             >
               Use my own case instead
             </Button>
@@ -167,6 +243,12 @@ export function Wizard() {
       </div>
     </>
   );
+}
+
+/** Smaller demonstrations have documents without names, so there is no story to tell. */
+function exampleSet(scenarioId: string | null) {
+  if (scenarioId === null) return EXAMPLES.real;
+  return scenarioId === "flood" ? EXAMPLES.flood : null;
 }
 
 function Progress({

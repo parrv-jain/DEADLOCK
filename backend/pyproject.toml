@@ -13,6 +13,7 @@ dependencies = [
   "networkx",
   "ortools",
   "pyyaml",
+  "google-genai>=3.12,<4",
 ]
 
 [project.optional-dependencies]

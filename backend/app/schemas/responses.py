@@ -52,6 +52,14 @@ class ErrorBody(BaseModel):
         "method_not_allowed",
         "request_too_large",
         "busy",
+        "ai_not_available",
+        "ai_demonstration_only",
+        "ai_unavailable",
+        "ai_timeout",
+        "ai_rate_limited",
+        "ai_quota_reached",
+        "ai_refused",
+        "ai_invalid_answer",
         "internal_error",
     ]
     message: str

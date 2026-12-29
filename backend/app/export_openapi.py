@@ -3,25 +3,48 @@
 Run it after changing the API. A test fails if any of these files is out of date.
 """
 
+import asyncio
 import json
 import sys
 from typing import Any
 
 from pydantic import BaseModel
 
-from app.api.examples import EXAMPLES_FILE, REQUESTS
+from app.api.examples import EXAMPLES_FILE, MODEL_ANSWER, REQUESTS
 from app.config import BACKEND_DIR
+from app.extraction.limits import Limits
+from app.extraction.provider import Prompt
 from app.schemas.case import AnalyseRequest, PlanRequest, ReplanRequest
+from app.schemas.extraction import ExtractRequest
 from app.services.catalogue import get_catalogue
+from app.services.extraction import Assistant
 from app.services.planning import analyse_case, plan_case, replan_case
 
 OPENAPI_FILE = BACKEND_DIR / "openapi.json"
 TYPES_FILE = BACKEND_DIR.parent / "frontend" / "lib" / "api" / "schema.ts"
 
 
+class RecordedModel:
+    """Answers with saved text, so that examples and tests need no AI service."""
+
+    def __init__(self, answer: str) -> None:
+        self.answer = answer
+
+    async def prepare(self) -> None: ...
+
+    async def close(self) -> None: ...
+
+    async def generate(self, prompt: Prompt) -> str:
+        return self.answer
+
+
 def build_examples() -> dict[str, Any]:
     source = get_catalogue()
+    model = RecordedModel(json.dumps(MODEL_ANSWER))
+    assistant = Assistant(True, model, Limits(per_minute=1, at_once=1), max_characters=2_000)
+    description = ExtractRequest.model_validate(REQUESTS["extract"])
     responses: dict[str, BaseModel] = {
+        "extract": asyncio.run(assistant.extract(description, source)),
         "analyse": analyse_case(AnalyseRequest.model_validate(REQUESTS["analyse"]), source),
         "plan": plan_case(PlanRequest.model_validate(REQUESTS["plan"]), source),
         "replan": replan_case(ReplanRequest.model_validate(REQUESTS["replan"]), source),

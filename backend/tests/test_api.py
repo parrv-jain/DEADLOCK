@@ -9,19 +9,22 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.api.errors import RequestGuard
-from app.api.examples import EVENT_EXAMPLES, EXAMPLES_FILE, REQUESTS
+from app.api.examples import EVENT_EXAMPLES, EXAMPLES_FILE, MODEL_ANSWER, REQUESTS
 from app.config import Settings
 from app.db import session as database
 from app.export_openapi import (
     OPENAPI_FILE,
     TYPES_FILE,
+    RecordedModel,
     build_examples,
     to_text,
     to_typescript,
 )
+from app.extraction.limits import Limits
 from app.main import app
 from app.services import planning
 from app.services.catalogue import get_catalogue
+from app.services.extraction import Assistant, get_assistant
 
 client = TestClient(app)
 FLOOD_GOALS = [
@@ -586,6 +589,9 @@ def test_openapi_file_and_examples_are_up_to_date():
 
 
 def test_documented_examples_work():
+    model = RecordedModel(json.dumps(MODEL_ANSWER))
+    assistant = Assistant(True, model, Limits(per_minute=10, at_once=1), max_characters=2_000)
+    app.dependency_overrides[get_assistant] = lambda: assistant
     for path, body in REQUESTS.items():
         post(path, body)
     for example in EVENT_EXAMPLES.values():

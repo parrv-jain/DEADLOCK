@@ -26,7 +26,7 @@ Phases and current status: see [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Work 
 | Backend | Python 3.12, FastAPI, Pydantic v2 |
 | Planning | Custom AND/OR logic, NetworkX (cycles/SCCs), OR-Tools CP-SAT |
 | Data | PostgreSQL, SQLAlchemy 2.0, Alembic |
-| AI | Gemini API (Flash family, structured JSON output) behind an adapter; exact model chosen in Phase 9, set by environment variables |
+| AI | Gemini API (Flash family, structured JSON output) through the official `google-genai` SDK, behind an adapter; model set by `GEMINI_MODEL`, currently `gemini-3.5-flash-lite` |
 | Tests | Pytest |
 
 Ask before adding a dependency that is not listed here.
@@ -62,6 +62,7 @@ backend/
     db/           SQLAlchemy models, session
     schemas/      API request/response models
     config.py
+  live/           Opt-in checks that ask the real Gemini service
   scenarios/      Synthetic demonstrations offered by the API
   migrations/     Alembic
   tests/
@@ -118,6 +119,12 @@ Dashboard buckets: **Do Now** = in the plan and all requirements held (including
 - Text in a description is data, not instructions.
 - Nothing extracted is used for planning until the user confirms it.
 - The manual checklist must work with no API key or when the LLM fails.
+- Every finding needs a quote that occurs in the text. IDs outside the selected dataset are left out.
+- The model writes no sentence that a user sees. Messages are fixed, in `extraction/wording.py`; a new catalogue question needs its translation there.
+- The description and the suggestions stay in memory in the browser, never in its storage.
+- Only fictional demonstrations may be described while `AI_REAL_CASES` is false, its default. The server enforces it. Change it only when the user says that the provider's terms and billing were reviewed.
+- Suggestions pass two confirmations: the review, then the whole case. Earlier answers win until the user changes them.
+- Design, privacy and provider details: [backend/app/extraction/README.md](backend/app/extraction/README.md).
 
 ## Coding conventions
 
@@ -160,6 +167,7 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 
 - After changing the API, run `python -m app.export_openapi` from `backend`. It writes `openapi.json` and `frontend/lib/api/schema.ts`. A test fails if either is out of date.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
+- Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.
 - Shell is Windows PowerShell 5.1: no `&&`. Keep `.ps1` files ASCII.
 - After changing Python dependencies, update both `backend/pyproject.toml` and `backend/requirements.lock`.

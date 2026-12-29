@@ -11,6 +11,8 @@ The API stores nothing. The client keeps the `case`, sends it with every request
 | `GET /api/v1/rules` | Routes with requirements, verification status and official sources. Filters: `obtains`, `status` |
 | `GET /api/v1/scenarios` | Synthetic demonstrations |
 | `GET /api/v1/scenarios/{scenario_id}` | One demonstration, with a ready-made `case`, its catalogue, rules and suggested events |
+| `GET /api/v1/ai/status` | Whether a description can be read, and by whom |
+| `POST /api/v1/extract` | Suggestions from a description. Nothing is planned |
 | `POST /api/v1/analyse` | What can be recovered, what is blocked and why, and the graph |
 | `POST /api/v1/plan` | The best plan, up to two alternatives, and what is on hold |
 | `POST /api/v1/replan` | Apply one event, plan again and compare |
@@ -57,6 +59,38 @@ Only `case.mode` is always required, plus `scenario_id` in demo mode and at leas
 | `preferences_changed` | `preferences` | Replaces the objective and weights |
 
 Send the case as it was **before** the event. The API works out the previous plan again, so there is no need to send it.
+
+## Describing the situation
+
+`GET /ai/status` first. Offer a description only if `available` is true, and for a real case only if `real_cases` is true as well (off by default), show `provider` to the user, and respect `max_description_characters`. `manual_entry` is always true.
+
+```jsonc
+// POST /api/v1/extract
+{
+  "description": "A flood destroyed my citizen card ...",   // plain text, never ID numbers
+  "case": {"mode": "demo", "scenario_id": "flood"}          // what is confirmed so far
+}
+```
+
+| Field of the reply | Meaning |
+|---|---|
+| `language` | `en`, `hi`, `hinglish` or `other` |
+| `incident`, `jurisdiction`, `preference` | `value` and `excerpt`, or `null` if not mentioned |
+| `items` | `status` is `have`, `lost` or `do_not_have`. Anything not mentioned is not listed, which does not mean lost |
+| `facts` | Answers that the text states directly |
+| `goals` | `basis: "stated"` was asked for. `"lost"` was only lost, so ask |
+| `questions` | Still open, those for the chosen goals first. `question_translated` is a translation, if there is one |
+| `ambiguities` | Not usable as an answer. `items` and `facts` are what it could be about |
+| `contradictions` | Left out of the lists above until the user decides. `confirmed` is the earlier answer |
+| `warnings` | Show all of them |
+
+`excerpt` is always taken from the user's own text. Three rules for the client:
+
+1. Show everything as a suggestion, and let the user change it.
+2. Never overwrite an earlier answer without the user's decision.
+3. Never send suggestions to `/plan` before the user has confirmed the whole case.
+
+Do not store the description or the reply. How it works, languages and privacy: [extraction/README.md](../extraction/README.md).
 
 ## Where each screen finds its data
 
@@ -118,14 +152,22 @@ Only `plan.solver.status: "optimal"` is proven to be the best plan. `feasible` i
 | 404 | `unknown_scenario`, `not_found` | |
 | 405 | `method_not_allowed` | |
 | 413 | `request_too_large` | Above `MAX_REQUEST_BYTES` (default 64 KB) |
-| 503 | `busy` | Too many plans at once. Try again after `Retry-After` seconds |
+| 503 | `busy` | Too many plans or descriptions at once. Try again after `Retry-After` seconds |
+| 403 | `ai_demonstration_only` | A real case, while only demonstrations may be described. Use the checklist |
+| 503 | `ai_not_available` | Switched off, no key, or the key or model is not accepted. Use the checklist |
+| 503 | `ai_unavailable` | Google is overloaded or cannot be reached |
+| 504 | `ai_timeout` | No answer within `AI_TIMEOUT_SECONDS` |
+| 502 | `ai_invalid_answer` | The answer did not pass the checks |
+| 429 | `ai_rate_limited` | Too many descriptions in a minute. See `Retry-After` |
+| 429 | `ai_quota_reached` | The quota of the key is used up. Waiting a minute does not help |
+| 422 | `ai_refused` | The AI service refused the text |
 | 500 | `internal_error` | Details are only in the server log |
 
 ## Limits
 
 - `/replan` makes two sets of plans, so it can take up to twice `SOLVER_TIME_LIMIT_SECONDS`.
 - Applications already in progress are not known to the planner. After an event, everything not yet recovered is planned from the start, at full cost and duration.
-- There are no accounts and no rate limit per client.
+- There are no accounts and no rate limit per client. Descriptions have a limit for all clients together.
 
 ## Structure
 
