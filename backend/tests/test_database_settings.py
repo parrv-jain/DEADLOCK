@@ -111,7 +111,10 @@ def test_planning_and_extraction_know_nothing_of_the_database():
     outside = {user for user in users if not user.startswith("db/")}
     assert outside == {
         "main.py",  # Closes the connections at the end.
+        # Commands for whoever runs the server.
         "cleanup_sessions.py",
+        "backup.py",
+        "check_production.py",
         "api/health.py",
         "api/sessions.py",
         "services/recovery_sessions.py",
@@ -130,7 +133,7 @@ def test_every_address_is_known():
         "/api/v1/sessions/key",
         "/api/v1/sessions/{case_id}/events",
         "/api/v1/sessions/{case_id}/history",
-        "/health",
+        *("/health", "/health/live", "/health/ready"),
         *(
             f"/api/v1/{name}"
             for name in (

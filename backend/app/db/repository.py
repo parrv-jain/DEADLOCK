@@ -55,6 +55,7 @@ from app.schemas.responses import PlanResponse
 FORMAT = 1
 EVENT = TypeAdapter(ReplanEvent)
 CHANGES = TypeAdapter(PlanChanges)
+CATALOGUES = 710_001  # An advisory lock: shared by those who save, alone for who deletes.
 NOW = func.clock_timestamp()  # Also moves on while a transaction waits for a lock.
 MODE_OF_DATASET = {dataset: mode for mode, dataset in DATASET_OF_MODE.items()}
 
@@ -102,6 +103,16 @@ def delete_expired(db: Session, row: type[SessionRow] | type[OwnerRow], limit: i
     expired = select(row.id).where(row.expires_at <= NOW).limit(limit)
     locked = expired.with_for_update(skip_locked=True)
     return len(db.scalars(delete(row).where(row.id.in_(locked)).returning(row.id)).all())
+
+
+def delete_unused_catalogues(db: Session, unused_for: timedelta) -> int:
+    """Copies of rules that no plan refers to any more. A plan that does keeps its copy."""
+    if not db.scalar(select(func.pg_try_advisory_xact_lock(CATALOGUES))):
+        return 0  # A plan is being saved right now and may need one. The next run will do.
+    used = select(PlanRow.id).where(PlanRow.catalogue_hash == RuleCatalogueRow.hash).exists()
+    unused = RuleCatalogueRow.created_at < NOW - unused_for
+    query = delete(RuleCatalogueRow).where(unused, ~used).returning(RuleCatalogueRow.hash)
+    return len(db.scalars(query).all())
 
 
 def count_expired(db: Session) -> tuple[int, int]:
@@ -390,6 +401,7 @@ class OpenSession:
 
     def _keep_catalogue(self, catalogue: CatalogueCopy) -> None:
         """The hash is the key, so equal rules are stored once and never changed."""
+        self._db.execute(select(func.pg_advisory_xact_lock_shared(CATALOGUES)))
         self._db.execute(
             insert(RuleCatalogueRow)
             .values(hash=catalogue.hash, dataset=catalogue.dataset.value, content=catalogue.content)

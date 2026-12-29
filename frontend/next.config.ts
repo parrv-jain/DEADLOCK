@@ -1,20 +1,26 @@
 import type { NextConfig } from "next";
 
-/**
- * The access key of saved cases is a cookie of this website, so the browser must reach them under
- * this website's own address. Read when building; the browser never sees it.
- */
-const API_PROXY_URL = (
-  process.env.API_PROXY_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  "http://127.0.0.1:8000"
-).replace(/\/$/, "");
+import { apiAddress, proxyAddress } from "./lib/api/address";
+import { securityHeaders } from "./lib/security-headers";
+
+const { API_PROXY_URL, NEXT_PUBLIC_API_URL, NODE_ENV } = process.env;
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  // Nobody gets a page rendered on request: it would cost work, and have scripts without a hash.
+  // The titles are fixed, so link previews need nothing else.
+  htmlLimitedBots: /^$/,
+  headers: async () =>
+    securityHeaders(
+      apiAddress(NEXT_PUBLIC_API_URL),
+      NODE_ENV === "development",
+    ),
+  // The access key of saved cases is a cookie of this website, so the browser must reach them under
+  // this website's own address.
   rewrites: async () => [
     {
-      source: "/api/v1/sessions/:path*",
-      destination: `${API_PROXY_URL}/api/v1/sessions/:path*`,
+      source: "/api/v1/:path*",
+      destination: `${proxyAddress(API_PROXY_URL, NEXT_PUBLIC_API_URL)}/api/v1/:path*`,
     },
   ],
   // Longer than the page waits for a plan (PLAN_TIMEOUT_MS), so that the page decides.

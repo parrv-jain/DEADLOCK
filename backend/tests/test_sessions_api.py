@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date, timedelta
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -516,6 +517,26 @@ def test_requests_at_the_same_time(browser: Browser, engine: Engine):
     assert counts(engine) == (1, 2, 2, 1)
     winner = next(answer for code, answer in answers if code == 200)
     assert browser.ok("GET", f"/{saved['id']}") == winner["saved"]
+
+
+def test_the_second_of_two_clicks_never_reports_a_conflict(
+    browser: Browser, engine: Engine, monkeypatch: pytest.MonkeyPatch
+):
+    """The first click is saved right after the second one has looked for it."""
+    saved = browser.save()
+    path, body = f"/{saved['id']}/events", to_record(saved, REFUSAL)
+    look, first = recovery_sessions._already_recorded, []
+
+    def look_too_early(*arguments: Any) -> Any:
+        found = look(*arguments)
+        if not first:
+            first.append(None)
+            first[0] = browser.ok("POST", path, body)
+        return found
+
+    monkeypatch.setattr(recovery_sessions, "_already_recorded", look_too_early)
+    assert browser.ok("POST", path, body) == first[0]
+    assert counts(engine) == (1, 2, 2, 1)
 
 
 def test_a_first_save_whose_answer_was_lost_can_be_repeated(browser: Browser, engine: Engine):

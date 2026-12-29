@@ -37,3 +37,15 @@ class Busy(ServiceError):
     status = 503
     code = "busy"
     retry_after = 5
+
+
+class TooManyRequests(ServiceError):
+    status = 429
+    code = "too_many_requests"
+
+    def __init__(self, retry_after: int) -> None:
+        wait = f"{retry_after} seconds" if retry_after < 90 else f"{-(-retry_after // 60)} minutes"
+        super().__init__(
+            f"Too many requests came from your connection. Wait {wait}, then try again."
+        )
+        self.retry_after = retry_after

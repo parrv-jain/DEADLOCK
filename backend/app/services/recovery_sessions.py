@@ -303,6 +303,9 @@ class RecoverySessions:
             if before is None:
                 raise PlanOutdated("There is no plan yet")
             if before.version != based_on:
+                # The same request, sent twice, may have been saved since the first look.
+                if done := _already_recorded(opened, event, request_id):
+                    return done
                 raise SessionChanged(f"The newest plan is version {before.version}")
             # Otherwise the comparison would mix the event with changes that have other causes.
             if not self._checked(opened, before, revision).check.is_current:

@@ -125,7 +125,7 @@ A case is deleted `SESSION_RETENTION_DAYS` (default 30) after its last use. Open
 .venv/Scripts/python.exe -m app.cleanup_sessions             # deletes what has expired, nothing else
 ```
 
-Nothing runs this by itself. Schedule it once a day, for example with the Windows Task Scheduler or cron. Copies of rules are kept: they contain nothing about people.
+Schedule it once a day, or set `CLEANUP_EVERY_HOURS=24` and the server does it itself. It is off by default. Both also delete browser keys that have expired and copies of rules that no plan needs, a day after they were made. They work in small steps, skip what another run is deleting, and can be repeated.
 
 ## Privacy
 
@@ -139,14 +139,20 @@ A case still says that somebody lost their documents, and in what situation they
 - PostgreSQL writes a refused row to its own log. [scripts/common.ps1](../../../scripts/common.ps1) therefore starts it with `log_error_verbosity=terse`. **Set the same on any other server**, which needs no restart: `ALTER SYSTEM SET log_error_verbosity = 'terse'`, then `SELECT pg_reload_conf()`. Check it with `SHOW log_error_verbosity`. Older log files keep what they contain.
 - `rule_catalogues` contains `verified_by`, the name of the person who checked a rule, as the YAML files do. The API does not show it.
 
-**Before real people use this**
+The default setting `log_parameter_max_length_on_error = 0` must stay, too. `python -m app.check_production` checks both.
 
-- HTTPS for the website, and only its address in `CORS_ORIGINS`.
-- A limit on requests per address at the reverse proxy. The app limits cases per browser, not the number of browsers.
-- `cleanup_sessions` once a day.
-- Backups that also expire. A deleted case stays in them until then.
-- An encrypted connection and disk, and a database role that is not a superuser.
-- No cookies or bodies in the logs of the proxy.
+What to set up before real people use this, with a role for the server that cannot change history ([ops/database_roles.sql](../../ops/database_roles.sql)): [DEPLOYMENT.md](../../../docs/DEPLOYMENT.md).
+
+## Backups
+
+```bash
+.venv/Scripts/python.exe -m app.backup create  --folder D:/backups            # not inside the project
+.venv/Scripts/python.exe -m app.backup verify  D:/backups/deadlock-....dump   # restores a trial copy, then drops it
+.venv/Scripts/python.exe -m app.backup restore D:/backups/deadlock-....dump --into deadlock_restored
+.venv/Scripts/python.exe -m app.backup prune   --folder D:/backups --days 7
+```
+
+It never changes an existing database. A backup is not encrypted and contains every saved case. How often, where, for how long, and what to do after a restore: [DEPLOYMENT.md](../../../docs/DEPLOYMENT.md#backups).
 
 ## Settings
 
@@ -160,6 +166,7 @@ A case still says that somebody lost their documents, and in what situation they
 | `DATABASE_POOL_TIMEOUT_SECONDS` | 5 | Longest wait for a free connection |
 | `DATABASE_CONNECT_TIMEOUT_SECONDS` | 3 | Longest wait for the server, per address |
 | `DATABASE_STATEMENT_TIMEOUT_SECONDS` | 10 | Longest time for one statement or lock |
+| `CLEANUP_EVERY_HOURS` | 0 | How often the server deletes what has expired. 0: never |
 
 `GET /health` answers 200 with `"database": "ok"`, or 503 with `not_configured`, `unavailable` or `needs_migration`. It does not say why. `GET /api/v1/health` is about planning and ignores the database.
 
@@ -204,6 +211,7 @@ To change a table, edit `models.py`, then run `alembic revision --autogenerate -
 | `tests/test_migrations.py` | Upgrade, downgrade, and whether migrations match the models |
 | `tests/test_recovery_sessions.py` | Service, repository and constraints |
 | `tests/test_sessions_api.py` | Endpoints, cookie, strangers, other websites, two tabs, expiry, clean-up, no database |
+| `tests/test_operations.py` | Clean-up, the role of the server, backup and restore |
 | `tests/test_health.py` | `/health` over HTTP |
 | `tests/test_progress_api.py` | Applications in progress, checklist and guidance, with and without a database |
 | `frontend/e2e/saved.mjs`, `progress.mjs` | The whole story in real browsers, with restarts and failures. See the [README](../../../README.md#check-before-committing) |
@@ -213,7 +221,6 @@ Tests marked `db` use real PostgreSQL, not SQLite or a mock. Each run creates it
 ## Limits
 
 - The history starts when a case is saved. What happened before in the tab is in the case, but not as separate plans.
-- Unused copies of rules are not deleted.
 - Each plan stores its complete result: about 40 kB for a demonstration and 160 kB for a case with real rules, before PostgreSQL compresses it.
 - "Never changed" is a property of the code. Somebody with access to the database can change rows.
 - Applications in progress are part of the case, as JSON. There is no index on them, so no query can find, for example, everything that is overdue.

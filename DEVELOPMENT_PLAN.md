@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. Not started: a dedicated security review and deployment. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. The security, privacy and performance hardening (Phase 11) is implemented and tested locally. Not started: deployment. What it needs is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
 
 **Priority now:** a complete, fully working application. Optional refinements come after that.
 
@@ -27,6 +27,7 @@ The engine comes before the UI and the AI: it is the riskiest and most distincti
 | 8. Replanning | Recovered/refused changes the plan | 6 | Must |
 | 9. AI extraction | Description to checklist | 6 | Must |
 | 10. Demo polish | Reliable demo | all | Must |
+| 11. Hardening | Fit for a public server, apart from the server itself | 5, 6, 9 | Must |
 
 If time runs short, cut in this order: plan diff animation, route comparison, user-reported requirements, number of documents covered. Never cut source verification, user confirmation or the blocked reasons.
 
@@ -218,6 +219,24 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md). Database: [bac
 - [ ] Accessibility check and clean-machine setup test
 
 **Done when:** the demo runs start to finish twice in a row from a fresh database.
+
+## Phase 11: Security, privacy and performance hardening
+
+Added on 29 December 2026, after Phase 8 and before the rest of Phase 10.
+
+- [x] Audit and threat model, with findings by severity: [SECURITY.md](SECURITY.md)
+- [x] Protection headers for pages and API, tested on the production build
+- [x] Limits for each address and for all together. One visitor cannot occupy the server
+- [x] Health, readiness, and a request log without personal data
+- [x] Clean-up by the server itself or as a daily command
+- [x] Backup, trial restore, and a database role with few rights
+- [x] Attacks and automatic accessibility checks in a real browser
+- [x] Measurements, and an honest limit for the size of problems: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
+- [x] Requirements for a public server: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- [ ] At deployment: HTTPS, proxy, database role, clean-up, encrypted backups, privacy notice
+- [ ] Alerts for vulnerable dependencies on GitHub (a setting of the owner)
+
+**Done when:** `python -m app.check_production` finds nothing to fix on the server, and the list "Before the first visitor" is ticked off.
 
 ## Main risks
 

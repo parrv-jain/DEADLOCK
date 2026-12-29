@@ -1,5 +1,7 @@
 """Connects requests to the engine. No planning decisions are made here."""
 
+import logging
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
@@ -42,6 +44,7 @@ from app.services.checklist import make_checklist
 from app.services.errors import Busy, FieldProblem, InvalidCase
 from app.services.events import apply_event
 
+logger = logging.getLogger("deadlock.plan")
 SECONDS_TO_WAIT_FOR_A_SLOT = 5
 
 
@@ -135,14 +138,24 @@ def _plan(
     most = get_settings().solver_time_limit_seconds
     weights = Weights(**preferences.weights.model_dump())
     options = PlanOptions(time_limit_seconds=min(time_limit or most, most), weights=weights)
+    started = time.perf_counter()
     with _readable_errors():
-        return make_plan(
+        result = make_plan(
             rules.rule_set,
             progress.engine_case(case, rules.rule_set, day),
             preferences.objective,
             options=options,
             **_context(rules),
         )
+    # How the solver did, and nothing about whose documents these are.
+    logger.info(
+        "outcome=%s solver=%s objective=%s ms=%d",
+        result.outcome,
+        result.plan.solver.status if result.plan else "-",
+        preferences.objective,
+        round((time.perf_counter() - started) * 1000),
+    )
+    return result
 
 
 @lru_cache

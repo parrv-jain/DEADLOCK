@@ -1,5 +1,6 @@
 """One error format for every failure. Clients never see stack traces, paths or their own input."""
 
+import asyncio
 import logging
 import traceback
 
@@ -16,8 +17,10 @@ logger = logging.getLogger("deadlock.api")
 HTTP_ERRORS = {
     404: ("not_found", "There is nothing at this address."),
     405: ("method_not_allowed", "This address does not support that method."),
+    408: ("request_too_slow", "The request did not arrive in time."),
     413: ("request_too_large", "The request is too large."),
 }
+SECONDS_TO_ARRIVE = 15
 # Parts of an error location that say where the value was, not which field it was.
 LOCATIONS = {"body", "query", "path"}
 
@@ -67,7 +70,8 @@ def _field(location: tuple[int | str, ...]) -> str | None:
 
 
 class RequestGuard:
-    """Limits the size of a request, and turns any unexpected error into a plain 500."""
+    """Limits the size of a request and how slowly it may arrive, and turns any unexpected error
+    into a plain 500."""
 
     def __init__(self, app: ASGIApp, max_bytes: int) -> None:
         self.app = app
@@ -83,12 +87,21 @@ class RequestGuard:
             return
 
         received = 0
+        arrived = False
         started = False
+        latest = asyncio.get_running_loop().time() + SECONDS_TO_ARRIVE
 
         async def limited_receive() -> Message:
             """Also covers requests that do not announce their size."""
-            nonlocal received
-            message = await receive()
+            nonlocal received, arrived
+            if arrived:  # Now it waits for the end of the connection, however long that takes.
+                return await receive()
+            try:
+                async with asyncio.timeout_at(latest):
+                    message = await receive()
+            except TimeoutError:
+                raise HTTPException(408, headers={"Connection": "close"}) from None
+            arrived = not message.get("more_body", False)
             received += len(message.get("body", b""))
             if received > self.max_bytes:
                 raise HTTPException(413)

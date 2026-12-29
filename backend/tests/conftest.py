@@ -6,6 +6,7 @@ import pytest
 from disposable import disposable_database, migrate, wipe
 from sqlalchemy import Engine
 
+from app.api.traffic import Traffic, get_traffic
 from app.config import get_settings
 from app.db.base import Base
 from app.db.session import Database, build_engine
@@ -20,6 +21,18 @@ def no_ai_service():
     app.dependency_overrides[get_assistant] = lambda: without_key
     yield
     app.dependency_overrides.pop(get_assistant, None)
+
+
+@pytest.fixture(autouse=True)
+def no_traffic_limits():
+    """All tests share one address and one minute. test_traffic.py tests the limits."""
+    many = {"reads_per_minute": 10**6, "plans_per_minute": 10**6, "changes_per_hour": 10**6,
+            "ai_requests_per_client_minute": 10**6, "ai_requests_per_client_day": 10**6,
+            "ai_max_concurrent": 10}  # fmt: skip
+    unlimited = Traffic(get_settings().model_copy(update=many))
+    app.dependency_overrides[get_traffic] = lambda: unlimited
+    yield
+    app.dependency_overrides.pop(get_traffic, None)
 
 
 @pytest.fixture(scope="session")

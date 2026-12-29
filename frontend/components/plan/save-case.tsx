@@ -96,10 +96,15 @@ export function SaveTerms({ days }: { days: number }) {
             progress and since when, refusals, recovered documents, fees, visits
             and days
           </li>
+          <li>When you saved the case and when you last used it</li>
         </ul>
         <p className="mt-1">
           No name, no contact details, no ID or application numbers, no scans, and nothing that
           you described in your own words.
+        </p>
+        <p className="mt-1">
+          We keep this only so that you can come back to your plan. We do not
+          use it for anything else.
         </p>
       </div>
       <div>
@@ -108,14 +113,15 @@ export function SaveTerms({ days }: { days: number }) {
           Only this browser, by means of a cookie. That includes everybody who
           uses it, so be careful on a shared computer. If you delete the cookies
           of this site, or change to another device,{" "}
-          <strong>nobody can open the case again</strong>, not even we.
+          <strong>nobody can open the case again</strong>, and we cannot bring
+          it back for you. Whoever runs the database can read what is stored.
         </p>
       </div>
       <div>
         <h3 className="font-bold">For how long</h3>
         <p>
-          Until you delete it, or until {count(days, "day")} after you last used
-          it. Backups of the database may keep a copy for longer.
+          Until you delete it under “My cases”, or until {count(days, "day")}{" "}
+          after you last used it. Backups of the database may keep a copy for longer.
         </p>
       </div>
     </div>
