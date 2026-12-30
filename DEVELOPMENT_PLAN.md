@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. The security, privacy and performance hardening (Phase 11) is implemented and tested locally. Not started: deployment. What it needs is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. Hardening (Phase 11), automatic checks and the preparation of a server (Phase 12) are done. Phase 13 makes the release candidate `v1.0.0-rc.1`. Not started: deployment, which a teammate does with [docs/HANDOVER.md](docs/HANDOVER.md). Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
 
 **Priority now:** a complete, fully working application. Optional refinements come after that.
 
@@ -28,6 +28,8 @@ The engine comes before the UI and the AI: it is the riskiest and most distincti
 | 9. AI extraction | Description to checklist | 6 | Must |
 | 10. Demo polish | Reliable demo | all | Must |
 | 11. Hardening | Fit for a public server, apart from the server itself | 5, 6, 9 | Must |
+| 12. CI/CD | Automatic checks, and everything a server needs | 11 | Must |
+| 13. Release | `main` and a tag that can be deployed | 12 | Must |
 
 If time runs short, cut in this order: plan diff animation, route comparison, user-reported requirements, number of documents covered. Never cut source verification, user confirmation or the blocked reasons.
 
@@ -213,10 +215,12 @@ Contract: [backend/app/api/README.md](backend/app/api/README.md). Database: [bac
 
 ## Phase 10: Demo polish
 
-- [ ] Seeded demo: disaster, deadlock, route found, refusal, replan
-- [ ] Rehearsed path that works without internet or the LLM
-- [ ] Disclaimer: guidance, not legal advice; offices make the final decision
-- [ ] Accessibility check and clean-machine setup test
+- [x] Seeded demo: disaster, deadlock, route found, refusal, replan
+- [x] A path that needs no AI service. Once built, the app asks no other website for anything
+- [ ] Rehearsed by the people who present it
+- [x] Disclaimer: guidance, not legal advice; offices make the final decision
+- [x] Automatic accessibility checks, and setup from a clean clone
+- [ ] Tried with a screen reader by a person
 
 **Done when:** the demo runs start to finish twice in a row from a fresh database.
 
@@ -253,13 +257,12 @@ Added on 30 December 2026. A teammate does the actual deployment; this phase pre
 
 ## Phase 13: Final integration and release
 
-Not started. Needs the user's approval for each step.
-
-- [ ] `develop` into `main` by pull request, with all checks green
-- [ ] The open points of Phase 10
-- [ ] Release tag and GitHub release: [procedure](docs/CI.md#release-by-hand)
-- [ ] Repository public, branches protected
+- [x] Final integration tests
+- [x] Version, and a handover that fits the computer the teammate works on
+- `develop` into `main`, the tag `v1.0.0-rc.1` and the prerelease: [procedure](docs/CI.md#release-by-hand). Whether they are done is recorded on GitHub, not here
 - [ ] Deployment by the teammate, from the tag
+- [ ] Findings from the server corrected, then `v1.0.0`
+- [ ] Later, if the owners want it: repository public, branches protected
 
 **Done when:** the tag exists, and the teammate has everything needed to deploy it.
 

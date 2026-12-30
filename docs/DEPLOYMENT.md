@@ -4,7 +4,7 @@ How to run DEADLOCK on one public Linux server. For the person who does it. Star
 
 **Nothing has been deployed.** No server, domain, public certificate or scheduled job exists. The containers, the proxy and every `deadlock.sh` command below run in GitHub Actions on a machine that is thrown away, with `localhost` as the address and a certificate of Caddy's own ([trial.sh](../deploy/trial.sh)). Never tried: a public domain, its certificate, a firewall, visitors from the internet, and a copy of backups elsewhere.
 
-Windows is for development ([README](../README.md#setup-windows)). Everything here is for Linux.
+Windows is for development ([README](../README.md#setup-windows)). Everything here is for Linux. From a Windows computer, sign in to the server with `ssh` and run the commands there.
 
 ## What runs
 
@@ -28,13 +28,13 @@ Close every other port except the one for signing in. **Use the provider's firew
 
 ## 2. Get the release
 
-Use the release tag, or `main` if there is none yet. Never a feature branch.
+Use a release tag, now `v1.0.0-rc.1`. Never a feature branch.
 
 ```bash
 sudo install -d -o "$USER" /srv/deadlock
 git clone git@github.com:parrv-jain/DEADLOCK.git /srv/deadlock
 cd /srv/deadlock
-git checkout <release tag>
+git checkout v1.0.0-rc.1
 cd deploy
 ```
 
