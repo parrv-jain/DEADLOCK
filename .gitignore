@@ -20,6 +20,11 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
+# Server
+deploy/.releases
+*.dump
+*.dump.age
+
 # Local database and logs
 pgdata/
 *.log

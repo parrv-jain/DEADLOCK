@@ -1,0 +1,214 @@
+# Every check that the project has, on clean Linux machines. Guide: docs/CI.md
+# It needs no secret and has no access to any server, so it is safe for code of a pull request.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes the older run pointless, except on develop and main.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Only for the database that exists during one job.
+  DATABASE_URL: postgresql+psycopg://postgres:only-for-ci@localhost:5432/postgres
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ""
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/backend
+      - name: Lint
+        run: python -m ruff check .
+      - name: Format
+        run: python -m ruff format --check .
+      - name: Rule files
+        run: python -m app.rules
+      - name: Tests without a database
+        run: python -m pytest -q -m "not db" -rs --durations=5
+
+  api-contract:
+    name: API contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/backend
+      - name: Generate the specification, the examples and the frontend types again
+        working-directory: backend
+        run: python -m app.export_openapi
+      - name: They must be the ones in the repository
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git --no-pager diff --stat
+            echo "::error::Generated files are out of date. Run 'python -m app.export_openapi' in backend and commit the result."
+            exit 1
+          fi
+
+  database:
+    name: PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_PASSWORD: only-for-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/backend
+      - name: Tools of the same version as the server, for backups
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install --yes --no-install-recommends postgresql-client-17 > /dev/null
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Set the server up as docs/DEPLOYMENT.md says
+        env:
+          PGPASSWORD: only-for-ci
+        run: |
+          pg_dump --version
+          psql --host localhost --username postgres --quiet --set ON_ERROR_STOP=1 \
+            --command "ALTER SYSTEM SET log_error_verbosity = 'terse'" \
+            --command "ALTER SYSTEM SET log_parameter_max_length = 0" \
+            --command "ALTER SYSTEM SET log_parameter_max_length_on_error = 0" \
+            --command "SELECT pg_reload_conf()"
+      - name: Migrations, up, compared with the models, down and up again
+        run: |
+          python -m alembic upgrade head
+          python -m alembic check
+          python -m alembic downgrade base
+          python -m alembic upgrade head
+      - name: Tests with a database, none left out
+        run: |
+          set -o pipefail
+          python -m pytest -q -m db -rs --durations=5 | tee /tmp/tests.txt
+          if tail -n 1 /tmp/tests.txt | grep --quiet skipped; then
+            echo "::error::A test with a database was skipped."
+            exit 1
+          fi
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Production build, with its scripts pinned
+        env:
+          NEXT_PUBLIC_API_URL: same-origin
+          API_PROXY_URL: http://127.0.0.1:8000
+        run: npm run build
+
+  browser:
+    name: Browser (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: planning
+            walkthroughs: run describe same-day real-rules
+          - name: saved cases, applications, attacks
+            walkthroughs: saved progress security
+    services:
+      postgres:
+        image: postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_PASSWORD: only-for-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/backend
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Walkthroughs on the production build, with the recorded AI answer
+        working-directory: frontend
+        env:
+          PYTHON: python
+        run: node e2e/all.mjs ${{ matrix.walkthroughs }}
+      - name: Keep what helps to find the reason. Everything in it is fictional
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-${{ strategy.job-index }}
+          path: |
+            frontend/e2e/logs/
+            frontend/e2e/screenshots/*failed*
+          retention-days: 3
+          if-no-files-found: ignore
+
+  containers:
+    name: Containers and proxy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/package.json
+      - name: Check the scripts
+        run: shellcheck deploy/*.sh backend/ops/*.sh
+      - name: Install, use, back up, restore, update and roll back, as on a server
+        run: deploy/trial.sh

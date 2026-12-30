@@ -1,0 +1,91 @@
+# Synthetic test data, not a real rule. Loops A-B and C-D are separate. DOC_E is behind the first, DOC_F behind neither.
+dataset: synthetic
+items:
+  - {id: DOC_A, name: DOC_A, kind: document, form: original}
+  - {id: DOC_B, name: DOC_B, kind: document, form: original}
+  - {id: DOC_C, name: DOC_C, kind: document, form: original}
+  - {id: DOC_D, name: DOC_D, kind: document, form: original}
+  - {id: DOC_E, name: DOC_E, kind: document, form: original}
+  - {id: DOC_F, name: DOC_F, kind: document, form: original}
+rules:
+  - id: a
+    title: Synthetic a
+    obtains: DOC_A
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_B]
+    sources: &sources
+      - url: https://example.invalid/synthetic
+        title: Synthetic source
+        wording: Synthetic wording for tests
+        checked_on: 2026-01-01
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: b
+    title: Synthetic b
+    obtains: DOC_B
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A]
+    sources: *sources
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: c
+    title: Synthetic c
+    obtains: DOC_C
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_D]
+    sources: *sources
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: d
+    title: Synthetic d
+    obtains: DOC_D
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_C]
+    sources: *sources
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: e
+    title: Synthetic e
+    obtains: DOC_E
+    jurisdiction: national
+    office: Office A
+    requires:
+      - items: [DOC_A]
+    sources: *sources
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified
+  - id: f
+    title: Synthetic f
+    obtains: DOC_F
+    jurisdiction: national
+    office: Office A
+    requires: []
+    sources: *sources
+    fee: {paise: 1000, basis: estimate}
+    duration: {days: 1, basis: estimate}
+    visits: {count: 1, basis: estimate}
+    verified_by: Test
+    status: verified

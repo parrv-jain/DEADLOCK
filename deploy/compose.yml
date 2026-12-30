@@ -1,0 +1,148 @@
+# DEADLOCK on one Linux server. Use it through deadlock.sh: see docs/DEPLOYMENT.md.
+#
+#   internet -> proxy (443) -> /api/ -> backend -> database
+#                           -> /     -> frontend
+#
+# Only the proxy has ports on the server. Settings come from deploy/.env.
+name: deadlock
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+
+services:
+  proxy:
+    <<: *service
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    tmpfs: [/config]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    networks: [edge]
+    depends_on:
+      backend: {condition: service_healthy}
+      frontend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  frontend:
+    <<: *service
+    image: deadlock-frontend:${RELEASE:-local}
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    tmpfs: [/tmp, "/srv/website/.next/cache:uid=1000,gid=1000"]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 768m
+    networks: [edge]
+
+  backend:
+    <<: *service
+    image: deadlock-backend:${RELEASE:-local}
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: server
+    # Never add replicas: the limits are counted in the memory of one process.
+    environment:
+      DATABASE_URL: postgresql+psycopg://deadlock_app:${APP_PASSWORD:?Run ./deadlock.sh init}@database:5432/${DATABASE_NAME:-deadlock}
+      # The address of the website. https:// also switches on Secure cookies and HTTPS headers.
+      CORS_ORIGINS: https://${SITE_ADDRESS}
+      TRUSTED_PROXY_HOPS: "1"
+      SESSION_RETENTION_DAYS: ${SESSION_RETENTION_DAYS:-30}
+      SESSIONS_PER_BROWSER: ${SESSIONS_PER_BROWSER:-20}
+      CLEANUP_EVERY_HOURS: ${CLEANUP_EVERY_HOURS:-24}
+      READS_PER_MINUTE: ${READS_PER_MINUTE:-300}
+      PLANS_PER_MINUTE: ${PLANS_PER_MINUTE:-60}
+      CHANGES_PER_HOUR: ${CHANGES_PER_HOUR:-300}
+      MAX_CONCURRENT_PLANS: ${MAX_CONCURRENT_PLANS:-2}
+      SOLVER_TIME_LIMIT_SECONDS: ${SOLVER_TIME_LIMIT_SECONDS:-10}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      # Not a setting here: real people must not be described until the terms were reviewed.
+      AI_REAL_CASES: "false"
+    tmpfs: [/tmp]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 1g
+    networks: [edge, data]
+    depends_on:
+      database: {condition: service_healthy}
+    stop_grace_period: 40s
+
+  database:
+    <<: *service
+    image: postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    # Private values stay out of its log. See docs/DEPLOYMENT.md.
+    command:
+      - postgres
+      - -clog_error_verbosity=terse
+      - -clog_min_error_statement=panic
+      - -clog_parameter_max_length=0
+      - -clog_parameter_max_length_on_error=0
+    environment:
+      POSTGRES_DB: deadlock
+      POSTGRES_USER: deadlock_owner
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD:?Run ./deadlock.sh init}
+    volumes: ["database:/var/lib/postgresql/data"]
+    shm_size: 128m
+    networks: [data]
+    healthcheck:
+      # Over TCP, because the first start runs a temporary server that has none.
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, deadlock_owner, -d, deadlock]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    stop_grace_period: 60s
+
+  # Only started by deadlock.sh, for one command at a time, as the owner of the database.
+  tools:
+    <<: *service
+    profiles: [tools]
+    restart: "no"
+    image: deadlock-tools:${RELEASE:-local}
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: tools
+    environment:
+      DATABASE_URL: postgresql+psycopg://deadlock_owner:${OWNER_PASSWORD}@database:5432/${DATABASE_NAME:-deadlock}
+      # The same for psql.
+      PGHOST: database
+      PGUSER: deadlock_owner
+      PGPASSWORD: ${OWNER_PASSWORD}
+      PGDATABASE: ${DATABASE_NAME:-deadlock}
+      APP_PASSWORD: ${APP_PASSWORD}
+      BACKUP_RECIPIENT: ${BACKUP_RECIPIENT:-}
+      BACKUP_DAYS: ${BACKUP_DAYS:-7}
+    volumes: ["${BACKUP_FOLDER:-/var/backups/deadlock}:/backups"]
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    networks: [data]
+    depends_on:
+      database: {condition: service_healthy}
+
+networks:
+  # With IPv6, because otherwise all visitors who use it would share one address, and so one limit.
+  edge: {enable_ipv6: true}
+  # No way to the internet from here, and none in.
+  data: {internal: true}
+
+volumes:
+  # All saved cases. `docker compose down` keeps it, `docker compose down -v` destroys it.
+  database: {}
+  certificates: {}

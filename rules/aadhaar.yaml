@@ -1,0 +1,621 @@
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# A card, copy or e-Aadhaar that shows all 12 digits counts as knowing the number. A masked one never does, and
+# neither does a printout from a centre, because no official page says how many digits it shows.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
+dataset: official
+rules:
+  - id: aadhaar_retrieve_number
+    title: Retrieve a lost Aadhaar number online
+    obtains: AADHAAR_NUMBER_KNOWN
+    jurisdiction: national
+    office: UIDAI (online)
+    apply_by: [online]
+    application_url: https://myaadhaar.uidai.gov.in/retrieve-eid-uid
+    application_page: form
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires:
+      - purpose: Receive the one-time password
+        items: [AADHAAR_LINKED_MOBILE]
+    sources:
+      - url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: Lost or forgotten Aadhaar number, online
+        wording: >-
+          enter full name as in Aadhaar, mobile number/email linked with Aadhaar and Captcha, followed by OTP.
+          After mobile OTP based authentication, the Aadhaar number/EID as per request will be sent through SMS
+          to the linked mobile number. This service is free of cost.
+        supports: [result, eligibility, requires, fee, procedure]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration:
+      days: 1
+      basis: estimate
+      note: The number is sent by SMS after the one-time password. UIDAI states no waiting time.
+    visits: {count: 0, basis: estimate, note: Everything happens online. The page names no visit.}
+    instructions:
+      - Open the "Retrieve Aadhaar Number / EID" page on the myAadhaar website.
+      - Enter your name as it is in Aadhaar and the linked mobile number.
+      - Confirm with the one-time password. The number arrives by SMS.
+    limitations:
+      - Your mobile number must already be linked with Aadhaar.
+    review_notes:
+      - UIDAI states no waiting time. The one day is our estimate. Please accept it, or ask 1947 how long the SMS takes.
+      - The page mentions a linked email address too, but says that the number is sent to the mobile. This rule asks for the mobile.
+      - The new test version of the service also asks for the date of birth.
+    recommendation:
+      grade: B
+      reason: Requirements and fee are official. Only the time is our own estimate, which you can accept or have confirmed.
+    status: review_ready
+
+  - id: aadhaar_retrieve_by_phone
+    title: Find a lost Aadhaar number by calling 1947
+    obtains: AADHAAR_NUMBER_KNOWN
+    jurisdiction: national
+    office: UIDAI helpline 1947
+    apply_by: [phone]
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires: []
+    sources:
+      - url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: Lost or forgotten Aadhaar number, option 2
+        wording: >-
+          Stage 1 Call 1947 (Toll-free) Provide Demographics details required by the executive, as per your
+          request If match is found EID will be provided on call by the executive. This service is free of cost.
+          Stage 2 (IVRS) Call 1947 again. [...] Provide the available EID number of the Aadhaar generated
+          enrolment to IVRS Provide Date of Birth and PIN code as per the Aadhaar generated enrolment to IVRS If
+          match is found, IVRS shall communicate the Aadhaar number. This service is free of cost.
+        supports: [result, eligibility, requires, fee, procedure]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration:
+      days: 1
+      basis: estimate
+      note: Both steps are phone calls. UIDAI states no waiting time.
+    visits: {count: 0, basis: estimate, note: Both steps are phone calls.}
+    instructions:
+      - Call 1947 and give the details the executive asks for. You get your enrolment number (EID).
+      - Call 1947 again. After choosing a language, press 1 and then 2.
+      - Give the EID, your date of birth and your PIN code. The system reads out the Aadhaar number.
+      - Give these details only to 1947, which you called yourself. Never share a one-time password.
+    limitations:
+      - It works only if the details you give match your enrolment.
+    review_notes:
+      - >-
+        UIDAI does not say which details the executive asks for. If someone cannot answer them, the route fails. Please
+        call 1947 and ask for the list.
+      - UIDAI states no waiting time for either call. The one day is our estimate.
+    recommendation:
+      grade: B
+      reason: The details that the helpline asks for are not published, and the time is our own estimate.
+    status: review_ready
+
+  - id: aadhaar_download
+    title: Download the e-Aadhaar
+    obtains: E_AADHAAR
+    jurisdiction: national
+    office: UIDAI (online)
+    apply_by: [online]
+    application_url: https://myaadhaar.uidai.gov.in/genricDownloadAadhaar
+    application_page: form
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires:
+      - purpose: Identify your Aadhaar record
+        items: [AADHAAR_NUMBER_KNOWN, AADHAAR_ENROLMENT_ID, AADHAAR_CARD, AADHAAR_CARD_COPY]
+      - purpose: Receive the one-time password
+        items: [AADHAAR_LINKED_MOBILE]
+    sources:
+      - url: https://uidai.gov.in/en/my-aadhaar
+        title: My Aadhaar, UIDAI
+        authority: Unique Identification Authority of India
+        section: Download or Order Card
+        wording: Download Aadhaar Get your Aadhaar instantly Mobile OTP is required Free
+        supports: [result, eligibility, requires, fee, duration]
+        accessed_on: 2026-12-29
+      - url: https://myaadhaar.uidai.gov.in/genricDownloadAadhaar
+        title: eAadhaar Download, myAadhaar
+        authority: Unique Identification Authority of India
+        section: Form and frequently asked questions
+        wording: >-
+          Select 12 digit Aadhaar Number /16 digit Virtual ID (VID) Number / 28 digit Enrolment ID (EID) Number /
+          28 digit Service ID (SID) Number. [...] As per Aadhaar Act, e-Aadhaar is equally valid like Physical
+          Copy of Aadhaar for all purposes.
+        supports: [result, requires, procedure]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration: {days: 0, immediate: true, basis: official}
+    visits: {count: 0, basis: estimate, note: Everything happens online. The page names no visit.}
+    instructions:
+      - Open the eAadhaar download page on the myAadhaar website.
+      - Enter your Aadhaar number or enrolment number and the one-time password sent to your linked mobile.
+      - Save the PDF. The page explains its password.
+    limitations:
+      - Without a linked mobile number, use an Aadhaar centre or order the PVC card.
+      - Do not choose "Masked Aadhaar" if you need the number later. It shows only the last four digits.
+    recommendation:
+      grade: A
+      reason: >-
+        Requirements, fee and time are all stated on current UIDAI pages, and they agree. "No visit" follows from the
+        service being online.
+    status: review_ready
+
+  - id: aadhaar_print_at_centre
+    title: Get your Aadhaar printed at a centre, with a fingerprint or iris scan
+    obtains: AADHAAR_CENTRE_PRINTOUT
+    jurisdiction: national
+    office: Aadhaar enrolment centre
+    apply_by: [in_person]
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires: []
+    sources:
+      - url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: Lost or forgotten Aadhaar number, option 1
+        wording: >-
+          Provide the following mandatory information: Name, gender, district or PIN code as per the Aadhaar
+          generated enrolment. [...] Please provide Biometric authentication using single fingerprint or single
+          iris (RD device). If match is found, operator will provide printout of the e-Aadhaar letter. Operator
+          can charge Rs.30/- for providing this service.
+        supports: [result, eligibility, requires, fee, procedure]
+        accessed_on: 2026-12-29
+      - url: https://uidai.gov.in/en/aadhaar-seva-kendra
+        title: Aadhaar Seva Kendra, UIDAI
+        authority: Unique Identification Authority of India
+        section: Charges, item 4 (UIDAI's own centres)
+        wording: "Download Aadhaar & Coloured Print: ₹40"
+        supports: [fee]
+        accessed_on: 2026-12-29
+    fee:
+      paise: 4000
+      lowest_paise: 3000
+      basis: official
+      note: UIDAI states Rs 30 for enrolment centres and Rs 40 for its own Aadhaar Seva Kendras.
+    duration:
+      days: 1
+      basis: estimate
+      note: The operator hands over the printout. UIDAI states no waiting time.
+    visits:
+      count: 1
+      basis: estimate
+      note: The holder must come in person for the scan. UIDAI does not say how many visits it takes.
+    instructions:
+      - Go to an Aadhaar centre yourself. Nobody can go for you, because of the scan.
+      - Give your name, gender, and district or PIN code. Your Aadhaar number helps if you know it.
+      - Give one fingerprint or iris scan and take the printed e-Aadhaar.
+    limitations:
+      - It works only if the scan matches. If several records match, the operator asks for more details.
+      - >-
+        Look at the printout before you leave. If it shows only the last four digits, it is a masked copy and does not
+        tell you your number.
+    conflicts:
+      - UIDAI's FAQ says Rs 30 and its Aadhaar Seva Kendra page says Rs 40. The rule records both, and a plan counts Rs 40.
+      - >-
+        The Aadhaar Seva Kendra page and another FAQ answer say that you must give the Aadhaar number. The answer about a
+        forgotten number asks only for name, gender, district or PIN code, and the scan, at an enrolment centre.
+    review_notes:
+      - >-
+        No official page says whether the printout shows all 12 digits or a masked number. UIDAI offers it as a way to
+        find a forgotten number, which suggests all 12, but that is an inference. No later step therefore treats it as
+        knowing the number. Please ask a centre or 1947.
+      - Please confirm that a centre prints without the Aadhaar number, and whether the charge is Rs 30 or Rs 40.
+      - UIDAI states no waiting time. The one day is our estimate.
+    recommendation:
+      grade: B
+      reason: >-
+        Whether the number is shown in full, whether it must be known already, and the exact charge need confirmation.
+    status: review_ready
+
+  - id: aadhaar_order_pvc_card
+    title: Order an Aadhaar PVC card
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: UIDAI (online, delivered by post)
+    apply_by: [online]
+    application_url: https://myaadhaar.uidai.gov.in/genricPVC
+    application_page: form
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+      - {fact: AADHAAR_ADDRESS_GETS_POST, equals: true}
+    requires:
+      - purpose: Identify your Aadhaar record
+        items: [AADHAAR_NUMBER_KNOWN, AADHAAR_ENROLMENT_ID, E_AADHAAR, AADHAAR_CARD_COPY]
+      - purpose: Receive the one-time password
+        items: [WORKING_MOBILE, AADHAAR_LINKED_MOBILE]
+    sources:
+      - url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: Aadhaar letter not received or lost
+        wording: >-
+          You may also order Aadhaar PVC card from https://myaadhaar.uidai.gov.in/genricPVC by providing Aadhaar
+          number or Enrolment ID along with date and timestamp. This service can be availed of even if your mobile
+          number is not linked with your Aadhaar. In such case, you can order PVC card by providing any mobile
+          number to receive OTP for verification. The PVC card will be dispatched to the address which was
+          provided at the time of enrolment.
+        supports: [result, eligibility, requires, procedure]
+        accessed_on: 2026-12-29
+      - url: https://myaadhaarbeta.uidai.gov.in/pvc/en
+        title: Order Aadhaar PVC Card, myAadhaar (beta)
+        authority: Unique Identification Authority of India
+        section: Top of the page
+        wording: 75 Fee Up to 30 days
+        supports: [fee, duration]
+        accessed_on: 2026-12-29
+      - url: https://uidai.gov.in/en/my-aadhaar
+        title: My Aadhaar, UIDAI
+        authority: Unique Identification Authority of India
+        section: Download or Order Card
+        wording: Order Online PVC card Durable, easy-to-carry mode of Aadhaar Mobile OTP is required ₹ 75 fee
+        supports: [fee, requires]
+        accessed_on: 2026-12-29
+      - url: https://backend.uidai.gov.in/get/files/media/document/2026-11/UIDAI-Citizens-Charter-2026.pdf
+        title: Citizen's Charter 2026, UIDAI
+        authority: Unique Identification Authority of India
+        section: 6.3, item 3 (table)
+        wording: >-
+          On receipt of successful request from the Aadhaar Number Holder, Aadhaar PVC card is delivered normally within
+          10 working days (excluding day of raising request) through Speed post services of India Post at the address
+          registered with UIDAI.
+        supports: [result, duration]
+        accessed_on: 2026-12-29
+    fee: {paise: 7500, basis: official}
+    duration:
+      days: 30
+      basis: official
+      note: The order page says up to 30 days. UIDAI's Citizen's Charter names 10 working days as the normal time.
+    visits: {count: 0, basis: estimate, note: The order is online and the card comes by post.}
+    instructions:
+      - Open "Order Aadhaar PVC Card" on the myAadhaar website.
+      - Enter your Aadhaar number or enrolment number. If your mobile is not linked, choose that option and enter another one.
+      - Confirm with the one-time password and pay the fee.
+    limitations:
+      - The card goes by post to the address in your Aadhaar record. Order it only if you can receive post there.
+      - With an enrolment number, you need all 28 digits, including the date and time on the slip.
+    conflicts:
+      - UIDAI's order page and My Aadhaar page say Rs 75. An older FAQ answer still says Rs 50. The rule follows the page where you pay.
+      - >-
+        The order page gives a limit, up to 30 days. The Citizen's Charter 2026 gives a normal time, 10 working days for
+        95% of orders. Both can be true. The rule counts 30.
+    recommendation:
+      grade: A
+      reason: >-
+        Requirements, fee and time are stated on current UIDAI pages. Where values differ, a plan counts the higher fee
+        and the longer time. It is offered only to people who can receive post at the address in their record.
+    status: review_ready
+
+  - id: aadhaar_update_mobile
+    title: Link a new mobile number with Aadhaar
+    obtains: AADHAAR_LINKED_MOBILE
+    jurisdiction: national
+    office: Aadhaar enrolment centre, or a postman
+    apply_by: [in_person]
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires:
+      - purpose: The new mobile number
+        items: [WORKING_MOBILE]
+      - purpose: Identify your Aadhaar record
+        items: [AADHAAR_NUMBER_KNOWN, E_AADHAAR, AADHAAR_CARD, AADHAAR_CARD_COPY, AADHAAR_CENTRE_PRINTOUT]
+    sources:
+      - url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: I have lost my mobile number
+        wording: >-
+          You can update your mobile number in Aadhaar by visiting any of the Aadhaar Enrolment Centre or through
+          postman, for which no document or old mobile number is required. Mobile update is not permitted through
+          online mode.
+        supports: [result, eligibility, requires, procedure]
+        accessed_on: 2026-12-29
+      - url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: Time for an update
+        wording: >-
+          Normally 90% of the update request is completed within 30 days. [...] Updating Aadhaar details typically takes
+          30 to 90 days, depending on the type of update and verification process.
+        supports: [duration]
+        accessed_on: 2026-12-29
+      - url: https://backend.uidai.gov.in/get/files/media/document/2026-11/UIDAI-Citizens-Charter-2026.pdf
+        title: Citizen's Charter 2026, UIDAI
+        authority: Unique Identification Authority of India
+        section: 6.4, item 1 e (table)
+        wording: Change in mobile number/ email id Normally up to 7 days from the date of request.
+        supports: [duration]
+        accessed_on: 2026-12-29
+      - url: https://uidai.gov.in/en/aadhaar-seva-kendra
+        title: Aadhaar Seva Kendra, UIDAI
+        authority: Unique Identification Authority of India
+        section: Charges, item 2
+        wording: >-
+          Demographic update: Update of enrolled name, gender, date of birth, address, mobile number or email
+          address, or any combination of the same (i) If done at the same time with biometric update: Free (ii) If
+          done separately: ₹75
+        supports: [fee]
+        accessed_on: 2026-12-29
+    fee: {paise: 7500, basis: official, note: Free if done together with a biometric update.}
+    duration:
+      days: 30
+      basis: official
+      note: >-
+        UIDAI's standard for updates of any kind, met for 90%. Its charter gives mobile numbers a shorter one, 7 days
+        for 95%. A plan counts the longer.
+    visits:
+      count: 1
+      basis: estimate
+      note: One trip to a centre. A postman can also do it. UIDAI does not say how many visits it takes.
+    instructions:
+      - Go to an Aadhaar centre, or ask your post office about the service through a postman.
+      - Say that you want to link a new mobile number. You need no document and not the old number.
+    conflicts:
+      - >-
+        Three official times. The FAQ says 30 days for 90% of updates, and 30 to 90 days "depending on the type of
+        update". The Citizen's Charter 2026 lists each type: a mobile number up to 7 days, a name, address or gender 15
+        to 30, and 90 only for a date of birth that needs deactivation. The rule counts 30, not 7.
+    review_notes:
+      - >-
+        The FAQ does not say which updates take up to 90 days. The charter suggests that mobile numbers do not. Please
+        confirm the time for a mobile number with 1947.
+      - >-
+        The page says that no document is needed, but not whether you must know your Aadhaar number. The rule asks for
+        something that identifies your record, to be careful. A printout from a centre is accepted for this, although
+        it may be masked.
+    recommendation:
+      grade: B
+      reason: Whether the Aadhaar number is needed is not stated, and the FAQ's time of up to 90 days is not limited to other updates.
+    status: review_ready
+
+  - id: aadhaar_enrol_adult
+    title: Enrol for Aadhaar for the first time (age 18 or above)
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: Aadhaar enrolment centre
+    apply_by: [in_person]
+    eligibility:
+      - {fact: AGE_YEARS, minimum: 18}
+      - {fact: ENROLLED_FOR_AADHAAR, equals: false}
+    requires:
+      - purpose: Proof of identity
+        items: [PASSPORT, VOTER_ID, E_EPIC, DRIVING_LICENCE, SCHOOL_CERTIFICATE]
+      - purpose: Proof of address
+        items: [PASSPORT, VOTER_ID, E_EPIC, ELECTRICITY_BILL, WATER_BILL, LANDLINE_BILL]
+    sources:
+      - url: https://uidai.gov.in/en/aadhaar-enrolment
+        title: Aadhaar Enrolment, UIDAI
+        authority: Unique Identification Authority of India
+        wording: >-
+          Submission of one valid Proof of Identity (PoI) document and one valid Proof of Address(PoA) document.
+          [...] Aadhaar enrolment is free of cost.
+        supports: [result, eligibility, requires, fee]
+        accessed_on: 2026-12-29
+      - url: https://backend.uidai.gov.in/get/files/media/document/2026-06/List_of_Supporting_Document_for_Aadhaar_Enrolment_and_Update_1.pdf
+        title: List of Acceptable Documents for Enrolment and Update, UIDAI
+        authority: Unique Identification Authority of India
+        section: List III, pages 6 and 7 (table with tick marks)
+        wording: >-
+          List III - Documents that may be presented to evidence Proof of Identity, Address, Relationship or Date
+          of Birth for enrolment for Aadhaar Number of individual eighteen years and above of age
+        supports: [requires, eligibility]
+        accessed_on: 2026-12-29
+      - url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: Time for enrolment, and date of birth
+        wording: >-
+          For Adults age 18+, normally up to 180 days from the date of enrolment. [...] If PDB document is not
+          available, DOB can be recorded as declared or approximate.
+        supports: [duration, requires]
+        accessed_on: 2026-12-29
+      - url: https://backend.uidai.gov.in/get/files/media/document/2026-11/UIDAI-Citizens-Charter-2026.pdf
+        title: Citizen's Charter 2026, UIDAI
+        authority: Unique Identification Authority of India
+        section: 6.2, item 1 (table)
+        wording: "For adults aged 18+, normally up to 90 days from the date of enrolment"
+        supports: [duration]
+        accessed_on: 2026-12-29
+      - &letter_time
+        url: https://backend.uidai.gov.in/get/files/media/document/2026-11/UIDAI-Citizens-Charter-2026.pdf
+        title: Citizen's Charter 2026, UIDAI
+        authority: Unique Identification Authority of India
+        section: 6.3, item 1 (table)
+        wording: >-
+          Normally, within 30 days of Aadhaar Number generation/ update (except mobile & email update), Aadhaar letter is
+          delivered through first class franking mode (untrackable) services of India Post at the address registered with UIDAI.
+        supports: [duration]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration:
+      days: 210
+      post: included
+      basis: estimate
+      note: >-
+        Two stages, added up: up to 180 days until the number exists, then normally 30 days for the letter by post.
+        UIDAI's charter gives 90 days for the first stage.
+    visits:
+      count: 1
+      basis: estimate
+      note: Enrolment takes a photograph, fingerprints and iris scans at a centre. UIDAI does not count visits.
+    instructions:
+      - Find an authorised Aadhaar enrolment centre.
+      - Take your original documents. One document can count for both proofs.
+      - Keep the acknowledgement slip.
+    limitations:
+      - Only for people who have never enrolled. A second enrolment is rejected.
+      - UIDAI accepts more documents than are listed here.
+      - >-
+        Without proof of date of birth, UIDAI records the date you declare. A document such as a passport, school
+        board certificate or birth certificate makes it a verified date.
+      - >-
+        Ration cards are left out on purpose. UIDAI lists them, but not when the issuing authority says the
+        document is not proof of identity or address, and the Delhi food department says exactly that.
+      - Documents must be valid, in the applicant's name, and show the same name and date of birth.
+      - Someone without these documents can enrol through the head of the family. That route is not included yet.
+      - &letter_note The letter comes by ordinary post without tracking. An e-Aadhaar can be downloaded once the number exists.
+    conflicts:
+      - >-
+        For adults, the FAQ says up to 180 days, and the enrolment page also says 180. The Citizen's Charter 2026 says
+        normally up to 90 days. All describe the same stage, so this is a real contradiction. The rule counts 180.
+    review_notes:
+      - Is the current time for adults 90 or 180 days? Please ask 1947. The rule keeps the longer time until then.
+      - Please check the lists of identity and address proofs against the ticks in UIDAI's table. They were read by eye.
+    recommendation:
+      grade: B
+      reason: Two current official times for adults contradict each other, 90 and 180 days.
+    status: review_ready
+
+  - id: aadhaar_enrol_child_under_5
+    title: Enrol a child under 5 for Aadhaar through a parent
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: Aadhaar enrolment centre
+    apply_by: [in_person]
+    eligibility:
+      - {fact: AGE_YEARS, maximum: 4}
+      - {fact: ENROLLED_FOR_AADHAAR, equals: false}
+    requires:
+      - purpose: Proof of relationship and date of birth
+        items: [BIRTH_CERTIFICATE]
+      - purpose: Head of family's Aadhaar
+        items: [PARENT_AADHAAR]
+    sources:
+      - url: https://backend.uidai.gov.in/get/files/media/document/2026-06/List_of_Supporting_Document_for_Aadhaar_Enrolment_and_Update_1.pdf
+        title: List of Acceptable Documents for Enrolment and Update, UIDAI
+        authority: Unique Identification Authority of India
+        section: List I, pages 2 and 3, notes (c) and (d)
+        wording: >-
+          Head of Family (HoF) based enrolment is mandatory for children below five years of age except for
+          children in Child Care Institutions and foreign nationals [...] HoF must have a valid Aadhaar before
+          performing HoF based enrolment [...] Aadhaar number of both the parents is required for HoF based enrolment.
+          In case the child is living with only one parent or living with a legal guardian, the Aadhaar number of only
+          such parent or legal guardian may be given [...] Biometric authentication by one of the parents or the legal
+          guardian is mandatory
+        supports: [result, eligibility, requires, procedure]
+        accessed_on: 2026-12-29
+      - &child_time
+        url: https://uidai.gov.in/en/enrolment-and-update
+        title: Enrolment and Update, frequently asked questions, UIDAI
+        authority: Unique Identification Authority of India
+        section: Time for enrolment
+        wording: For child age-group (0-18 yrs) Normally up to 30 days from the date of enrolment.
+        supports: [duration]
+        accessed_on: 2026-12-29
+      - &child_charter
+        url: https://backend.uidai.gov.in/get/files/media/document/2026-11/UIDAI-Citizens-Charter-2026.pdf
+        title: Citizen's Charter 2026, UIDAI
+        authority: Unique Identification Authority of India
+        section: 6.2, item 1 (table)
+        wording: "For age-group (0-18 yrs), normally up to 30 days from the date of enrolment"
+        supports: [duration]
+        accessed_on: 2026-12-29
+      - *letter_time
+      - &enrolment_free
+        url: https://uidai.gov.in/en/aadhaar-enrolment
+        title: Aadhaar Enrolment, UIDAI
+        authority: Unique Identification Authority of India
+        wording: Aadhaar enrolment is free of cost.
+        supports: [fee]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration: &child_duration
+      days: 60
+      post: included
+      basis: estimate
+      note: Two stages, added up. Normally up to 30 days until the number exists, then normally 30 days for the letter by post.
+    visits: &child_visits
+      count: 1
+      basis: estimate
+      note: The child and a parent go to a centre together. UIDAI does not count visits.
+    instructions:
+      - Take the child and one parent or legal guardian to an Aadhaar enrolment centre.
+      - Take the child's birth certificate.
+    limitations:
+      - A guardianship document or an NRI child's passport can replace the birth certificate. These are not modelled.
+      - *letter_note
+    conflicts: &child_conflicts
+      - >-
+        UIDAI's enrolment page gives a waiting time of 180 days without naming an age. Its FAQ and its Citizen's
+        Charter 2026 name the age: up to 30 days for 0 to 18, and the longer time only for adults. The rule follows
+        these two.
+    review_notes: &child_notes
+      - >-
+        The total of 60 days is our sum of two official stages. UIDAI states no total, and calls both times normal, not
+        guaranteed. Please accept it, or ask 1947 how long it takes until the letter arrives.
+    recommendation: &child_grade
+      grade: B
+      reason: The total time is our own sum, and the enrolment page still shows 180 days without naming an age.
+    status: review_ready
+
+  - id: aadhaar_enrol_child_5_to_17
+    title: Enrol a child aged 5 to 17 for Aadhaar through a parent
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: Aadhaar enrolment centre
+    apply_by: [in_person]
+    eligibility:
+      - {fact: AGE_YEARS, minimum: 5, maximum: 17}
+      - {fact: ENROLLED_FOR_AADHAAR, equals: false}
+    requires:
+      - purpose: Proof of relationship
+        items: [BIRTH_CERTIFICATE, PASSPORT]
+      - purpose: Head of family's Aadhaar
+        items: [PARENT_AADHAAR]
+    sources:
+      - url: https://backend.uidai.gov.in/get/files/media/document/2026-06/List_of_Supporting_Document_for_Aadhaar_Enrolment_and_Update_1.pdf
+        title: List of Acceptable Documents for Enrolment and Update, UIDAI
+        authority: Unique Identification Authority of India
+        section: List II, pages 4 and 5 (table with tick marks), notes (c) and (d)
+        wording: >-
+          Individuals aged 5 years and above and less than 18 years of age are encouraged to enrol through Head of
+          Family based enrolment. However, if HoF or Proof of Relationship document is not available, such
+          individual may enrol through document-based enrolment using PoI, PoA and PDB documents [...] Aadhaar
+          number of both the parents is required for HoF based enrolment.
+        supports: [result, eligibility, requires, procedure]
+        accessed_on: 2026-12-29
+      - *child_time
+      - *child_charter
+      - *letter_time
+      - *enrolment_free
+    fee: {paise: 0, basis: official}
+    duration: *child_duration
+    visits: *child_visits
+    instructions:
+      - Take the child and one parent or legal guardian to an Aadhaar enrolment centre.
+      - Take the child's birth certificate or passport.
+    limitations:
+      - UIDAI accepts more documents than are listed here, such as a domicile or caste certificate.
+      - A child without a parent's Aadhaar can enrol with documents alone. That route is not included yet.
+      - *letter_note
+    conflicts: *child_conflicts
+    review_notes: *child_notes
+    recommendation: *child_grade
+    status: review_ready
+
+  - id: aadhaar_enrol_again
+    title: Enrol again after losing an Aadhaar card
+    obtains: AADHAAR_CARD
+    jurisdiction: national
+    office: Aadhaar enrolment centre
+    eligibility:
+      - {fact: ENROLLED_FOR_AADHAAR, equals: true}
+    requires: []
+    sources:
+      - url: https://uidai.gov.in/en/aadhaar-enrolment
+        title: Aadhaar Enrolment, UIDAI
+        authority: Unique Identification Authority of India
+        wording: You need to enrol only once, as multiple enrolments will result in rejections unless it is advised by UIDAI.
+        supports: [result]
+        accessed_on: 2026-12-29
+    fee: null
+    duration: null
+    visits: null
+    instructions:
+      - Do not enrol again. Retrieve your Aadhaar number, then download or order the card.
+    status_reason: UIDAI rejects a second enrolment. A lost card is recovered through the existing record.
+    status: rejected

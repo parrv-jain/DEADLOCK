@@ -1,0 +1,194 @@
+# Real procedures. No rule here has been verified by a person: see README.md before changing a status.
+# `[...]` in a wording marks text left out. accessed_on is when the research read the page.
+dataset: official
+rules:
+  - &duplicate
+    id: driving_licence_duplicate_delhi
+    title: Get a duplicate Delhi driving licence (private vehicles)
+    obtains: DRIVING_LICENCE
+    jurisdiction: delhi
+    office: Delhi Transport Department, zonal office that issued the licence
+    apply_by: [in_person]
+    eligibility:
+      - {fact: HAS_DELHI_LICENCE, equals: true}
+      - {fact: HAS_TRANSPORT_LICENCE, equals: false}
+    requires:
+      - &report
+        purpose: FIR or NCR about the loss
+        items: [POLICE_FIR, POLICE_NCR]
+      - &number
+        purpose: The licence number, which the police report must mention
+        items: [DRIVING_LICENCE_NUMBER_KNOWN, DRIVING_LICENCE_COPY]
+      - &address
+        purpose: Proof of address
+        items: [AADHAAR_CARD, E_AADHAAR, AADHAAR_CARD_COPY, VOTER_ID, VOTER_ID_COPY, PASSPORT, PASSPORT_COPY, ELECTRICITY_BILL, WATER_BILL, BANK_PASSBOOK, BIRTH_CERTIFICATE, SCHOOL_CERTIFICATE, PAN_CARD, PAN_CARD_COPY, ADDRESS_PROOF]
+    sources:
+      - url: https://transport.delhi.gov.in/transport/duplicate-driving-licence
+        title: Duplicate Driving Licence, Delhi Transport Department
+        authority: Transport Department, Government of NCT of Delhi
+        wording: >-
+          Application in Form LLD. FIR/NCR the lost driving licence no. mentioned. Challan clearance report from Delhi
+          Traffic Police (for transport vehicles) Form No 1. [...] Self-Attested copy of valid address Proof Prescribed fee.
+          [...] Issue of Duplicate DL [...] 200+200 (Smart Card) [...] 400
+        supports: [result, eligibility, requires, fee]
+        accessed_on: 2026-12-29
+      - url: https://transport.delhi.gov.in/sites/default/files/Transport/circulars-orders/morth_notification.pdf
+        title: Central Motor Vehicles (Third Amendment) Rules 2026, G.S.R. 48(E)
+        authority: Ministry of Road Transport and Highways
+        section: Rule 167, sub-rule (12), pages 5 and 6 (scanned)
+        wording: >-
+          If no action is taken by the person to whom the challan is issued under sub-rule (7) and (10), in such cases,
+          till the disposal of such challans, applications with respect to the license of offender or registration of motor
+          vehicle, as the case may be, mentioned in the challan shall not be processed by the licensing authority
+        supports: [requires, eligibility]
+        published_on: 2026-01-20
+        accessed_on: 2026-12-29
+      - url: https://transport.delhi.gov.in/sites/default/files/2022-08/citizen_charter_2018_transport.pdf
+        title: Citizen's Charter (updated as on July 2015), Delhi Transport Department
+        authority: Transport Department, Government of NCT of Delhi
+        section: Service 21, and service 11 in the e-SLA list
+        wording: >-
+          Issuance of second copy of Driving License 3 [...] Intimation of loss and application for duplicate, Form - L.L.D
+          [...] FIR / NCR [...] In case of Loss & mutilated D/L , no challan pending , certificate not required. [...] 03 days
+          [...] Prescribed fee [...] Rs. 400/- including cost of Smart Card
+        supports: [duration, requires, fee]
+        accessed_on: 2026-12-29
+      - url: https://transport.delhi.gov.in/sites/default/files/transport_data/Final+Guidelines+for+Driving+License.pdf
+        title: Guidelines for Issuance of Driving Licence, Delhi Transport Department
+        authority: Transport Department, Government of NCT of Delhi
+        section: Part A (accepted address proofs) and part E (duplicate licence)
+        wording: >-
+          Attested copy of above document(s) can be accepted [...] copy of FIR/Police report would be required in all cases
+          of reported loss of any category of Driving Licenses with application for issuance of duplicate driving licenses
+          reported to have been lost.
+        supports: [requires]
+        published_on: 2012-10-16
+        accessed_on: 2026-12-29
+      - url: https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-2.pdf
+        title: Form 2 of the Central Motor Vehicles Rules
+        authority: Ministry of Road Transport and Highways
+        wording: >-
+          proof to be enclosed, in case of New Learner's Licence or New Driving Licence or Change of Address
+        supports: [requires]
+        accessed_on: 2026-12-29
+      - url: https://transport.delhi.gov.in/transport/frequently-asked-questions
+        title: Frequently Asked Questions, Delhi Transport Department
+        authority: Transport Department, Government of NCT of Delhi
+        section: What is the procedure to get a duplicate licence
+        wording: >-
+          For duplicate license you have to approach the issuing authority and the particulars will be verified from their
+          records.
+        supports: [procedure, visits]
+        accessed_on: 2026-12-29
+      - url: https://transport.delhi.gov.in/sites/default/files/Transport/generic_multiple_files/notification_dated_06.09.2022.pdf
+        title: Notification S.O. 4353(E), online transport services with Aadhaar authentication
+        authority: Ministry of Road Transport and Highways
+        section: Paragraph 1, and service 7
+        wording: >-
+          Any individual desirous of availing various services mentioned in para (2), online through the portal [...] is
+          required to undergo Aadhaar authentication (on voluntary basis) [...] Issue of Duplicate Driving License (DL)
+        supports: [procedure]
+        published_on: 2022-09-16
+        accessed_on: 2026-12-29
+    fee:
+      paise: 40000
+      basis: official
+      note: Rs 200 for the duplicate and Rs 200 for the smart card.
+    duration:
+      days: 3
+      basis: estimate
+      note: >-
+        From the department's charter of July 2015. No current page states a time, so this is not a promise.
+    visits:
+      count: 1
+      basis: estimate
+      note: The FAQ says that you have to approach the issuing office. An online way may exist. No page counts visits.
+    instructions:
+      - Report the loss to the police. The report must mention the licence number.
+      - Check for unpaid traffic challans and settle them first.
+      - Fill in Form LLD and the declaration of physical fitness (Form 1).
+      - Ask the zonal office that issued the licence whether you may apply online, and which police report it accepts.
+    limitations: &duplicate_limits
+      - >-
+        An overdue traffic challan stops every licence application until it is settled (Central Motor Vehicles Rules,
+        rule 167, January 2026). This applies to private licences too.
+      - A licence that is lost and expired for more than six months needs permission from the department's headquarters.
+      - More address proofs are accepted than are listed here.
+    conflicts: &duplicate_conflicts
+      - >-
+        Address proof. The department's current page and FAQ ask for it. Its 2012 guidelines waive it when nothing changes, its
+        2015 charter does not list it, and the national Form 2 asks for it only for new licences and changes of address.
+        The rule follows the current page.
+      - The page adds a Rs 200 smart card fee. The FAQ mentions only Rs 200. The rule follows the page.
+      - The Delhi page names Form LLD, the national Parivahan page Form 2. The rule follows the Delhi page.
+      - >-
+        The FAQ says that you must approach the office. The department's service list links to an online application, and a
+        national notification of 16 September 2022 allows duplicates online after Aadhaar authentication.
+    open_questions: &duplicate_questions
+      - >-
+        Does the office accept the Delhi Police online Lost Report as the "FIR/NCR"? Delhi Police says that it can be used
+        for a duplicate document, but no Transport Department page mentions it.
+      - Which report does the office want when the licence was destroyed by fire or flood, or lost at home?
+      - Is proof of address still needed when the address has not changed, and which documents count today?
+      - How many days does a duplicate take now? The only figure, three days, is from 2015 or earlier.
+      - Can the whole application be made online in Delhi, or is a visit needed for documents, a photo or collection?
+      - How does the office check for unpaid challans, and does a private licence holder have to show anything?
+    recommendation: &duplicate_grade
+      grade: C
+      reason: >-
+        The accepted police report, proof of address, time and visits are all unconfirmed, and no verified rule produces
+        an FIR or NCR. Only the Transport Department can settle this.
+    status: draft
+
+  - <<: *duplicate
+    id: driving_licence_duplicate_delhi_transport
+    title: Get a duplicate Delhi driving licence (transport vehicles)
+    eligibility:
+      - {fact: HAS_DELHI_LICENCE, equals: true}
+      - {fact: HAS_TRANSPORT_LICENCE, equals: true}
+    requires:
+      - *report
+      - *number
+      - *address
+      - purpose: Challan clearance report from Delhi Traffic Police
+        items: [CHALLAN_CLEARANCE]
+    open_questions:
+      - How is the challan clearance report obtained, what does it cost, and how long does it take?
+      - The questions about private licences apply here too.
+
+  - id: driving_licence_digital
+    title: Show your driving licence in DigiLocker
+    obtains: E_DRIVING_LICENCE
+    jurisdiction: national
+    office: DigiLocker (online)
+    apply_by: [online]
+    application_url: https://www.digilocker.gov.in/
+    application_page: portal
+    eligibility:
+      - {fact: HAS_DELHI_LICENCE, equals: true}
+    requires:
+      - purpose: Verified DigiLocker account
+        items: [DIGILOCKER_ACCOUNT]
+      - purpose: Find your licence
+        items: [DRIVING_LICENCE_NUMBER_KNOWN, DRIVING_LICENCE_COPY]
+    sources:
+      - url: https://www.digilocker.gov.in/web/about/faq
+        title: Frequently Asked Questions, DigiLocker
+        authority: Ministry of Electronics and Information Technology
+        wording: >-
+          Fetch issued documents (e.g., CBSE, Income Tax Department, State Transport Departments). [...] Is DigiLocker free to
+          use? Yes, DigiLocker is completely free for citizens of India
+        supports: [result, fee]
+        accessed_on: 2026-12-29
+    fee: {paise: 0, basis: official}
+    duration: null
+    visits: {count: 0, basis: estimate, note: Everything happens online.}
+    instructions:
+      - Sign in to DigiLocker and search for the driving licence.
+      - Enter the details it asks for and save the licence under "Issued documents".
+    limitations:
+      - This is a digital record. It does not replace the card where an office asks for the original.
+    open_questions:
+      - Which details does DigiLocker ask for, and does the Delhi Transport Department provide every licence?
+      - DigiLocker warns that a document may be missing if the issuer has not made it available.
+    status: draft

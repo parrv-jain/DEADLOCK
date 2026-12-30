@@ -10,12 +10,14 @@ if ($Only -ne "frontend") {
         & $VenvPython -m ruff check .; Assert-ExitCode "Ruff lint"
         & $VenvPython -m ruff format --check .; Assert-ExitCode "Ruff format"
         & $VenvPython -m pytest -q; Assert-ExitCode "Backend tests"
+        & $VenvPython -m app.rules; Assert-ExitCode "Rule files"
     } finally { Pop-Location }
 }
 if ($Only -ne "backend") {
     Push-Location $Frontend
     try {
         npm run lint; Assert-ExitCode "ESLint"
+        npm test; Assert-ExitCode "Frontend tests"
         npm run build; Assert-ExitCode "Frontend build and type check"
     } finally { Pop-Location }
 }

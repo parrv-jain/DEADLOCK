@@ -1,0 +1,94 @@
+# Demonstrations offered by the API. All rules used here are synthetic.
+# `rules` is a file in this folder, or an engine test scenario from tests/fixtures/rules.
+- id: flood
+  title: Flood in Examplia
+  description: >-
+    A flood destroyed every document. Three of them need each other. An interview opens that loop,
+    and so does a neighbour's statement. Refuse both ways to see a genuine deadlock.
+  rules: flood.yaml
+  goals: [EX_BIRTH_RECORD, EX_CITIZEN_CARD, EX_ADDRESS_LETTER, EX_BANK_BOOKLET, EX_TRAVEL_PERMIT]
+  facts: {EX_BIRTH_REGISTERED: true, EX_AGE_YEARS: 34}
+  suggested_events:
+    - label: The registry refuses the express request
+      event: {type: route_refused, route: birth_record_express}
+    - label: The interview is refused, so other evidence is needed
+      event: {type: route_refused, route: citizen_card_interview}
+    - label: The town hall refuses statements from neighbours
+      event: {type: route_refused, route: address_letter_with_witness}
+    - label: A neighbour signs a statement
+      event: {type: item_found, item: EX_NEIGHBOUR_STATEMENT}
+    - label: The bank booklet turns up, dry enough to read
+      event: {type: item_found, item: EX_BANK_BOOKLET}
+    - label: The loss report has arrived
+      event: {type: item_recovered, item: EX_LOSS_REPORT, route: loss_report_online}
+- id: plan_choices
+  title: Four ways to the same document
+  description: One route each is the fastest, the cheapest, the fewest visits and the best balance.
+  rules: plan_choices.yaml
+  goals: [DOC_C, DOC_D]
+  suggested_events:
+    - label: The fast route is refused
+      event: {type: route_refused, route: c_fast}
+    - label: Money matters most
+      event: {type: preferences_changed, preferences: {objective: cheapest}}
+- id: shared_prerequisite
+  title: One document opens two others
+  description: DOC_A is needed twice but obtained once. DOC_B and DOC_C can then run in parallel.
+  rules: shared_prerequisite.yaml
+  goals: [DOC_D]
+- id: deadlock
+  title: A genuine deadlock
+  description: DOC_A needs DOC_B and DOC_B needs DOC_A. Nothing can be done until one is found.
+  rules: deadlock.yaml
+  goals: [DOC_A, DOC_B]
+  suggested_events:
+    - label: DOC_A turns up after all
+      event: {type: item_found, item: DOC_A}
+- id: cycle_with_exit
+  title: A loop with a way out
+  description: The same kind of loop, but one piece of evidence opens it.
+  rules: cycle_with_exit.yaml
+  held: [EVIDENCE_A]
+  goals: [DOC_A, DOC_B]
+- id: two_deadlocks
+  title: A partial recovery
+  description: Two separate deadlocks block five documents. DOC_F can still be recovered.
+  rules: two_deadlocks.yaml
+  goals: [DOC_A, DOC_B, DOC_C, DOC_D, DOC_E, DOC_F]
+- id: refusal_with_alternative
+  title: A refusal with another way
+  description: If the office refuses the fast route to DOC_C, a slower one remains.
+  rules: refusal_with_alternative.yaml
+  goals: [DOC_C]
+  suggested_events:
+    - label: The fast route is refused
+      event: {type: route_refused, route: c_fast}
+- id: eligibility
+  title: Rules that depend on the person
+  description: Which route applies depends on answers that nobody has given yet.
+  rules: eligibility.yaml
+  goals: [DOC_A]
+  suggested_events:
+    - label: Answer the question about age with 17
+      event: {type: fact_corrected, fact: FACT_NUMBER_A, value: 17}
+- id: draft_only
+  title: No verified rule yet
+  description: The only known route is an unverified draft, so it is shown as a lead and not used.
+  rules: draft_only.yaml
+  goals: [DOC_A]
+- id: same_day
+  title: Several documents on one day
+  description: >-
+    A stolen bag. Four steps give their result at once, so they follow each other on the first day.
+    The card takes longer, and its digital copy comes on the day the card arrives.
+  rules: same_day.yaml
+  goals: [EX_DIGITAL_BIRTH_RECORD, EX_DIGITAL_ADDRESS, EX_CITIZEN_CARD, EX_DIGITAL_CARD]
+  suggested_events:
+    - label: The phone shop refuses
+      event: {type: route_refused, route: phone_number_at_shop}
+    - label: The old phone turns up
+      event: {type: item_found, item: EX_PHONE_NUMBER}
+    - label: Only the downloads are needed now
+      event: {type: goals_changed, goals: [EX_DIGITAL_ADDRESS, EX_DIGITAL_BIRTH_RECORD]}
+    - label: Fewest visits matter most
+      event: {type: preferences_changed, preferences: {objective: fewest_visits}}
