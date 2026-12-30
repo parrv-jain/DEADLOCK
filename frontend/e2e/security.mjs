@@ -57,9 +57,14 @@ const planShown = () =>
     "the plan",
   );
 
+/** A button that was just enabled is still pale for one frame, and axe would measure that. */
+const FADED = `Promise.allSettled(document.getAnimations()
+  .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished))`;
+
 async function accessible(where) {
   await page.evaluate(AXE);
   const found = await page.evaluate(`(async () => {
+    await ${FADED};
     const { violations } = await axe.run(document, {
       runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
     });
@@ -108,6 +113,11 @@ try {
   await accessible("confirmation");
   await page.click("This is right, make my plan");
   await planShown();
+  // They wait for the list of documents. axe leaves out what is disabled.
+  await page.until(
+    `(() => { const all = [...document.querySelectorAll("[aria-labelledby=update] button")]; return all.length && all.every((e) => !e.disabled); })()`,
+    "the buttons for changes",
+  );
   await accessible("plan");
   await page.click("Save this case", "main");
   await page.see("What is stored on the server");
