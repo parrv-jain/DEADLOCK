@@ -21,9 +21,11 @@ web() { curl --silent --show-error --cacert "$CA" --max-time 70 "$@"; }
 code() { web --output /dev/null --write-out '%{http_code}' "$@"; }
 is() { [ "$2" = "$3" ] || wrong "$1: $2 instead of $3"; echo "ok      $1"; }
 owner() { compose run --rm --no-TTY tools psql --tuples-only --no-align --command "$1"; }
+listeners() { sudo ss --listening --tcp --numeric --processes | grep -E ':(80|443) ' || echo "nothing"; }
 ended() {
   local result=$?
   if [ $result -ne 0 ] && [ -s .env ]; then
+    echo "On ports 80 and 443:"; listeners
     docker compose --env-file .env --file compose.yml ps --all || true
     docker compose --env-file .env --file compose.yml logs --no-color --no-log-prefix --tail 90 backend frontend proxy || true
     docker inspect --format '{{.Name}} {{json .State.Health.Log}}' deadlock-backend-1 || true
@@ -32,6 +34,7 @@ ended() {
 }
 trap ended EXIT
 
+echo "On ports 80 and 443 before the start:"; listeners
 at "Install"
 grep "init" <<< "$(./deadlock.sh start 2>&1 || true)" || wrong "it started without settings"
 ./deadlock.sh init

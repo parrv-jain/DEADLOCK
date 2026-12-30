@@ -261,6 +261,7 @@ The backend needs these folders beside each other as in the repository: `rules`,
 | Seen | Reason and answer |
 |---|---|
 | `SITE_ADDRESS` or a password "is missing a value" | Run `./deadlock.sh init`, then fill in `deploy/.env` |
+| "address already in use" at port 80 or 443 | Another web server runs on the machine. `sudo ss -ltnp` names it. Switch it off, then `start` again |
 | Browser warns about the certificate | See [HTTPS](#6-https). A new DNS entry can take a while |
 | Pages are blank | The website was built with `next build` alone, so browsers refuse its scripts. Use `npm run build` or `deadlock.sh` |
 | "Saving is not available" | `./deadlock.sh status`. `needs_migration`: run `start`. `unavailable`: `./deadlock.sh logs database` |
