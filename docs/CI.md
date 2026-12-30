@@ -96,17 +96,17 @@ Public repositories also get free secret scanning with push protection: Settings
 
 ## Release by hand
 
-This is Phase 13. Each step needs the approval of an owner.
+Each step needs the approval of an owner. First comes a release candidate, such as `v1.0.0-rc.1`. When it has proved itself on a server, the same steps make `v1.0.0`.
 
-1. All pull requests for the release are merged into `develop`, and its checks are green
+1. Set the version in `backend/app/__init__.py`, `backend/pyproject.toml` and `frontend/package.json`, then run `npm install --package-lock-only` and `python -m app.export_openapi`. Merge everything for the release into `develop`, and wait until its checks are green
 2. Open a pull request from `develop` into `main`. Wait for all checks. Look at the whole difference
 3. Merge it with a merge commit. Wait for the checks of `main`
-4. Tag exactly that commit, and publish the release:
+4. Tag exactly that commit, and publish the release. Leave out `--prerelease` for a final one:
 
    ```bash
    git fetch origin && git switch main && git pull --ff-only
-   git tag --annotate v1.0.0 --message "DEADLOCK 1.0.0" && git push origin v1.0.0
-   gh release create v1.0.0 --verify-tag --generate-notes
+   git tag --annotate v1.0.0-rc.1 --message "DEADLOCK 1.0.0-rc.1" && git push origin v1.0.0-rc.1
+   gh release create v1.0.0-rc.1 --verify-tag --prerelease --notes-file <notes>
    ```
 
 5. Give the tag to the operator. Deployment starts there: [HANDOVER.md](HANDOVER.md)

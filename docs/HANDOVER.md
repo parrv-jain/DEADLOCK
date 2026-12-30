@@ -6,7 +6,8 @@ For the teammate who deploys it. You need experience with a Linux server and Doc
 
 - DEADLOCK plans how to recover several lost documents when one needs another. A person enters what was lost, and gets an ordered plan, or an explanation of what blocks it.
 - **Your part is the actual cloud deployment.** The code, tests, images and scripts are ready. Nothing has been deployed: there is no server, domain or certificate.
-- **Wait for the release.** Deploy `main` or the final release tag, both of which come at the end of Phase 13. Until then `main` holds only an early skeleton of the project.
+- **Deploy the tag `v1.0.0-rc.1`**, or a newer release tag if there is one. It is a release candidate: complete and tested, but nobody has run it on a public server. What you find there decides whether it becomes `v1.0.0`.
+- **You need a Linux server.** The computer on which this was developed runs Windows without Docker, so the server scripts do not work there. See [Working on the development computer](#working-on-the-development-computer).
 - You never have to combine feature branches. They all reach `develop` and then `main` through pull requests.
 - **The public site is for fictional demonstrations.** No real rule of an authority has been verified by a person. Real cases show unverified leads, never a plan.
 - Descriptions of real people for the AI service are switched off. Leave it that way.
@@ -30,11 +31,11 @@ For the teammate who deploys it. You need experience with a Linux server and Doc
 
 ## From beginning to end
 
-1. [ ] Get access to the repository, and the name of the release tag
+1. [ ] Get access to the repository with your own account
 2. [ ] Rent a Linux server (2 processors, 4 GB of memory, encrypted disk) and a domain name
 3. [ ] Point the domain to the server. In the provider's firewall, open 80, 443 and your own way in, nothing else
 4. [ ] Install Docker Engine 27 or newer, and Git
-5. [ ] Clone the repository and check out the release tag
+5. [ ] On the server, clone the repository and check out `v1.0.0-rc.1`
 6. [ ] `cd deploy && ./deadlock.sh init`, then set `SITE_ADDRESS` in `.env`
 7. [ ] Make a key pair for backups on your own computer, and set `BACKUP_RECIPIENT`
 8. [ ] Optional: set `GEMINI_API_KEY`, with a key made only for this server
@@ -45,6 +46,29 @@ For the teammate who deploys it. You need experience with a Linux server and Doc
 13. [ ] Restore one backup from that copy
 14. [ ] Go through [Before the first visitor](DEPLOYMENT.md#before-the-first-visitor)
 15. [ ] Give the address to the team
+
+## Working on the development computer
+
+That is the Windows computer with `C:\dev\deadlock`. It has neither Docker nor WSL.
+
+**To put the app online from there**, use it only as a keyboard for the server. Open a terminal, sign in with `ssh <user>@<server>`, and run every command of [DEPLOYMENT.md](DEPLOYMENT.md) in that session. The server gets the code from GitHub, and nothing is copied from this computer.
+
+**To show the app on that computer only**, for a presentation, end the development servers and use two terminals (Git Bash). It is then at http://localhost:3000, for nobody else:
+
+```bash
+# 1. Backend. PostgreSQL has to run for saved cases: see README.md
+cd /c/dev/deadlock/backend && .venv/Scripts/python.exe -m uvicorn app.main:app --port 8000
+# 2. Website
+cd /c/dev/deadlock/frontend && npm run build && npm run start
+```
+
+**Do not make that computer itself a public server**, for example with a tunnel or an open port in the router. There it has no HTTPS and no proxy, and the backend uses the administrator of the database. Nothing of this was tested for visitors.
+
+Leave these alone there:
+
+- `backend/.env`: the owner's own password and Gemini key. Do not copy, send or show it. The server makes its own passwords, and needs its own Gemini key
+- `C:\dev\tools\pg17`: the development database
+- Git and `gh` are signed in with the owner's account. Do not push with it
 
 ## Settings
 
