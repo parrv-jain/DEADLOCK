@@ -1,180 +1,272 @@
 # Deployment
 
-How to put DEADLOCK on the internet safely, once the owners decide to. For whoever operates it.
+How to run DEADLOCK on one public Linux server. For the person who does it. Start with [HANDOVER.md](HANDOVER.md) for the background.
 
-**Nothing here has been set up.** No server, domain, certificate or scheduled job exists. What was tested on 30 December 2026, on one computer: option A in a real browser, with a small test proxy and a temporary certificate (cookie, headers, limits behind one proxy, no developer pages), the database role, clean-up, backup and restore. The examples for Caddy and nginx were not run.
+**Nothing has been deployed.** No server, domain, public certificate or scheduled job exists. The containers, the proxy and every `deadlock.sh` command below run in GitHub Actions on a machine that is thrown away, with `localhost` as the address and a certificate of Caddy's own ([trial.sh](../deploy/trial.sh)). Never tried: a public domain, its certificate, a firewall, visitors from the internet, and a copy of backups elsewhere.
 
-## Recommended shape
+Windows is for development ([README](../README.md#setup-windows)). Everything here is for Linux.
 
-One address for everything, and one entrance:
+## What runs
 
 ```
-internet ──HTTPS──> reverse proxy ──/api/──> backend  127.0.0.1:8000 ──> PostgreSQL 127.0.0.1:5432
-                                  ──/─────> website  127.0.0.1:3000
+internet ──443──> proxy (Caddy) ──/api/──> backend ──> database (PostgreSQL 17)
+                                ──/─────> frontend
 ```
 
-- The website and the API share one origin, so the cookie is never sent across sites and CORS is not needed.
-- Only the proxy listens on the internet. Close ports 3000, 5432 and 8000 in the firewall.
-- **Run one process of the backend.** Its limits are counted in memory. For more visitors, take more processors and raise `MAX_CONCURRENT_PLANS`, not more processes.
+Four containers on one server. Only the proxy has ports, 80 and 443. The database is in a network of its own that has no way to the internet. The backend uses a database role that cannot change old plans or tables. A fifth container, `tools`, runs only while you give a command, and is the only one with the rights of the owner.
 
-| Option | Suits | Watch out |
-|---|---|---|
-| **A. One small Linux server** with Caddy or nginx, both apps, PostgreSQL | A public demonstration, and the shape above | You maintain the system, updates and backups |
-| **B. Website at a Next.js host, backend and database at others** | Less to maintain | The backend is public then. Check how many proxies add to `X-Forwarded-For`, and that the host uses the finished `routes-manifest.json`, or every page stays blank. Untested |
-| **C. No server**: show it on a laptop | The hackathon presentation | Nobody else can try it |
+**Always one backend.** Its limits count in its own memory. For more visitors take more processors and raise `MAX_CONCURRENT_PLANS`; never add a second process.
 
-A plan takes one processor for up to 10 seconds in the worst case, and 0.1 seconds for the demonstrations. The backend used about 200 MB of memory under load. Start with 2 processors and 2 GB. See [PERFORMANCE.md](PERFORMANCE.md).
+## 1. Before you start
 
-## What to copy
+- A Linux server with 2 processors, 4 GB of memory (building the website needs most of it) and 20 GB of disk, encrypted if the provider offers it
+- [Docker Engine](https://docs.docker.com/engine/install/) 27 or newer with the Compose plugin, and Git
+- A domain name whose DNS entries (A, and AAAA if the server has IPv6) lead to the server. Caddy gets the certificate by itself, which needs ports 80 and 443 to be open
+- Read access to the repository, for example a [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 
-`backend/app`, `backend/migrations`, `backend/alembic.ini`, `backend/scenarios`, `backend/ops`, `backend/pyproject.toml`, `backend/requirements.lock`, `rules`, and **`backend/tests/fixtures/rules`, which holds the demonstrations**. Without the last one, `/demo` is empty. Keep the folders as they are in the repository.
+Close every other port except the one for signing in. **Use the provider's firewall:** ports that Docker publishes pass by `ufw`.
 
-## Settings
+## 2. Get the release
 
-Backend, as environment variables or in `backend/.env`, readable only by its user. All settings: [.env.example](../backend/.env.example).
-
-| Variable | Value | Why |
-|---|---|---|
-| `DATABASE_URL` | Address with the role of [database_roles.sql](../backend/ops/database_roles.sql) | Leave it out for a demonstration without saving. For a server elsewhere, add `?sslmode=verify-full` |
-| `CORS_ORIGINS` | `https://your.address`, nothing else | Also switches on `Secure` cookies and HTTPS headers, and hides the API pages for developers |
-| `TRUSTED_PROXY_HOPS` | `1` for option A | Number of our own proxies that add to `X-Forwarded-For`. Too high lets visitors invent addresses. Too low makes all share one limit |
-| `CLEANUP_EVERY_HOURS` | `24` | Or a daily job, see below |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional | Only here, never in the website |
-| `AI_REAL_CASES` | `false` | Until the provider's terms are reviewed |
-
-Website, **when building**:
-
-| Variable | Value |
-|---|---|
-| `NEXT_PUBLIC_API_URL` | `same-origin`. Every `NEXT_PUBLIC_` value is visible to everybody |
-| `API_PROXY_URL` | Address of the backend as seen from the website, for example `http://127.0.0.1:8000` |
-
-## First installation
+Use the release tag, or `main` if there is none yet. Never a feature branch.
 
 ```bash
-# Database, as its owner. The role gets its password with \password, not in a command.
+sudo install -d -o "$USER" /srv/deadlock
+git clone git@github.com:parrv-jain/DEADLOCK.git /srv/deadlock
+cd /srv/deadlock
+git checkout <release tag>
+cd deploy
+```
+
+## 3. Settings
+
+```bash
+./deadlock.sh init      # makes deploy/.env with two new passwords, readable only by you
+nano .env               # set SITE_ADDRESS, for example deadlock.example.org
+```
+
+`deploy/.env` is ignored by Git and never enters an image. Keep a copy in a password manager: without `OWNER_PASSWORD`, nobody can migrate or back up.
+
+| Variable | Kind | Meaning |
+|---|---|---|
+| `SITE_ADDRESS` | **Required**, public | Name of the website, without `https://` |
+| `OWNER_PASSWORD` | **Required, secret** | Owner of the database: migrations, backups |
+| `APP_PASSWORD` | **Required, secret** | Role of the backend |
+| `BACKUP_RECIPIENT` | Recommended, public | Public key that encrypts backups, see [Backups](#11-backups) |
+| `GEMINI_API_KEY` | Optional, **secret** | Without it, everything is entered by hand |
+| `GEMINI_MODEL` | Optional | `gemini-3.5-flash-lite` |
+| `BACKUP_FOLDER`, `BACKUP_DAYS` | Optional | `/var/backups/deadlock`, 7 |
+| `DATABASE_NAME` | Optional | Changed only after a restore |
+| `SESSION_RETENTION_DAYS`, `SESSIONS_PER_BROWSER`, `CLEANUP_EVERY_HOURS` | Optional | 30, 20, 24 |
+| `READS_PER_MINUTE`, `PLANS_PER_MINUTE`, `CHANGES_PER_HOUR` | Optional | For each address: 300, 60, 300 |
+| `MAX_CONCURRENT_PLANS`, `SOLVER_TIME_LIMIT_SECONDS` | Optional | 2, 10. Not more plans than processors |
+
+[compose.yml](../deploy/compose.yml) derives the rest. You do not set these yourself:
+
+| Setting of the app | Value on a server | What it does |
+|---|---|---|
+| `DATABASE_URL` | Built from `APP_PASSWORD` | |
+| `CORS_ORIGINS` | `https://` and `SITE_ADDRESS` | There is no separate "production mode". An https address switches on `Secure` cookies and HTTPS headers, and hides the pages for developers |
+| `TRUSTED_PROXY_HOPS` | 1 | Limits use the address that Caddy saw |
+| `AI_REAL_CASES` | `false`, fixed | Real people must not be described until the provider's terms were reviewed |
+| `NEXT_PUBLIC_API_URL` | `same-origin`, when building | Visible to everybody, like every `NEXT_PUBLIC_` value. Never put a secret into one |
+| `API_PROXY_URL` | `http://backend:8000`, when building | |
+
+Settings only for development: `PG_HOME`. All settings of the app with their defaults: [backend/.env.example](../backend/.env.example). To change one that is not in the first table, add it to `backend.environment` in `compose.yml`.
+
+## 4. Start
+
+```bash
+./deadlock.sh start
+```
+
+This one command, in order:
+
+1. builds the images `deadlock-backend`, `deadlock-frontend` and `deadlock-tools`, named after the commit
+2. starts PostgreSQL, which creates the database `deadlock` and its owner on the first start
+3. runs the migrations as the owner: `alembic upgrade head`
+4. creates the role `deadlock_app`, or gives it the password from `.env`, and sets its rights ([app_role.sql](../backend/ops/app_role.sql))
+5. starts backend, website and proxy, and waits until all are healthy
+6. runs the configuration check
+
+It can be repeated. A second start changes nothing that is already right.
+
+## 5. Check
+
+```bash
+./deadlock.sh check      # the configuration, from inside
+./deadlock.sh status     # containers, database, AI
+./deadlock.sh smoke      # the website, from outside. Saves a fictional case and deletes it again
+```
+
+`check` marks each line. `ok`: verified by the program. `MUST FIX`: do not go public. `advice`: could be better. **`confirm`: the program cannot see this, so you have to.** It never says that a firewall or a backup exists.
+
+Then go through [Before the first visitor](#before-the-first-visitor).
+
+## 6. HTTPS
+
+Caddy gets a certificate for `SITE_ADDRESS`, renews it, and sends HTTP to HTTPS. If that fails, look at `./deadlock.sh logs proxy`. Usual reasons: the DNS entry does not lead here yet, or port 80 is closed.
+
+The proxy also limits bodies to 64 KB and slow requests, replaces an invented `X-Forwarded-For`, and leaves addresses out of its log. It cannot stop a flood from many addresses. If that matters, use a provider with protection against it. A second proxy in front, such as a CDN, adds an address: then set `TRUSTED_PROXY_HOPS` to 2, let only that service reach the server, and tell Caddy to trust it.
+
+## 7. Health
+
+| Question | How |
+|---|---|
+| Does the public site plan? | `https://<address>/api/v1/health` answers 200. Point your monitoring here |
+| Can cases be saved? | `./deadlock.sh status`: `"database":"ok"` |
+| Is a container ill? | `./deadlock.sh status`. Docker restarts a container that ended, not one that is only `unhealthy` |
+
+`/health`, `/health/live` and `/health/ready` are not public. Planning works without database and AI, so do not take the site down because of them.
+
+## 8. Logs
+
+```bash
+./deadlock.sh logs              # all
+./deadlock.sh logs backend
+```
+
+One line for each request: time, route, status, duration, a random ID. No address, case or key. Docker keeps at most 50 MB for each container. That is a limit of size, not of time; delete logs that you copy elsewhere after 14 days. Look for many 429 and 503, for `storage`, and for `not done` from the clean-up.
+
+## 9. Daily clean-up
+
+The backend deletes expired cases when it starts and every 24 hours (`CLEANUP_EVERY_HOURS`). Nothing to set up. To do it now: `./deadlock.sh clean`, or `./deadlock.sh clean --dry-run` to count only.
+
+## 10. Update and rollback
+
+```bash
+cd /srv/deadlock && git fetch --tags && git checkout <new release tag> && cd deploy
+./deadlock.sh update       # builds, makes a backup, migrates, starts, checks
+./deadlock.sh smoke
+```
+
+The site is away for some seconds. If something is wrong:
+
+```bash
+./deadlock.sh rollback     # the images of the version before
+cd /srv/deadlock && git checkout <previous release tag>
+```
+
+A rollback changes the program, **not the tables**. If the new version had a migration, the old one may answer `needs_migration`: planning works, saving does not. Then either restore the backup that `update` made, or, only if the migration says that no data is lost, run it backwards *before* the rollback:
+
+```bash
+RELEASE=$(tail -n 1 .releases) docker compose --profile tools run --rm tools python -m alembic downgrade <revision>
+```
+
+Old images stay until you delete them. Keep the last two; `docker images deadlock-backend` lists them.
+
+## 11. Backups
+
+Make a pair of keys once, **on your own computer**, with [age](https://github.com/FiloSottile/age):
+
+```bash
+age-keygen -o deadlock-backup-key.txt     # prints the public key: age1...
+```
+
+Put the public key into `BACKUP_RECIPIENT`. Keep the file with the private key away from the server, in two places. Without it, no backup can be opened.
+
+```bash
+./deadlock.sh backup
+```
+
+This writes a dump, restores it on trial into a database that is dropped afterwards, encrypts it, removes the readable file, and deletes backups older than `BACKUP_DAYS`. Without a key it warns and leaves the dump readable.
+
+**You still have to set up:**
+
+- a daily run, for example with `crontab -e`: `17 3 * * * /srv/deadlock/deploy/deadlock.sh backup >> "$HOME/deadlock-backup.log" 2>&1`
+- a copy at a second place that does not fail together with this server, also deleted after 7 days. People who delete a case are told that backups may keep it a little longer
+- a message to a person when it fails
+- a restore on trial from that second place, once before going public and then every few months
+
+Only the user of the containers and `root` can read the folder.
+
+### Restore
+
+A backup is always restored next to the database in use, never over it.
+
+```bash
+# On your own computer, with the private key. Then copy the .dump to the server, into BACKUP_FOLDER.
+age --decrypt --identity deadlock-backup-key.txt --output deadlock-<time>.dump deadlock-<time>.dump.age
+
+# On the server
+sudo chown 10001 /var/backups/deadlock/deadlock-<time>.dump
+./deadlock.sh restore deadlock-<time>.dump deadlock_restored
+nano .env                  # DATABASE_NAME=deadlock_restored
+./deadlock.sh start        # migrates it if it is older, and switches over
+./deadlock.sh clean        # what has expired since the backup
+sudo rm /var/backups/deadlock/deadlock-<time>.dump
+```
+
+Cases that people deleted after the backup are back. The app keeps no list of deleted cases, on purpose. Say so on the website. The old database stays until you delete it.
+
+## 12. Secrets
+
+- **Change `APP_PASSWORD`:** edit `.env`, then `./deadlock.sh start`.
+- **Change `OWNER_PASSWORD`:** the database does not read it from `.env` after its first start. Change it there first: `docker compose exec database psql -U deadlock_owner deadlock -c '\password'`, then edit `.env` and run `start`. Letters and digits only.
+- **Change the Gemini key:** edit `.env`, then `start`.
+- If one leaks, change it at once. A leaked database password also means that all saved cases may have been read.
+
+## 13. Stop, and what deletes data
+
+`./deadlock.sh stop` keeps everything. The saved cases are in the Docker volume `deadlock_database`.
+
+> **These destroy all saved cases, without asking:** `docker compose down -v`, `docker volume rm deadlock_database`, `docker system prune --volumes -a`. No script here runs them. To remove the site for good, use the first one, and delete the backups at both places.
+
+## Without containers
+
+The same parts can run as services of the system. This was tried on one Windows computer with a small test proxy, not on Linux.
+
+```bash
+# PostgreSQL 17, only on 127.0.0.1. As its administrator:
+#   ALTER SYSTEM SET log_error_verbosity = 'terse';
+#   ALTER SYSTEM SET log_parameter_max_length_on_error = 0;
+#   ALTER SYSTEM SET log_parameter_max_length = 0;
+#   SELECT pg_reload_conf();
+# The first one matters most: otherwise a refused row is logged with all its values.
 cd backend
-python -m pip install -r requirements.lock && python -m pip install --no-deps -e .
+python3.12 -m venv .venv && . .venv/bin/activate
+python -m pip install --no-deps -r requirements.lock
 DATABASE_URL="<address of the owner>" python -m alembic upgrade head
-psql "<address of the owner>" -v app_role=deadlock_app -f ops/database_roles.sql
+APP_PASSWORD="<password for the server>" psql "<address of the owner>" -f ops/app_role.sql
 
-# Is everything fit for the internet? Ends with an error if something must be fixed.
+# With the settings of a server in the environment, see backend/.env.example:
+#   DATABASE_URL (role deadlock_app), CORS_ORIGINS=https://..., TRUSTED_PROXY_HOPS=1, CLEANUP_EVERY_HOURS=24
 python -m app.check_production
-
-# Backend. Uvicorn's own access log contains addresses of visitors, so it is off.
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 
-# Website. Use `npm run build`, not `next build`: it also pins the scripts of each page.
-cd ../frontend && npm ci && NEXT_PUBLIC_API_URL=same-origin API_PROXY_URL=http://127.0.0.1:8000 npm run build
+# `npm run build`, never only `next build`: it also pins the scripts of each page.
+cd ../frontend && npm ci
+NEXT_PUBLIC_API_URL=same-origin API_PROXY_URL=http://127.0.0.1:8000 npm run build
 npx next start -H 127.0.0.1 -p 3000
 ```
 
-Run both as services of their own user without administrator rights, and let the system start them again after a failure.
+For the proxy, use [Caddyfile](../deploy/Caddyfile) with `127.0.0.1` instead of `backend` and `frontend`. If the database is on another machine, encrypt the connection: `?sslmode=verify-full`.
 
-Example for Caddy, which also gets the certificate and replaces an invented `X-Forwarded-For`:
-
-```
-your.address {
-    handle /api/* {
-        reverse_proxy 127.0.0.1:8000
-    }
-    handle {
-        reverse_proxy 127.0.0.1:3000
-    }
-}
-```
-
-With nginx, set `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, `client_max_body_size 64k`, `proxy_read_timeout 70s`, redirect HTTP to HTTPS, and leave cookies, bodies and addresses out of the access log. Add a limit on connections for each address at the proxy: the app cannot see floods below HTTP.
-
-`/health` is outside `/api/` on purpose, so visitors do not reach it.
-
-## PostgreSQL
-
-- Listen only on this computer or a private network. Password method `scram-sha-256`. Encrypt the connection if it leaves the computer, and encrypt the disk.
-- Two roles: the owner for migrations and backups, `deadlock_app` for the server. The second cannot change old plans, change tables or create anything.
-- **Keep private values out of its log.** By default, PostgreSQL writes a refused row with all its values into its log; this was reproduced on a test server. Set these, then `SELECT pg_reload_conf()`:
-
-  ```sql
-  ALTER SYSTEM SET log_error_verbosity = 'terse';
-  ALTER SYSTEM SET log_parameter_max_length_on_error = 0;
-  ALTER SYSTEM SET log_parameter_max_length = 0;
-  ```
-
-  The app sends values apart from statements, so these are enough for it. Statements typed by hand can still appear in full.
-
-## Health
-
-| Address on the backend | Meaning | Use |
-|---|---|---|
-| `/health/live` | The process answers | Restart it if not |
-| `/health/ready` | 200 if planning works. Also reports the database (`ok`, `unavailable`, `needs_migration`, `not_configured`) and AI (`configured`, `not_configured`, `off`, `failing`) | Send visitors here or not |
-| `/health` | 503 unless the database is ready | Alarm |
-
-Planning works without the database and without AI. So do not take the site down because of them.
-
-## Daily clean-up
-
-Expired cases cannot be opened, but they stay in the database until something deletes them. Choose one:
-
-- `CLEANUP_EVERY_HOURS=24`: the backend does it itself, when it starts and then daily. If it fails, it logs that and tries again after 15 minutes.
-- A daily job: `python -m app.cleanup_sessions`. It ends with an error if it did not work. `--dry-run` only counts.
-
-Both delete only what has expired, unused keys, and copies of rules that no plan needs. Running it twice or at the same time does no harm.
-
-## Backups
-
-| Question | Recommendation |
-|---|---|
-| How often | Daily, and before every migration. So at most one day is lost |
-| How | `python -m app.backup create --folder /var/backups/deadlock`, as the owner of the database |
-| Encryption | Before a copy leaves the server, for example `age -r <public key> -o file.dump.age file.dump`. Keep the private key elsewhere |
-| Who can read them | Only the operator. They contain all saved cases |
-| Where | A second place that does not fail together with the server |
-| How long | **At most 7 days**: `python -m app.backup prune --folder ... --days 7`. It always keeps the newest. Deleted cases live on in backups until then. Also set this at the second place |
-| Do they work | `python -m app.backup verify FILE`, after each backup or weekly. It restores into a new database, counts, and drops it again |
-
-The tool refuses to write into the project folder, never touches an existing database, and prints no content. Encryption, copies elsewhere and the schedule are not part of it.
-
-### After a restore
-
-```bash
-python -m app.backup restore FILE --into deadlock_restored      # never over an existing database
-psql "<address of the owner, database deadlock_restored>" -v app_role=deadlock_app -f ops/database_roles.sql
-python -m alembic upgrade head        # with the address of the restored database, if it is older
-python -m app.cleanup_sessions        # before visitors come back: removes what has expired since
-```
-
-Then point `DATABASE_URL` to it and restart. Cases that people deleted after the backup are back. The app keeps no list of deleted cases, on purpose, so say so on the website and keep backups for a short time.
-
-If the server is lost together with the second place, saved cases are lost. Rules, demonstrations and the program are in Git.
-
-## Update and rollback
-
-1. Run `scripts\check.ps1` and the browser walkthroughs for the version.
-2. Make and verify a backup.
-3. Run migrations as the owner, then `ops/database_roles.sql` again if there is a new table.
-4. Start the new backend, look at `/health/ready`, then replace the website.
-5. To go back, start the previous version of both. If the migration changed tables, go back with `alembic downgrade <revision>` only if its description says that no data is lost. Otherwise restore the backup.
-
-Pages are not kept by caches (`no-cache`), so visitors get the new version with their next page.
-
-## Secrets
-
-`DATABASE_URL` and `GEMINI_API_KEY`, only on the server, each with as few rights as possible. Different ones for development and production. If one leaks: replace it, restart, and look at the log. A leaked database password also means that all saved cases may have been read.
-
-## Logs
-
-The backend writes one line for each request to the error output, without addresses or contents. Keep it for 14 days or less. Look for many 429 and 503, for `storage`, and for `not done` from the clean-up.
+The backend needs these folders beside each other as in the repository: `rules`, `backend/app`, `backend/migrations`, `backend/scenarios`, and `backend/tests/fixtures/rules`, **which holds the demonstrations**.
 
 ## Before the first visitor
 
-- [ ] `python -m app.check_production` reports nothing to fix
-- [ ] HTTPS works, HTTP redirects, ports 3000, 5432 and 8000 are closed from outside
-- [ ] From two networks: one of them reaches its limit, the other does not
-- [ ] The cookie after saving is called `__Host-deadlock_key` and has `Secure`
-- [ ] `npm run test:e2e` with `SITE_URL` set to the new address
-- [ ] A backup was made, encrypted, copied, and restored from the copy
-- [ ] Clean-up has run once
-- [ ] A person is told when `/health/ready` fails
+- [ ] `./deadlock.sh check` has nothing to fix, and a person looked at every `confirm` line
+- [ ] `./deadlock.sh smoke` passes, from the server and from another computer: `python3 backend/app/smoke_test.py https://<address>`
+- [ ] From outside, only ports 80 and 443 answer
+- [ ] From two networks: when one reaches its limit, the other still gets answers
+- [ ] A backup was made, encrypted, copied elsewhere, and restored from that copy
+- [ ] Backups run daily, and a person is told when one or the site fails
+- [ ] The disk is encrypted, and few people can sign in to the server
 - [ ] A privacy notice names the operator ([PRIVACY.md](PRIVACY.md#before-real-people-use-it))
-- [ ] The website says that it shows fictional demonstrations, as long as no rule is verified
+- [ ] The website says that it shows fictional demonstrations, as long as no real rule is verified
+
+## When something goes wrong
+
+| Seen | Reason and answer |
+|---|---|
+| `SITE_ADDRESS` or a password "is missing a value" | Run `./deadlock.sh init`, then fill in `deploy/.env` |
+| Browser warns about the certificate | See [HTTPS](#6-https). A new DNS entry can take a while |
+| Pages are blank | The website was built with `next build` alone, so browsers refuse its scripts. Use `npm run build` or `deadlock.sh` |
+| "Saving is not available" | `./deadlock.sh status`. `needs_migration`: run `start`. `unavailable`: `./deadlock.sh logs database` |
+| `password authentication failed` after editing `.env` | `OWNER_PASSWORD` was changed only there, see [Secrets](#12-secrets) |
+| Everybody gets "Too many requests" at once | All visitors share one address. Check `TRUSTED_PROXY_HOPS`, and whether another proxy is in front |
+| Saving answers 403 | The site was opened under another name than `SITE_ADDRESS`, for example with `www.` |
+| `/demo` is empty | `backend/tests/fixtures/rules` is missing on the server |
+| The build ends with code 137 | Too little memory. Add swap, or a larger server while building |
+| "another version was started before" | You checked out other files. Use `update` instead of `start` |

@@ -1,0 +1,21 @@
+# Only what the images need. Everything else stays out, above all settings and secrets.
+*
+!backend/app
+!backend/alembic.ini
+!backend/migrations
+!backend/ops
+!backend/pyproject.toml
+!backend/requirements.lock
+!backend/scenarios
+!backend/tests/fixtures/rules
+!frontend
+!rules
+frontend/.next
+frontend/e2e
+frontend/node_modules
+frontend/tests
+**/.env*
+**/__pycache__
+**/*.log
+**/*.pem
+**/*.key

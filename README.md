@@ -179,6 +179,14 @@ npm run test:e2e:saved
 
 Afterwards run `npm run build` once more, so that the frontend uses your own backend again.
 
+All seven walkthroughs with one command, on any system. It builds the website, starts a test backend with a database of its own, and ends both again:
+
+```bash
+cd /c/dev/deadlock/frontend
+npm run test:e2e:all                   # about ten minutes
+node e2e/all.mjs saved security        # only some
+```
+
 ### Real rules as if they were approved
 
 **Test only.** This backend treats the rules that await review as verified, in memory, to check that planning works with them. It says nothing about whether they are correct.
@@ -203,7 +211,10 @@ Results and limits: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 - [SECURITY.md](SECURITY.md): threats, protections, findings of the audit, what is left over
 - [docs/PRIVACY.md](docs/PRIVACY.md): what is stored about people, where and for how long
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): what a public server needs. Nothing has been deployed
+- [docs/HANDOVER.md](docs/HANDOVER.md): start here to put the app online. Nothing has been deployed
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the server, step by step: installation, updates, backups, problems
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the parts work together, with diagrams
+- [docs/CI.md](docs/CI.md): automatic checks, dependencies, protection of branches, releases
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): measured times and how large a problem may be
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md): how a person uses the app, from the checklist to the printed plan
 - [docs/VERIFICATION_PACKET.md](docs/VERIFICATION_PACKET.md): the 12 proposed rules and what a person has to check in each
@@ -224,13 +235,13 @@ Results and limits: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - One application per document can be in progress. If none of its time is known, the plan's days are a minimum.
 - A plan counts from the day it was made. With an application in progress, the app offers to count from today once that day has passed.
 - The PDF comes from the browser's print dialog and shows the plan of that moment. It does not update itself.
-- The app has run only on a developer's computer. The [requirements for a public server](docs/DEPLOYMENT.md) are not set up.
+- The app has run only on a developer's computer and on temporary machines of GitHub Actions. Nobody has [deployed](docs/HANDOVER.md) it.
 - Very large problems (from about 60 routes that matter) may get a correct plan that is not proven to be the best one.
 - AI can misunderstand a text, and removing ID numbers before sending does not catch everything. Languages other than English, Hindi and Hinglish are not tested.
 
 ## Branches
 
-`feature/ai-rules`, `feature/backend` and `feature/frontend` merge into `develop` by pull request. `develop` merges into `main` after integration testing.
+`feature/ai-rules`, `feature/backend` and `feature/frontend` merge into `develop` by pull request. `develop` merges into `main` after integration testing. GitHub Actions [checks](docs/CI.md) every pull request. Deploy only `main` or a release tag.
 
 ## Team
 

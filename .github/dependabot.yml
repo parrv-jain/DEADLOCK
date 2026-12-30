@@ -1,0 +1,23 @@
+# Proposes updates as pull requests into develop, once a month and grouped. Nothing is merged by
+# itself, and new major versions are left to people. It works once this file is on `main`.
+# Python packages are not included, because it does not know requirements.lock: see docs/CI.md.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/backend"]
+    target-branch: develop
+    schedule: {interval: monthly}
+    groups: {actions: {patterns: ["*"]}}
+    ignore: [{dependency-name: "*", update-types: ["version-update:semver-major"]}]
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: develop
+    schedule: {interval: monthly}
+    groups: {npm: {patterns: ["*"]}}
+    ignore: [{dependency-name: "*", update-types: ["version-update:semver-major"]}]
+  - package-ecosystem: docker
+    directory: /deploy
+    target-branch: develop
+    schedule: {interval: monthly}
+    groups: {images: {patterns: ["*"]}}
+    ignore: [{dependency-name: "*", update-types: ["version-update:semver-major"]}]

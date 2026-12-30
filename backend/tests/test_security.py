@@ -230,9 +230,38 @@ def test_the_check_before_deployment_finds_unsafe_settings():
         cors_origins=WEBSITE, trusted_proxy_hops=1, cleanup_every_hours=24,
         database_url="postgresql+psycopg://a:b@localhost/c", max_concurrent_plans=1,
     )  # fmt: skip
-    assert list(check_production.check_settings(good)) == []
-    risky = good.model_copy(update={"ai_real_cases": True})
-    assert [f.must for f in check_production.check_settings(risky)] == [True]
+    assert {f.kind for f in check_production.check_settings(good)} == {"ok"}
+    for change, kind in (
+        ({"ai_real_cases": True}, "MUST FIX"),
+        ({"trusted_proxy_hops": 0}, "MUST FIX"),
+        ({"cors_origins": (*WEBSITE, "http://other.example")}, "MUST FIX"),
+        ({"plans_per_minute": 100_000}, "advice"),
+        ({"solver_time_limit_seconds": 60}, "advice"),
+        ({"cleanup_every_hours": 0}, "advice"),
+        ({"database_url": None}, "advice"),
+    ):
+        changed = good.model_copy(update=change)
+        assert kind in {f.kind for f in check_production.check_settings(changed)}, change
+
+
+def test_the_check_notices_missing_demonstrations(monkeypatch):
+    found = list(check_production.check_rules(get_catalogue()))
+    assert {f.kind for f in found} == {"ok"}
+    assert "Verified by a person: 0." in found[-1].text
+    monkeypatch.setattr(type(get_catalogue()), "scenarios", lambda _: [])
+    (missing,) = [f for f in check_production.check_rules(get_catalogue()) if f.must]
+    assert "tests/fixtures/rules" in missing.text
+
+
+def test_the_check_never_claims_what_only_a_person_can_see(monkeypatch, capsys):
+    good = settings_with(cors_origins=WEBSITE, trusted_proxy_hops=1, cleanup_every_hours=24)
+    monkeypatch.setattr(check_production, "get_settings", lambda: good)
+    monkeypatch.setattr(check_production, "get_database", lambda: Database(None))
+    assert check_production.main() == 0
+    lines = capsys.readouterr().out.splitlines()
+    for word in ("Backups are made", "Only ports 80 and 443", "certificate is renewed"):
+        (line,) = [line for line in lines if word in line]
+        assert line.startswith("confirm")
 
 
 # Secrets

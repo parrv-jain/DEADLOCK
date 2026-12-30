@@ -15,7 +15,7 @@ Phases and current status: see [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Work 
 3. **Every real-world rule has an official source URL and a verification date.** Never write a rule from memory, including Claude's own. If the official page has not been read, the rule stays `draft`.
 4. **Only `verified` rules enter a guaranteed plan.** Filter once, where rules are loaded for planning. `draft`, `review_ready` and `stale` rules may appear only as clearly labelled unverified leads, `rejected` ones never.
 5. **No sensitive data.** Never collect, store, log or send to the LLM: Aadhaar or other ID numbers, biometrics, document scans. No upload feature. Record *that* a user knows a number, never the number.
-6. **Runs locally on Windows.** No step may require WSL, Docker or a Unix shell.
+6. **Runs locally on Windows.** No step of development may require WSL, Docker or a Unix shell. Only `deploy/` is for a Linux server with Docker, and only CI tests it.
 7. **No deployment** until the user asks. GitHub is in use; follow the Git workflow below.
 
 ## Stack
@@ -60,7 +60,7 @@ backend/
     extraction/   Redaction, LLM adapter, extraction schema
     rules/        YAML loading and validation
     db/           Connection, tables, repository; only saved cases use it
-                  (backup.py, cleanup_sessions.py, check_production.py: for operators)
+                  (backup.py, cleanup_sessions.py, check_production.py, smoke_test.py: for operators)
     schemas/      API request/response models
     config.py
   live/           Opt-in checks that ask the real Gemini service
@@ -74,10 +74,12 @@ frontend/
   lib/api/        Typed client; schema.ts is generated from OpenAPI
   lib/            Session store, wording, graph layout; no React except hooks.ts
   tests/          Unit and rendering tests on Node's own test runner
-  e2e/            Browser walkthrough with the installed Chrome or Edge
+  e2e/            Browser walkthroughs with the installed Chrome or Edge; all.mjs runs them all
+deploy/           Images, Compose, Caddy, deadlock.sh for the operator, trial.sh for CI
+.github/          Workflows and Dependabot. No secrets, no deployment
 rules/            Rule YAML files, the source of truth
-docs/             Research, scheduling design, privacy, deployment, performance, and the generated
-                  lists of rules to verify
+docs/             Architecture, CI, handover, deployment, privacy, performance, research, scheduling
+                  design, and the generated lists of rules to verify
 SECURITY.md       Threat model, protections, findings
 ```
 
@@ -151,6 +153,8 @@ Threats, protections and what is left over: [SECURITY.md](SECURITY.md). Producti
 - Pages get their policy from `frontend/lib/security-headers.ts`. A new page needs an entry in `PAGES` and must be static. Never add `unsafe-inline` or `unsafe-eval` to a build. Build with `npm run build`, which pins the inline scripts.
 - Logs contain codes, durations and random IDs only: no address, case ID, content or exception text of the database.
 - A new table needs its rights in `backend/ops/database_roles.sql`.
+- A new setting that a server needs goes into `backend/.env.example`, `deploy/compose.yml` and the tables of docs/DEPLOYMENT.md.
+- `check_production` says `ok` only for what it has seen. Everything else is `confirm`.
 - Limits count in the memory of one process. Say so wherever they are described.
 
 ## Coding conventions
@@ -180,6 +184,8 @@ Threats, protections and what is left over: [SECURITY.md](SECURITY.md). Producti
 - Never force-push or rewrite shared history. Never push untested code to `main`.
 - Never commit API keys, `.env`, virtual environments, `node_modules` or user data. Keep `.env.example` current.
 - Do not start the next phase without the user's approval.
+- CI ([docs/CI.md](docs/CI.md)) must be green before a merge. Pin actions and images to an exact version. Workflows get no secret, deploy nothing and never commit.
+- A teammate deploys, from `main` or a release tag, with [docs/HANDOVER.md](docs/HANDOVER.md).
 
 ## Working in this repo
 

@@ -30,7 +30,7 @@ from app.db.models import Base
 from app.db.session import Database, DatabaseStatus
 
 PROJECT = BACKEND_DIR.parent
-FILE_NAME = re.compile(r"deadlock-(\d{8}T\d{6}Z)\.dump")
+FILE_NAME = re.compile(r"deadlock-(\d{8}T\d{6}Z)\.dump(\.age)?")
 DATABASE_NAME = re.compile(r"[a-z][a-z0-9_]{0,62}")
 TIME = "%Y%m%dT%H%M%SZ"
 

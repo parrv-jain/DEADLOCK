@@ -10,6 +10,8 @@ const BROWSERS = [
   "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
 ];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -28,11 +30,13 @@ export async function openBrowser(shots, kept = null) {
       `--user-data-dir=${profile}`,
       "--no-first-run",
       "--hide-scrollbars",
+      // For example to trust the certificate of a trial.
+      ...(process.env.BROWSER_ARGS?.split(" ") ?? []),
       "about:blank",
     ],
     { stdio: "ignore" },
   );
-  for (let i = 0; i < 100 && !existsSync(portFile); i += 1) await sleep(100);
+  for (let i = 0; i < 300 && !existsSync(portFile); i += 1) await sleep(100);
   await sleep(200);
   const [port] = readFileSync(portFile, "utf8").split("\n");
   const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();

@@ -2,7 +2,7 @@
 
 What DEADLOCK protects, how, and what is still open. For developers and for whoever runs it. How to run it safely: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). What is stored about people: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-**Status, 30 December 2026.** The app has only run on a developer's computer. The protections below marked "in the app" exist and are tested. Those marked "at deployment" are requirements that nobody has set up yet. The audit was done by the developers with their own tools. No outside person has tested the app.
+**Status, 30 December 2026.** The app has only run on a developer's computer and on temporary machines of GitHub Actions. The protections below marked "in the app" exist and are tested. Those marked "at deployment" are requirements that nobody has set up yet. The audit was done by the developers with their own tools. No outside person has tested the app.
 
 **Report a problem** privately to the owners of the repository, with fictional data only. Do not open a public issue with details.
 
@@ -66,7 +66,8 @@ Severity assumes a public server. "Exploited" means that it was shown on our own
 | 10 | Low | Backend | No request log without personal data, so attacks would go unseen or the server's own log would keep addresses | Seen | Fixed |
 | 11 | Low | Database | Copies of rules stayed for ever | Seen | Fixed: deleted when unused |
 | 12 | Low | Backend | Of two identical reports sent at the same moment (a double click), the second could say "changed somewhere else" although it was saved | Seen under load | Fixed: both get the saved result |
-| 13 | Info | GitHub | Alerts for vulnerable dependencies are switched off for the repository | Seen | Open. The owner can switch them on under Settings > Advanced Security |
+| 13 | Info | GitHub | Alerts for vulnerable dependencies were switched off for the repository | Seen | Fixed: switched on, no open alert |
+| 14 | Info | GitHub | `main` and `develop` are not protected against direct pushes | Seen | Open. Not offered for a private repository on the free plan. [Instructions](docs/CI.md#protection-of-branches) for later |
 
 No way was found to read, change or delete a case of another browser, to plan with an unverified rule, or to get at a key or prompt.
 
@@ -138,6 +139,8 @@ One line for each request: a random ID, method, route pattern, status, duration.
 | `backend/tests/test_extraction.py` | Hostile texts, an obedient model, removal of numbers |
 | `frontend/tests/headers.test.ts` | Policies and the pinning of scripts |
 | `frontend/e2e/security.mjs` | Attacks in a real browser on a production build, and accessibility checks |
+| `deploy/trial.sh` | The containers behind the proxy: published ports, users, role, limits with invented addresses, encrypted backup, logs |
+| `.github/workflows/security.yml` | Known vulnerabilities, and secrets in all commits. Every pull request, and weekly |
 
 Every browser walkthrough fails if a page breaks its own policy.
 
@@ -148,5 +151,5 @@ Every browser walkthrough fails if a page breaks its own policy.
 - A stolen key works until it expires.
 - Removing numbers from descriptions is a net with holes.
 - Automatic accessibility checks find some problems, not all.
-- Dependencies were free of known problems on 30 December 2026. That changes, so repeat `npm audit` and `pip-audit`.
+- Dependencies were free of known problems on 30 December 2026. CI asks again with every pull request.
 - Nobody outside the team has examined the app.
