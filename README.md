@@ -21,13 +21,13 @@ An intelligent document recovery planner. It detects circular dependencies, find
 
 ## The problem
 
-A flood, a fire or a theft can take every document you own on the same day. Then you find out that they depend on each other:
+A flood, a fire or a theft can take every document you own on the same day. Then you find out that they can depend on each other. A simplified example with invented rules:
 
 - To replace the identity card, you need proof of address.
 - For proof of address, you need the bank booklet.
 - For the bank booklet, you need the identity card.
 
-Each office is right by its own rules, and none of them sees the whole circle. People in distress go from counter to counter to discover it by themselves.
+Each office follows its own rules, and none of them sees the whole circle. The person who has just lost everything has to work it out alone.
 
 ## What DEADLOCK does
 
@@ -35,7 +35,7 @@ You say what you lost, what you still have and what you need. DEADLOCK works out
 
 | | |
 |---|---|
-| **Tells a loop from a deadlock** | Most circles have a way out. DEADLOCK calls it a deadlock only if nothing outside the circle could open it |
+| **Tells a loop from a deadlock** | A circle can still have a way out. DEADLOCK calls it a deadlock only if nothing outside the circle could open it |
 | **Finds the smallest key** | For a blocked goal, it searches for the fewest extra items that would open a way |
 | **Proves its plans** | A constraint solver finds the fastest, cheapest or least travelled plan, and says whether it is proven best |
 | **Plans again after a refusal** | One event in, a new plan out, with before and after side by side. Finished work stays finished |
