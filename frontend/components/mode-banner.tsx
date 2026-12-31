@@ -12,7 +12,7 @@ export function ModeBanner({
   scenario: ScenarioRef | null;
 }) {
   return mode === "demo" ? (
-    <p className="flex items-start gap-2 rounded-lg border border-plum/30 bg-plum-soft px-4 py-3 text-plum">
+    <p className="flex items-start gap-2 rounded-lg border border-plum/30 bg-plum-soft px-4 py-2 text-plum">
       <FlaskConical className="mt-0.5 size-5 shrink-0" aria-hidden />
       <span>
         <strong>Demonstration{scenario && `: ${scenario.title}`}.</strong>{" "}
@@ -22,7 +22,7 @@ export function ModeBanner({
       </span>
     </p>
   ) : (
-    <p className="flex items-start gap-2 rounded-lg border border-amber/30 bg-amber-soft px-4 py-3 text-amber">
+    <p className="flex items-start gap-2 rounded-lg border border-amber/30 bg-amber-soft px-4 py-2 text-amber">
       <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
       <span>
         <strong>Real rules, coverage not complete.</strong>{" "}

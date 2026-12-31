@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 10 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. Hardening (Phase 11), automatic checks and the preparation of a server (Phase 12) are done. Phase 13 makes the release candidate `v1.0.0-rc.1`. Not started: deployment, which a teammate does with [docs/HANDOVER.md](docs/HANDOVER.md). Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: the project owner reviews the [verification packet](docs/VERIFICATION_PACKET.md).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 2 are verified, 8 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. Hardening (Phase 11), automatic checks and the preparation of a server (Phase 12) are done. Phase 13 made the release candidate `v1.0.0-rc.1`, and Phase 14 makes `v1.0.0-rc.2` with the redesigned pages and the first verified rules. Not started: deployment, which a teammate does with [docs/HANDOVER.md](docs/HANDOVER.md). Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: deployment, and the rules that still [await approval](docs/APPROVAL_PACKET.md).
 
 **Priority now:** a complete, fully working application. Optional refinements come after that.
 
@@ -265,6 +265,20 @@ Added on 30 December 2026. A teammate does the actual deployment; this phase pre
 - [ ] Later, if the owners want it: repository public, branches protected
 
 **Done when:** the tag exists, and the teammate has everything needed to deploy it.
+
+## Phase 14: Final improvements for the hackathon
+
+Work of 31 December 2026 on `feature/final-improvements`, on top of the release candidate, which stays as it is.
+
+- [x] Pages redesigned: start page, onboarding, description, dashboard, demonstrations, saved cases, rules
+- [x] A gap in our data looks different from a deadlock, and unverified leads stand apart from plans
+- [x] Demonstrations grouped by what they show, with names instead of technical identifiers
+- [x] A short packet for the person who approves rules: [docs/APPROVAL_PACKET.md](docs/APPROVAL_PACKET.md)
+- [x] First two rules approved: downloading the e-Aadhaar and ordering the Aadhaar PVC card
+- `develop` into `main`, the tag `v1.0.0-rc.2` and the prerelease. Whether they are done is recorded on GitHub, not here
+- [ ] The other rules, one by one, when a person has settled their open points
+
+**Done when:** the new tag exists.
 
 ## Main risks
 

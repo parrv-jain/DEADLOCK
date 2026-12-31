@@ -4,13 +4,15 @@ For people who lost documents, and for those who help them. The app gives guidan
 
 **Never enter an Aadhaar number, another ID number, an application number, a phone number or a password.** The app does not need any of them.
 
-> No real rule has been verified by a person yet. For your own case the app therefore shows leads to check with the office, not a plan. Everything below can be tried with the fictional cases on the **Demo** page.
+> Two real rules have been verified by a person: downloading the e-Aadhaar, and ordering the Aadhaar PVC card. For all other documents the app shows leads to check with the office, not a plan. Everything below can be tried with the fictional cases on the **Demo** page.
 
 ## 1. Say what happened
 
 Go through the checklist: what is lost, what you still have, what you need, and what matters most to you (time, cost or visits). Check the summary and confirm it. Nothing is planned before you confirm.
 
 ## 2. Read the plan
+
+The top of the page shows the time, fees and visits that are left, and how many of your goals are recovered, in the plan or on hold. **Recommended next step** beside it names one thing to do first. "Not known" means that nothing can be said yet. It never means zero.
 
 | Under Actions | Meaning |
 |---|---|
@@ -21,7 +23,7 @@ Go through the checklist: what is lost, what you still have, what you need, and 
 
 **Checklist** shows the same plan as a list for the day: what to bring for each step, what you have already, which part is still coming, the official page, and what to confirm with the office first. Where several documents would do, any one of them is enough, and the one your plan uses is marked.
 
-**Timeline**, **Graph** and **Alternatives** show when, why in this order, and what else would work.
+**Timeline**, **Graph** and **Alternatives** show when, why in this order, and what else would work. The table under Alternatives compares the fastest, cheapest and least travelled plan. "Proven best" appears only where the planner has proved it. The graph has a text version below it.
 
 ## 3. Report what happens
 

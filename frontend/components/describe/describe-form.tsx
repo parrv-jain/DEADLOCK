@@ -1,14 +1,20 @@
 "use client";
 
+import { LoaderCircle, MessageSquareText, SendHorizontal } from "lucide-react";
 import { useId } from "react";
 
-import { Notice, Problem, Status } from "@/components/ui/basics";
+import {
+  IconTile,
+  Notice,
+  Panel,
+  Problem,
+  Status,
+} from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import type { ApiProblem } from "@/lib/api/client";
 import type { AiStatus } from "@/lib/api/schema";
 import { EXAMPLES, looksLikeNumber } from "@/lib/review";
 import { cn } from "@/lib/utils";
-import { LoaderCircle } from "lucide-react";
 
 export function DescribeForm({
   text,
@@ -49,12 +55,21 @@ export function DescribeForm({
         if (length && !tooLong && !busy) onSend();
       }}
     >
-      <p className="text-lg text-muted-foreground">
-        AI helps understand your situation. Recovery plans are generated using
-        the deterministic recovery engine, not invented by AI.
-      </p>
+      <div className="flex items-start gap-3">
+        <IconTile icon={MessageSquareText} />
+        <div className="rounded-2xl rounded-tl-sm border bg-card p-4 shadow-card">
+          <p className="text-lg font-bold">
+            Tell it as you would tell a friend.
+          </p>
+          <p className="text-muted-foreground">
+            AI helps understand your situation. Recovery plans are generated
+            using the deterministic recovery engine, not invented by AI. You
+            check everything before it counts.
+          </p>
+        </div>
+      </div>
 
-      <div>
+      <Panel>
         <label htmlFor={id} className="text-xl font-bold">
           {fictional ? "An invented situation" : "Your situation"}
         </label>
@@ -71,7 +86,7 @@ export function DescribeForm({
           aria-describedby={`${id}-hint ${id}-count ${id}-privacy`}
           aria-invalid={tooLong}
           onChange={(event) => onChange(event.target.value)}
-          className="mt-2 w-full rounded-lg border border-input bg-card p-3 text-lg read-only:bg-muted aria-invalid:border-red"
+          className="mt-2 w-full rounded-xl border border-input bg-background p-4 text-lg read-only:bg-muted aria-invalid:border-red"
         />
         <p
           id={`${id}-count`}
@@ -90,7 +105,7 @@ export function DescribeForm({
             </Status>
           </p>
         )}
-      </div>
+      </Panel>
 
       {examples && !busy && (
         <div>
@@ -180,6 +195,7 @@ export function DescribeForm({
           </>
         ) : (
           <Button type="submit" size="lg" disabled={!length || tooLong}>
+            <SendHorizontal aria-hidden />
             Analyse My Situation
           </Button>
         )}

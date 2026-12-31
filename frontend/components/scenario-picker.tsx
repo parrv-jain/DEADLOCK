@@ -1,23 +1,21 @@
 "use client";
 
-import { FlaskConical } from "lucide-react";
+import { ArrowRight, FlaskConical, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import {
   Loading,
   Notice,
-  Panel,
   Problem,
   Status,
 } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import type { ScenarioSummary } from "@/lib/api/schema";
 import { paths } from "@/lib/api/client";
+import { FEATURED, groupDemos, SHOWS } from "@/lib/demos";
 import { count } from "@/lib/format";
 import { useApi, useSession } from "@/lib/hooks";
 import { sessionStore } from "@/lib/session";
-
-const MAIN = "flood";
 
 export function ScenarioPicker() {
   const router = useRouter();
@@ -78,8 +76,7 @@ export function ScenarioCards({
       </Notice>
     );
   }
-  const main = scenarios.find((scenario) => scenario.id === MAIN);
-  const others = scenarios.filter((scenario) => scenario !== main);
+  const main = scenarios.find((scenario) => scenario.id === FEATURED);
   const facts = (scenario: ScenarioSummary) =>
     `${count(scenario.goals.length, "document")} to recover, ${
       scenario.held.length
@@ -87,64 +84,98 @@ export function ScenarioCards({
         : "nothing left to start with"
     }`;
   return (
-    <>
+    <div className="space-y-12">
       {main && (
-        <Panel className="border-2 border-teal">
-          <h2 className="text-2xl font-bold">{main.title}</h2>
-          <p className="mt-2 max-w-3xl text-lg">{main.description}</p>
-          <p className="mt-2 text-muted-foreground">{facts(main)}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button size="lg" disabled={busy} onClick={() => onOpen(main.id)}>
-              Load this case
-            </Button>
-            {onDescribe && (
+        <section
+          aria-labelledby="featured"
+          className="on-navy grid gap-6 rounded-2xl bg-navy p-6 text-navy-muted shadow-lift sm:p-8 lg:grid-cols-[1fr_19rem] lg:gap-10"
+        >
+          <div>
+            <p className="flex items-center gap-2 font-semibold text-mint">
+              <Sparkles className="size-5" aria-hidden />
+              Start with this one
+            </p>
+            <h2 id="featured" className="mt-2 text-3xl font-bold text-white">
+              {main.title}
+            </h2>
+            <p className="mt-3 text-lg">{main.description}</p>
+            <p className="mt-2 text-sm">{facts(main)}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
               <Button
                 size="lg"
-                variant="outline"
+                variant="mint"
                 disabled={busy}
-                onClick={() => onDescribe(main.id)}
+                onClick={() => onOpen(main.id)}
               >
-                Describe it in your own words
+                Load this case
+                <ArrowRight aria-hidden />
               </Button>
-            )}
-          </div>
-        </Panel>
-      )}
-      {others.length > 0 && (
-        <section aria-labelledby="others">
-          <h2 id="others" className="text-xl font-bold">
-            Smaller examples
-          </h2>
-          <p className="text-muted-foreground">
-            Each shows one behaviour of the planner, with documents named DOC_A,
-            DOC_B and so on.
-          </p>
-          <ul className="mt-4 divide-y rounded-xl border bg-card shadow-card">
-            {others.map((scenario) => (
-              <li
-                key={scenario.id}
-                className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4"
-              >
-                <div className="min-w-0 flex-1 basis-72">
-                  <h3 className="font-bold">{scenario.title}</h3>
-                  <p className="text-muted-foreground">
-                    {scenario.description}
-                  </p>
-                  <p className="mt-1 text-sm">{facts(scenario)}</p>
-                </div>
+              {onDescribe && (
                 <Button
-                  variant="outline"
+                  size="lg"
+                  variant="outline-navy"
                   disabled={busy}
-                  aria-label={`Load ${scenario.title}`}
-                  onClick={() => onOpen(scenario.id)}
+                  onClick={() => onDescribe(main.id)}
                 >
-                  Load
+                  Describe it in your own words
                 </Button>
-              </li>
-            ))}
-          </ul>
+              )}
+            </div>
+          </div>
+          <div className="rounded-xl bg-navy-raised p-5">
+            <p className="font-bold text-white">Try this in two minutes</p>
+            <ol className="mt-2 list-decimal space-y-2 pl-5">
+              <li>Make the plan, and open the graph.</li>
+              <li>Refuse the express counter. Compare before and after.</li>
+              <li>Refuse the interview, then the neighbour’s statement.</li>
+              <li>See the deadlock, and what would open it.</li>
+            </ol>
+          </div>
         </section>
       )}
-    </>
+      <section aria-labelledby="others" className="space-y-10">
+        <h2 id="others" className="sr-only">
+          Other demonstrations
+        </h2>
+        {groupDemos(scenarios).map((group) => (
+          <div key={group.title} data-demos={group.title}>
+            <h3 className="text-2xl font-bold">{group.title}</h3>
+            <p className="text-muted-foreground">{group.text}</p>
+            <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {group.scenarios.map((scenario) => (
+                <li
+                  key={scenario.id}
+                  className="flex flex-col rounded-xl border bg-card p-5 shadow-card"
+                >
+                  <h4 className="text-lg font-bold">{scenario.title}</h4>
+                  <p className="mt-1 flex-1 text-muted-foreground">
+                    {scenario.description}
+                  </p>
+                  {SHOWS[scenario.id] && (
+                    <p className="mt-3 rounded-lg bg-teal-soft px-3 py-2 text-sm">
+                      <strong className="text-teal">Shows: </strong>
+                      {SHOWS[scenario.id]}
+                    </p>
+                  )}
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {facts(scenario)}
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="mt-4 self-start"
+                    disabled={busy}
+                    aria-label={`Load ${scenario.title}`}
+                    onClick={() => onOpen(scenario.id)}
+                  >
+                    Load
+                    <ArrowRight aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    </div>
   );
 }

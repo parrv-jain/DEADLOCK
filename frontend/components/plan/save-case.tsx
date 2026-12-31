@@ -3,7 +3,7 @@
 import { CloudOff, Save } from "lucide-react";
 import Link from "next/link";
 
-import { Loading, Notice, Panel, Problem, Status } from "@/components/ui/basics";
+import { Loading, Notice, Problem, Status } from "@/components/ui/basics";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { paths, type ApiProblem } from "@/lib/api/client";
@@ -17,20 +17,23 @@ import type { NameOf } from "@/lib/view";
 /** Offers to save. Nothing is stored before the user has read what that means. */
 export function SaveOffer({ busy, onOpen }: { busy: boolean; onOpen: () => void }) {
   return (
-    <Panel aria-labelledby="save" className="flex flex-wrap items-center gap-4">
-      <div className="min-w-0 flex-1 basis-72">
-        <h2 id="save" className="text-lg font-bold">
+    <section
+      aria-labelledby="save"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-dashed border-input bg-card px-4 py-2"
+    >
+      <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-baseline gap-x-2">
+        <h2 id="save" className="font-bold">
           This plan is only in this browser tab
         </h2>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Save it to come back later. You do not need an account.
         </p>
       </div>
-      <Button disabled={busy} onClick={onOpen}>
+      <Button size="sm" variant="outline" disabled={busy} onClick={onOpen}>
         <Save aria-hidden />
         Save this case
       </Button>
-    </Panel>
+    </section>
   );
 }
 

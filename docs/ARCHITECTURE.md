@@ -117,7 +117,7 @@ stateDiagram-v2
 
 Only `verified` rules enter a plan. The filter is in one place, where rules are loaded. Demonstrations use an invented country and never mix with real rules.
 
-**Today no real rule is verified:** 25 are drafts and 10 await review. Real cases therefore show leads to check, and complete plans exist only for demonstrations.
+**Today 2 of 35 real rules are verified,** both for Aadhaar. 8 await review and 25 are drafts. A real case therefore gets a plan for the e-Aadhaar and the Aadhaar card, if the person has what they need, and leads to check for the rest. Complete plans exist for demonstrations.
 
 ## Saved cases
 

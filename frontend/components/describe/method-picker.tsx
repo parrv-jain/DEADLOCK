@@ -1,5 +1,6 @@
 "use client";
 
+import { ListChecks, MessageSquareText } from "lucide-react";
 import { useId } from "react";
 
 import { Notice } from "@/components/ui/basics";
@@ -39,6 +40,7 @@ export function MethodPicker({
           checked={method === "describe" && !off}
           disabled={help.available !== true}
           onChange={() => onPick("describe")}
+          icon={MessageSquareText}
           title="Describe My Situation"
           text="AI-assisted. Write in your own words, in English, Hindi or Hinglish. You check everything it understood."
         />
@@ -47,6 +49,7 @@ export function MethodPicker({
           name={name}
           checked={method === "manual" || off}
           onChange={() => onPick("manual")}
+          icon={ListChecks}
           title="Enter Details Manually"
           text="Answer the questions step by step. Works without AI."
         />

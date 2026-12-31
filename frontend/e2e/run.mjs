@@ -21,7 +21,7 @@ const at = (name) => {
 /** The figures under the headline, for example "32 days, ₹2,300, 5". */
 const figures = () =>
   page.evaluate(
-    `[...document.querySelectorAll("section[aria-labelledby=overview] dl:first-of-type dd > span:first-child")].map((e) => e.innerText).join(", ")`,
+    `[...document.querySelectorAll("section[aria-labelledby=overview] [data-figures] dd > span:first-child")].map((e) => e.innerText).join(", ")`,
   );
 const changed = async (label) => {
   await page.see(`Done: ${label}`);
@@ -38,13 +38,13 @@ try {
 
   at("1 Landing page");
   await page.goto(`${SITE}/`);
-  await page.see("find your way back");
+  await page.see("Not your way forward");
   await page.shot("01-landing");
   await page.click("Add the statement");
   await page.see("The loop is open");
 
   at("2 Load the flood demonstration");
-  await page.click("Try Interactive Demo");
+  await page.click("Explore a demo");
   await page.see("Load this case");
   await page.shot("02-demo");
   await page.click("Load this case");
@@ -204,10 +204,10 @@ try {
   at("15 Phone size");
   await page.size(390, 844);
   for (const [path, name, text] of [
-    ["", "landing", "find your way back"],
+    ["", "landing", "Not your way forward"],
     ["demo", "demo", "Load this case"],
     ["plan", "plan", "Do now"],
-    ["rules", "rules", "real routes is verified"],
+    ["rules", "rules", "real routes verified so far"],
   ]) {
     await page.goto(`${SITE}/${path}`);
     await page.see(text);
@@ -265,7 +265,7 @@ try {
 
   at("17 Rules page and unknown address");
   await page.goto(`${SITE}/rules`);
-  await page.see("real routes is verified yet");
+  await page.see("real routes verified so far");
   await page.shot("21-rules");
   await page.goto(`${SITE}/nowhere`);
   await page.see("This page does not exist");

@@ -15,7 +15,7 @@ import {
   type NodeProps,
   type ReactFlowInstance,
 } from "@xyflow/react";
-import { LockKeyhole, Repeat, X } from "lucide-react";
+import { LockKeyhole, Maximize2, Repeat, X } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 
 import { NodeDetails } from "@/components/graph/node-details";
@@ -27,7 +27,10 @@ import {
   TONE_STYLES,
   type NodeData,
 } from "@/components/graph/nodes";
+import { DependencyList } from "@/components/graph/dependency-list";
 import { Notice } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
+import { Fold } from "@/components/ui/fold";
 import type { GraphView, PlanResponse, RuleInfo } from "@/lib/api/schema";
 import { list } from "@/lib/format";
 import { layoutGraph } from "@/lib/graph-layout";
@@ -74,7 +77,7 @@ function BoxNode({ data }: NodeProps<FlowNode>) {
   );
 }
 
-const READABLE = 0.8;
+const READABLE = 0.62;
 
 /** Shows all if it stays readable. Otherwise opens at the deadlock, or where the work begins. */
 function openAt(
@@ -173,6 +176,7 @@ export function GraphPanel({
   const { plan, analysis, goals } = result;
   const selectId = useId();
   const canvas = useRef<HTMLDivElement>(null);
+  const instance = useRef<ReactFlowInstance<FlowNode, Edge> | null>(null);
   const [view, setView] = useState(
     analysis.deadlocks.length || !plan ? "all" : "plan",
   );
@@ -225,6 +229,18 @@ export function GraphPanel({
             ))}
           </optgroup>
         </select>
+        <Button
+          variant="outline"
+          onClick={() =>
+            void instance.current?.fitView({ padding: 0.05, maxZoom: 1 })
+          }
+        >
+          <Maximize2 aria-hidden />
+          Fit to view
+        </Button>
+        <p className="text-sm text-muted-foreground">
+          {flow.nodes.length} boxes, {flow.edges.length} arrows
+        </p>
       </div>
 
       {analysis.deadlocks.map((deadlock) => (
@@ -277,7 +293,10 @@ export function GraphPanel({
           nodesDraggable={false}
           nodesConnectable={false}
           deleteKeyCode={null}
-          onInit={(instance) => openAt(instance, canvas.current)}
+          onInit={(created) => {
+            instance.current = created;
+            openAt(created, canvas.current);
+          }}
           fitViewOptions={{ padding: 0.05, maxZoom: 1 }}
           minZoom={0.1}
           maxZoom={2}
@@ -318,6 +337,11 @@ export function GraphPanel({
         )}
       </div>
       <Legend />
+      <div className="rounded-xl border bg-card p-4">
+        <Fold title="The same as a list, without the drawing" className="">
+          <DependencyList response={response} nameOf={nameOf} />
+        </Fold>
+      </div>
     </section>
   );
 }

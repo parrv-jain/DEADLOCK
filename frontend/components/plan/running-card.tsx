@@ -27,7 +27,8 @@ export function RunningCard({
   return (
     <li
       data-running={route}
-      className="rounded-xl border-2 border-dashed border-amber/60 bg-card p-4 shadow-card sm:p-5"
+      tabIndex={-1}
+      className="scroll-mt-24 rounded-xl border-2 border-dashed border-amber/60 bg-card p-4 shadow-card sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="text-xl font-bold">

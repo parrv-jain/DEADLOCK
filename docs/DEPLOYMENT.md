@@ -28,13 +28,13 @@ Close every other port except the one for signing in. **Use the provider's firew
 
 ## 2. Get the release
 
-Use a release tag, now `v1.0.0-rc.1`. Never a feature branch.
+Use a release tag, now `v1.0.0-rc.2`. Never a feature branch.
 
 ```bash
 sudo install -d -o "$USER" /srv/deadlock
 git clone git@github.com:parrv-jain/DEADLOCK.git /srv/deadlock
 cd /srv/deadlock
-git checkout v1.0.0-rc.1
+git checkout v1.0.0-rc.2
 cd deploy
 ```
 
@@ -254,7 +254,7 @@ The backend needs these folders beside each other as in the repository: `rules`,
 - [ ] Backups run daily, and a person is told when one or the site fails
 - [ ] The disk is encrypted, and few people can sign in to the server
 - [ ] A privacy notice names the operator ([PRIVACY.md](PRIVACY.md#before-real-people-use-it))
-- [ ] The website says that it shows fictional demonstrations, as long as no real rule is verified
+- [ ] The website says that real rules cover only part of what people need: 2 of 35 are verified
 
 ## When something goes wrong
 

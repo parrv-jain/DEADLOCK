@@ -7,7 +7,12 @@ const variants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default:
+          "bg-primary text-primary-foreground shadow-sm hover:bg-[color-mix(in_oklch,var(--teal),black_14%)]",
+        /** The one action to take on a dark surface. */
+        mint: "bg-mint text-navy hover:bg-[color-mix(in_oklch,var(--mint),white_25%)]",
+        "outline-navy":
+          "border-navy-muted/60 bg-transparent text-white hover:bg-navy-raised",
         outline:
           "border-input bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         secondary:

@@ -1,10 +1,24 @@
 "use client";
 
+import {
+  Footprints,
+  IndianRupee,
+  Scale,
+  Timer,
+  type LucideIcon,
+} from "lucide-react";
 import { useId } from "react";
 
 import { Choice } from "@/components/ui/choice";
 import type { BalanceWeights, Objective, Preferences } from "@/lib/api/schema";
 import { OBJECTIVES } from "@/lib/labels";
+
+const ICONS: Record<Objective, LucideIcon> = {
+  fastest: Timer,
+  cheapest: IndianRupee,
+  fewest_visits: Footprints,
+  balanced: Scale,
+};
 
 const WEIGHTS: { key: keyof BalanceWeights; label: string }[] = [
   { key: "time", label: "Time" },
@@ -31,6 +45,7 @@ export function PreferencePicker({
             name={name}
             checked={value.objective === objective}
             onChange={() => onChange({ ...value, objective })}
+            icon={ICONS[objective]}
             title={OBJECTIVES[objective].title}
             text={OBJECTIVES[objective].text}
           />

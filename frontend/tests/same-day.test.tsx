@@ -221,6 +221,7 @@ test("a move within the same day is reported as such", () => {
   const shown = text(
     <ChangeSummary
       latest={latest as never}
+      goalsPlanned={2}
       headline=""
       deadlocks={[]}
       nameOf={String}

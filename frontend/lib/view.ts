@@ -11,6 +11,7 @@ import type {
   SuggestedEvent,
 } from "@/lib/api/schema";
 import { count, date, list, rupees } from "@/lib/format";
+import { COVERAGE_GAP, isGap, OUTCOMES, type Tone } from "@/lib/labels";
 import type { ReplanEvent } from "@/lib/session";
 
 export type NameOf = (item: string) => string;
@@ -31,6 +32,68 @@ export function goalCounts(response: PlanResponse) {
     planned,
     blocked: goals_blocked.length,
   };
+}
+
+/** True if nothing is planned only because our own data is not complete or not confirmed. */
+export function isCoverageGap({ result, board }: PlanResponse): boolean {
+  const reasons = board.on_hold.map((hold) => hold.reason);
+  return (
+    result.outcome === "blocked" &&
+    reasons.some(isGap) &&
+    reasons.every(
+      (reason) =>
+        isGap(reason) ||
+        reason === "eligibility_unknown" ||
+        reason === "not_eligible",
+    )
+  );
+}
+
+export function outcomeOf(response: PlanResponse): { title: string; tone: Tone } {
+  return isCoverageGap(response)
+    ? COVERAGE_GAP
+    : OUTCOMES[response.result.outcome];
+}
+
+/** What to look at first. It points to something in the reply and never adds a step. */
+export type NextUp =
+  | { kind: "step"; step: PlanStep; others: number }
+  | { kind: "wait"; progress: ProgressSummary }
+  | { kind: "question"; facts: string[] }
+  | { kind: "unlock"; items: string[]; goal: string }
+  | { kind: "gap"; leads: number }
+  | { kind: "done" };
+
+export function nextUp(response: PlanResponse): NextUp | null {
+  const { result, board, progress } = response;
+  const steps = (result.plan?.steps ?? []).filter((step) =>
+    board.do_now.includes(step.route),
+  );
+  if (steps.length) {
+    return { kind: "step", step: steps[0], others: steps.length - 1 };
+  }
+  // The application that is expected first. One without a date comes last.
+  const [running] = [...progress].sort(
+    (a, b) => (a.days_left ?? Infinity) - (b.days_left ?? Infinity),
+  );
+  if (running) return { kind: "wait", progress: running };
+  if (result.outcome === "nothing_to_do") return { kind: "done" };
+  const open = board.on_hold.some((hold) => hold.reason === "eligibility_unknown");
+  if (open) return { kind: "question", facts: result.analysis.unanswered_facts };
+  const [way] = board.on_hold
+    .flatMap((hold) =>
+      (hold.unlock_options?.sets ?? []).map((items) => ({
+        items,
+        goal: hold.item,
+      })),
+    )
+    .sort((a, b) => a.items.length - b.items.length);
+  if (way) return { kind: "unlock", ...way };
+  if (board.on_hold.some((hold) => isGap(hold.reason))) {
+    const leads = new Set(board.on_hold.flatMap((hold) => hold.unverified_leads));
+    return { kind: "gap", leads: leads.size };
+  }
+  return null;
 }
 
 /** Whether an event would still change this case. A repeated refusal would be rejected. */

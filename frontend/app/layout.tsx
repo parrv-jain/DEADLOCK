@@ -3,6 +3,7 @@ import {
   Atkinson_Hyperlegible_Mono,
   Atkinson_Hyperlegible_Next,
 } from "next/font/google";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/site-header";
@@ -38,22 +39,37 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Suspense fallback={<div className="h-14 border-b bg-card" />}>
+        <Suspense fallback={<div className="h-16 border-b bg-card" />}>
           <SiteHeader />
         </Suspense>
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>
-        <footer className="mt-16 border-t bg-card print:hidden">
-          <div className="mx-auto max-w-7xl space-y-1 px-4 py-6 text-sm text-muted-foreground sm:px-6">
+        <footer className="on-navy mt-16 bg-navy text-navy-muted print:hidden">
+          <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 text-sm sm:px-6 md:grid-cols-[1fr_1fr_auto]">
             <p>
-              DEADLOCK gives guidance, not legal advice. Offices make the final
-              decision. It is not a government service.
+              <strong className="block text-base text-white">DEADLOCK</strong>
+              Guidance, not legal advice. Offices make the final decision. It is
+              not a government service.
             </p>
             <p>
+              <strong className="block text-base text-white">
+                Keep your numbers to yourself
+              </strong>
               Never enter Aadhaar, PAN or other ID numbers. The app does not ask
               for them.
             </p>
+            <nav aria-label="Footer" className="flex gap-x-6 md:flex-col">
+              <Link href="/start" className="min-h-8 hover:underline">
+                Start
+              </Link>
+              <Link href="/demo" className="min-h-8 hover:underline">
+                Demo
+              </Link>
+              <Link href="/rules" className="min-h-8 hover:underline">
+                Rules
+              </Link>
+            </nav>
           </div>
         </footer>
       </body>

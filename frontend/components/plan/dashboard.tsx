@@ -1,6 +1,16 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
+import {
+  CalendarRange,
+  ClipboardCheck,
+  History as HistoryIcon,
+  ListTodo,
+  Pencil,
+  Printer,
+  Scale,
+  Workflow,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +23,7 @@ import { Board } from "@/components/plan/board";
 import { ChangeSummary } from "@/components/plan/change-summary";
 import { ChecklistView } from "@/components/plan/checklist";
 import { History } from "@/components/plan/history";
+import { NextStep } from "@/components/plan/next-step";
 import { Overview } from "@/components/plan/overview";
 import {
   OutdatedPlan,
@@ -48,12 +59,12 @@ const GraphPanel = dynamic(
 );
 
 const TABS = [
-  ["actions", "Actions"],
-  ["checklist", "Checklist"],
-  ["timeline", "Timeline"],
-  ["graph", "Graph"],
-  ["alternatives", "Alternatives"],
-  ["history", "History"],
+  ["actions", "Actions", ListTodo],
+  ["checklist", "Checklist", ClipboardCheck],
+  ["timeline", "Timeline", CalendarRange],
+  ["graph", "Graph", Workflow],
+  ["alternatives", "Alternatives", Scale],
+  ["history", "History", HistoryIcon],
 ] as const;
 
 export function Dashboard() {
@@ -70,13 +81,13 @@ export function NoPlan() {
       </PageTitle>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href="/start" className={buttonVariants({ size: "lg" })}>
-          Start My Recovery
+          Start my recovery
         </Link>
         <Link
           href="/demo"
           className={buttonVariants({ size: "lg", variant: "outline" })}
         >
-          Try Interactive Demo
+          Explore a demo
         </Link>
         <Link
           href="/cases"
@@ -105,6 +116,7 @@ function Plan({ session }: { session: Session }) {
   );
   const today = useToday();
   const changes = useRef<HTMLElement>(null);
+  const views = useRef<HTMLDivElement>(null);
   const seen = useRef(log.length);
   const busy = pending !== null;
   const nameOf = itemNames(response);
@@ -173,6 +185,21 @@ function Plan({ session }: { session: Session }) {
   };
   const remake = () => void sessionStore.remakePlan();
 
+  /** Brings one application, or what is on hold, into view and moves the focus there. */
+  function show(route?: string) {
+    setTab("actions");
+    const wanted = route ? CSS.escape(route) : null;
+    setTimeout(() => {
+      const target = views.current?.querySelector<HTMLElement>(
+        wanted
+          ? `[data-step="${wanted}"], [data-running="${wanted}"]`
+          : "[data-lane=on-hold]",
+      );
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+    }, 60);
+  }
+
   function ask(question: "reset" | "save" | "delete") {
     sessionStore.dismissProblem();
     setAsking(question);
@@ -199,7 +226,7 @@ function Plan({ session }: { session: Session }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <ModeBanner mode={result.mode} scenario={scenario} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -216,12 +243,14 @@ function Plan({ session }: { session: Session }) {
             onClick={edit}
             disabled={busy || Boolean(saved?.gone)}
           >
+            <Pencil aria-hidden />
             Check my answers
           </Button>
           <Link
             href="/plan/print"
             className={buttonVariants({ variant: "outline" })}
           >
+            <Printer aria-hidden />
             Print or save as PDF
           </Link>
           <Button variant="ghost" onClick={startAnother} disabled={busy}>
@@ -309,17 +338,28 @@ function Plan({ session }: { session: Session }) {
           headline={result.headline}
           deadlocks={result.analysis.deadlocks}
           nameOf={nameOf}
+          goalsPlanned={result.plan?.goals.length ?? 0}
           onDismiss={sessionStore.dismissLatest}
         />
       )}
 
-      <Overview response={response} />
+      <div className="grid gap-5 lg:grid-cols-[1fr_21rem]">
+        <Overview response={response} />
+        <NextStep
+          response={response}
+          nameOf={nameOf}
+          busy={locked || !catalogue.data}
+          onShow={show}
+          onAnswer={() => setUpdate("answer")}
+        />
+      </div>
 
       {/* The graph needs the whole width. */}
       <div
+        ref={views}
         className={cn(
           "grid items-start gap-6",
-          tab !== "graph" && "xl:grid-cols-[1fr_19rem]",
+          tab !== "graph" && "lg:grid-cols-[1fr_21rem]",
         )}
       >
         <Tabs.Root
@@ -329,14 +369,15 @@ function Plan({ session }: { session: Session }) {
         >
           <Tabs.List
             aria-label="Views of your plan"
-            className="mb-5 flex flex-wrap border-b-2"
+            className="z-20 mb-6 grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 shadow-card md:sticky md:top-2 md:grid-cols-6"
           >
-            {TABS.map(([value, label]) => (
+            {TABS.map(([value, label, Icon]) => (
               <Tabs.Tab
                 key={value}
                 value={value}
-                className="-mb-0.5 min-h-11 cursor-pointer border-b-4 border-transparent px-3 text-lg font-semibold text-muted-foreground hover:text-ink data-active:border-teal data-active:text-ink sm:px-4"
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-ink data-active:bg-navy data-active:text-white data-active:hover:bg-navy data-active:hover:text-white max-sm:text-sm"
               >
+                <Icon className="size-4 shrink-0 max-xl:hidden" aria-hidden />
                 {label}
               </Tabs.Tab>
             ))}
@@ -416,9 +457,16 @@ function Plan({ session }: { session: Session }) {
           aria-label="Update your plan"
           className={cn(
             "grid items-start gap-6 md:grid-cols-2",
-            tab !== "graph" && "xl:grid-cols-1",
+            tab !== "graph" && "lg:grid-cols-1",
           )}
         >
+          <UpdatePanel
+            busy={locked || !catalogue.data}
+            onOpen={(next) => {
+              sessionStore.dismissProblem();
+              setUpdate(next);
+            }}
+          />
           {detail.data && (
             <Simulation
               events={detail.data.suggested_events}
@@ -427,13 +475,6 @@ function Plan({ session }: { session: Session }) {
               onSend={send}
             />
           )}
-          <UpdatePanel
-            busy={locked || !catalogue.data}
-            onOpen={(next) => {
-              sessionStore.dismissProblem();
-              setUpdate(next);
-            }}
-          />
           {catalogue.problem && (
             <Problem problem={catalogue.problem} onRetry={catalogue.retry} />
           )}

@@ -1,16 +1,23 @@
 "use client";
 
-import { Pencil } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import {
+  MapPin,
+  Map as MapIcon,
+  Pencil,
+  Search,
+} from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
 
 import { PreferencePicker } from "@/components/preference-picker";
-import { Notice, Panel } from "@/components/ui/basics";
+import { Notice, Panel, Status } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
 import { FactInput } from "@/components/ui/fact-input";
 import { GoalChoices } from "@/components/wizard/goal-choices";
 import type { Catalogue, CatalogueItem } from "@/lib/api/schema";
-import { answerText } from "@/lib/format";
+import { answerText, count } from "@/lib/format";
+import { INCIDENT_ICONS } from "@/lib/incident-icon";
+import { itemIcon } from "@/lib/item-icon";
 import { INCIDENTS, OBJECTIVES } from "@/lib/labels";
 import type { Draft, Incident } from "@/lib/session";
 import { choose, setFact, setHeld, toggle } from "@/lib/wizard";
@@ -21,6 +28,9 @@ export type StepProps = {
   update: (change: (draft: Draft) => Draft) => void;
   goTo: (step: number) => void;
 };
+
+/** Short lists are easier to scan than to search. */
+const SEARCH_FROM = 20;
 
 export function HappenedStep({ draft, update }: StepProps) {
   const name = useId();
@@ -47,6 +57,7 @@ export function HappenedStep({ draft, update }: StepProps) {
               name={name}
               checked={draft.incident === incident}
               onChange={() => update((d) => ({ ...d, incident }))}
+              icon={INCIDENT_ICONS[incident]}
               title={INCIDENTS[incident].title}
               text={INCIDENTS[incident].text}
             />
@@ -67,6 +78,7 @@ export function HappenedStep({ draft, update }: StepProps) {
                 chosen: choose(d, "area"),
               }))
             }
+            icon={MapPin}
             title="Delhi"
             text="Delhi and national rules."
           />
@@ -81,6 +93,7 @@ export function HappenedStep({ draft, update }: StepProps) {
                 chosen: choose(d, "area"),
               }))
             }
+            icon={MapIcon}
             title="Elsewhere in India"
             text="National rules only. Other states are not covered yet."
           />
@@ -91,23 +104,65 @@ export function HappenedStep({ draft, update }: StepProps) {
 }
 
 export function HaveStep({ draft, catalogue, update }: StepProps) {
+  const [search, setSearch] = useState("");
   const pick = (item: string) =>
     update((d) => ({ ...d, case: setHeld(d.case, item) }));
+  const { held, facts } = draft.case;
+  const total = catalogue.documents.length + catalogue.evidence.length;
+  const wanted = search.trim().toLowerCase();
+  const fits = (item: CatalogueItem) =>
+    `${item.name} ${item.description}`.toLowerCase().includes(wanted);
+  const documents = catalogue.documents.filter(fits);
+  const evidence = catalogue.evidence.filter(fits);
+  const answered = catalogue.questions.filter((q) => q.id in facts).length;
   return (
     <div className="space-y-10">
-      <p className="text-lg text-muted-foreground">
-        Tick everything that survived. If you have nothing, just continue.
-      </p>
+      <div className="space-y-4">
+        <p className="text-lg text-muted-foreground">
+          Tick everything that survived. If you have nothing, just continue.
+        </p>
+        <div className="flex flex-wrap items-center gap-3" aria-live="polite">
+          <Status tone="good">{held.length} still there</Status>
+          <Status tone="neutral">
+            {total - held.length} not ticked, counted as missing
+          </Status>
+        </div>
+        {total > SEARCH_FROM && (
+          <label className="relative block max-w-md">
+            <span className="sr-only">Search this list</span>
+            <Search
+              className="pointer-events-none absolute top-3 left-3 size-5 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={search}
+              autoComplete="off"
+              placeholder="Search, for example licence or mobile"
+              onChange={(event) => setSearch(event.target.value)}
+              className="h-11 w-full rounded-lg border border-input bg-card pr-3 pl-10"
+            />
+          </label>
+        )}
+        {!documents.length && !evidence.length && (
+          <p role="status">
+            Nothing in this list matches. If the office never asks for it, you
+            do not need to enter it.
+          </p>
+        )}
+      </div>
       <ItemChoices
         title="Documents and copies"
-        items={catalogue.documents}
-        chosen={draft.case.held}
+        text="A photocopy or a download is not the same as the original, so each has its own box."
+        items={documents}
+        chosen={held}
         onPick={pick}
       />
       <ItemChoices
         title="Other evidence and things you can use"
-        items={catalogue.evidence}
-        chosen={draft.case.held}
+        text="Only tell us that you know a number. Never type the number itself."
+        items={evidence}
+        chosen={held}
         onPick={pick}
       />
       {catalogue.questions.length > 0 && (
@@ -115,7 +170,7 @@ export function HaveStep({ draft, catalogue, update }: StepProps) {
           <h2 className="text-xl font-bold">A few questions</h2>
           <p className="text-muted-foreground">
             They decide which routes apply to you. An open question never counts
-            as a yes.
+            as a yes. {answered} of {catalogue.questions.length} answered.
           </p>
           <div className="mt-3 divide-y rounded-xl border bg-card px-4 shadow-card">
             {catalogue.questions.map((question) => (
@@ -141,11 +196,13 @@ export function HaveStep({ draft, catalogue, update }: StepProps) {
 
 function ItemChoices({
   title,
+  text,
   items,
   chosen,
   onPick,
 }: {
   title: string;
+  text: string;
   items: CatalogueItem[];
   chosen: string[];
   onPick: (item: string) => void;
@@ -153,7 +210,10 @@ function ItemChoices({
   if (!items.length) return null;
   return (
     <fieldset>
-      <legend className="mb-3 text-xl font-bold">{title}</legend>
+      <legend className="mb-3">
+        <span className="text-xl font-bold">{title}</span>
+        <span className="block text-muted-foreground">{text}</span>
+      </legend>
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((item) => (
           <Choice
@@ -161,6 +221,7 @@ function ItemChoices({
             type="checkbox"
             checked={chosen.includes(item.id)}
             onChange={() => onPick(item.id)}
+            icon={itemIcon(item)}
             title={item.name}
             text={item.description}
           />
@@ -242,6 +303,7 @@ export function ConfirmStep({ draft, catalogue, goTo }: StepProps) {
         <Answers title="What you have" onEdit={() => goTo(1)}>
           <Names ids={current.held} nameOf={nameOf} empty="Nothing" />
         </Answers>
+        {catalogue.questions.length > 0 && (
         <Answers title="Your answers" onEdit={() => goTo(1)}>
           <ul className="space-y-1">
             {answered.map((question) => (
@@ -252,14 +314,13 @@ export function ConfirmStep({ draft, catalogue, goTo }: StepProps) {
             ))}
             {open > 0 && (
               <li className="text-muted-foreground">
-                {open === 1
-                  ? "1 question is open"
-                  : `${open} questions are open`}
-                . Routes that depend on them are left out.
+                {count(open, "question")} {open === 1 ? "is" : "are"} open.
+                Routes that depend on them are left out.
               </li>
             )}
           </ul>
         </Answers>
+        )}
         <Answers title="What you need" onEdit={() => goTo(2)}>
           <Names ids={current.goals} nameOf={nameOf} empty="Nothing chosen" />
         </Answers>

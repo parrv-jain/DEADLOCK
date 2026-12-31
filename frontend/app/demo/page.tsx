@@ -8,11 +8,10 @@ export const metadata: Metadata = { title: "Interactive demo" };
 
 export default function DemoPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <PageTitle title="Try it with a made-up case">
-        The demonstrations use fictional rules, but the plans are really worked
-        out by the planning service. Load a case, check it, then refuse a route
-        and watch the plan change.
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <PageTitle title="Try it with a made-up case" kicker="Interactive demo">
+        The people and rules are fictional, the planning is not. Load a case,
+        check it, then refuse a route and watch the plan change.
       </PageTitle>
       <ScenarioPicker />
       <ExampleCases />

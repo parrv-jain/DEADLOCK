@@ -162,6 +162,7 @@ test("before and after come from the reply", () => {
         previous: response.previous,
       }}
       headline={response.result.headline}
+      goalsPlanned={2}
       deadlocks={response.result.analysis.deadlocks}
       nameOf={itemNames(response)}
       onDismiss={none}

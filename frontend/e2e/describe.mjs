@@ -64,11 +64,11 @@ try {
 
   at("1 Landing page, then the demonstration in own words");
   await page.goto(`${SITE}/`);
-  await page.see("find your way back");
+  await page.see("Not your way forward");
   // Works only once the page is interactive.
   await page.click("Add the statement");
   await page.see("The loop is open");
-  await page.click("Try Interactive Demo");
+  await page.click("Explore a demo");
   await page.click("Describe it in your own words");
   await page.see("How do you want to start?");
   await page.see("fictional");

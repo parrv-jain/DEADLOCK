@@ -24,6 +24,7 @@ export function GuidanceCard({
   unlock,
   dataset,
   nameOf,
+  reasonAbove = false,
   onPaper = false,
   busy = false,
   onAnswer,
@@ -33,6 +34,8 @@ export function GuidanceCard({
   unlock: UnlockOptions | null;
   dataset: Dataset;
   nameOf: NameOf;
+  /** The explanation already stands above the cards. */
+  reasonAbove?: boolean;
   onPaper?: boolean;
   busy?: boolean;
   onAnswer?: () => void;
@@ -49,8 +52,12 @@ export function GuidanceCard({
         <h3 className="text-xl font-bold">{guidance.item_name}</h3>
         <Status tone={tone}>{title}</Status>
       </div>
-      <p className="mt-2">{guidance.explanation}</p>
-      <NextSteps steps={guidance.next_steps} />
+      {!reasonAbove && (
+        <>
+          <p className="mt-2">{guidance.explanation}</p>
+          <NextSteps steps={guidance.next_steps} />
+        </>
+      )}
       {kind === "eligibility_unknown" && onAnswer && (
         <Button className="mt-3" size="sm" disabled={busy} onClick={onAnswer}>
           Answer now

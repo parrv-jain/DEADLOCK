@@ -311,7 +311,7 @@ function EditingNotice({
   );
 }
 
-/** Smaller demonstrations have documents without names, so there is no story to tell. */
+/** Only the flood has invented stories written for it. */
 function exampleSet(scenarioId: string | null) {
   if (scenarioId === null) return EXAMPLES.real;
   return scenarioId === "flood" ? EXAMPLES.flood : null;
@@ -326,7 +326,7 @@ function Progress({
 }) {
   return (
     <nav aria-label="Steps" className="mt-6">
-      <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
+      <ol className="grid grid-cols-5 gap-1.5 rounded-xl border bg-card p-2 shadow-card sm:gap-2">
         {STEPS.map((label, index) => {
           const done = index < step;
           return (
@@ -337,26 +337,29 @@ function Progress({
                 aria-current={index === step ? "step" : undefined}
                 onClick={() => onGo(index)}
                 className={cn(
-                  "flex min-h-11 w-full items-center gap-1.5 border-t-4 border-border pt-1 text-left text-sm text-muted-foreground",
-                  index <= step && "border-teal text-ink",
-                  index === step && "font-bold",
-                  done && "cursor-pointer hover:underline",
+                  "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-2 text-left text-sm text-muted-foreground sm:justify-start",
+                  index <= step && "text-ink",
+                  index === step && "bg-teal-soft font-bold",
+                  done && "cursor-pointer hover:bg-muted",
                 )}
               >
-                {done && (
-                  <Check className="size-4 shrink-0 text-teal" aria-hidden />
-                )}
-                <span className="max-sm:sr-only">{label}</span>
-                <span className="font-mono sm:hidden" aria-hidden>
-                  {index + 1}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-7 shrink-0 place-items-center rounded-full border font-semibold",
+                    index <= step && "border-teal bg-teal text-white",
+                  )}
+                >
+                  {done ? <Check className="size-4" /> : index + 1}
                 </span>
+                <span className="max-md:sr-only">{label}</span>
               </button>
             </li>
           );
         })}
       </ol>
-      <p className="text-sm font-bold sm:hidden" aria-hidden>
-        {STEPS[step]}
+      <p className="mt-2 text-sm font-bold md:hidden" aria-hidden>
+        Step {step + 1} of {STEPS.length}: {STEPS[step]}
       </p>
     </nav>
   );

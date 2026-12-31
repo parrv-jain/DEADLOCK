@@ -1,7 +1,7 @@
 /**
  * The real rules in a real browser, with invented people.
  *
- * By default against the normal backend, where nothing is verified yet: leads, but no plan.
+ * By default against the normal backend, where only the rules that the owner approved enter a plan.
  *
  * With TEST_APPROVAL=1 against `uvicorn --factory tests.approved:server`, which treats the rules
  * that await review as approved. That is TEST ONLY: it shows that planning works with real rules,
@@ -53,7 +53,7 @@ const nothingWasRead = async () =>
   );
 
 async function withoutApproval() {
-  at("2 Every example case gives leads and no plan");
+  at("2 Approved rules make a plan, all others stay leads");
   await page.goto(`${SITE}/demo`);
   await page.until(`${EXAMPLES}.length > 0`, "the example cases");
   await page.shot("real-01-examples");
@@ -64,7 +64,15 @@ async function withoutApproval() {
   for (const title of titles) {
     await open(title);
     await page.see("On hold");
-    assert.equal(await page.has("Do now"), false, `${title}: a plan was made`);
+    // Two rules are approved, and only this person has all that they need.
+    const planned = title === "Fire, but scans survived online";
+    assert.equal(await page.has("Do now"), planned, `${title}: wrong plan`);
+    if (planned) {
+      await page.see("Part of it can be recovered");
+      await page.see("Download the e-Aadhaar");
+      await page.see("Order an Aadhaar PVC card");
+      await page.shot("real-05-partial-plan");
+    }
     await nothingWasRead();
   }
   await open("Flood, with only a phone left");
@@ -74,14 +82,14 @@ async function withoutApproval() {
 
   at("3 The rules page filters, and keeps the ruled out routes apart");
   await page.goto(`${SITE}/rules`);
-  await page.see("real routes is verified yet");
+  await page.see("real routes verified so far");
   await page.see("Looks like a way, but is not");
   await page.see("DEADLOCK is not a government service");
   await page.shot("real-03-rules");
   await page.choose("Status", "Awaiting human review");
   await page.until(
-    `document.querySelectorAll("main details").length === 10`,
-    "the 10 rules that await review",
+    `document.querySelectorAll("main details").length === 8`,
+    "the 8 rules that await review",
   );
   assert.equal(await page.has("Looks like a way, but is not"), false);
   await page.choose("Document", "Aadhaar printout from a centre");
