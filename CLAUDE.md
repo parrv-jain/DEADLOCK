@@ -75,6 +75,7 @@ frontend/
   lib/            Session store, wording, graph layout; no React except hooks.ts
   tests/          Unit and rendering tests on Node's own test runner
   e2e/            Browser walkthroughs with the installed Chrome or Edge; all.mjs runs them all
+render.yaml       The backend on Render's free plan; frontend/vercel.json is the website at Vercel
 deploy/           Images, Compose, Caddy, deadlock.sh for the operator, trial.sh for CI
 .github/          Workflows and Dependabot. No secrets, no deployment
 rules/            Rule YAML files, the source of truth
@@ -146,10 +147,11 @@ Dashboard buckets: **In progress** = handed in, no result yet; **Do Now** = in t
 
 ## Security rules
 
-Threats, protections and what is left over: [SECURITY.md](SECURITY.md). Production: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Threats, protections and what is left over: [SECURITY.md](SECURITY.md). Production: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), or [docs/FREE_DEPLOYMENT.md](docs/FREE_DEPLOYMENT.md) for Vercel, Render and Neon.
 
 - Every API route declares `limited(Use....)` from `api/traffic.py`; a test finds routes without it. Never wait for a free place inside a worker thread.
 - `Host` and `X-Forwarded-For` come from the visitor. Use neither for addresses, identity or access.
+- With `API_PROXY_SECRET` (docs/FREE_DEPLOYMENT.md) the backend answers only the website's server, and `X-Deadlock-Visitor` counts as the address. `/health/live` is the only exception.
 - Pages get their policy from `frontend/lib/security-headers.ts`. A new page needs an entry in `PAGES` and must be static. Never add `unsafe-inline` or `unsafe-eval` to a build. Build with `npm run build`, which pins the inline scripts.
 - Logs contain codes, durations and random IDs only: no address, case ID, content or exception text of the database.
 - A new table needs its rights in `backend/ops/database_roles.sql`.

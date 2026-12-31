@@ -1,0 +1,61 @@
+# The backend on Render's free plan. Guide: docs/FREE_DEPLOYMENT.md. It contains no secret: Render
+# asks for the values marked `sync: false`, and makes up API_PROXY_SECRET.
+services:
+  - type: web
+    name: deadlock-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    # Only after the checks on GitHub have passed.
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./deploy/backend.Dockerfile
+    dockerContext: .
+    # Does not ask the database. Otherwise these checks would keep Neon awake and use up its hours.
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - backend/app/**
+        - backend/migrations/**
+        - backend/pyproject.toml
+        - backend/requirements.lock
+        - backend/scenarios/**
+        - backend/tests/fixtures/rules/**
+        - deploy/backend.Dockerfile
+        - rules/**
+    envVars:
+      # Asked for once, in the dashboard.
+      - key: CORS_ORIGINS # https:// and the name of the website at Vercel, without a slash
+        sync: false
+      - key: DATABASE_URL # Neon's direct address, with the role deadlock_app. Never the owner's
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Copy it into the settings of the website at Vercel.
+      - key: API_PROXY_SECRET
+        generateValue: true
+      # The website reports the address of a visitor. No header of a visitor is believed.
+      - key: TRUSTED_PROXY_HOPS
+        value: "0"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      # Real people must not be described until the provider's terms were reviewed.
+      - key: AI_REAL_CASES
+        value: "false"
+      # A tenth of a processor and 512 MB.
+      - key: MAX_CONCURRENT_PLANS
+        value: "1"
+      # At most 8 connections, of which 2 stay open. Neon needs a moment to wake up.
+      - key: DATABASE_POOL_SIZE
+        value: "2"
+      - key: DATABASE_MAX_OVERFLOW
+        value: "6"
+      - key: DATABASE_POOL_TIMEOUT_SECONDS
+        value: "10"
+      - key: DATABASE_CONNECT_TIMEOUT_SECONDS
+        value: "10"
+      # Also at every start, which on this plan means after every pause.
+      - key: CLEANUP_EVERY_HOURS
+        value: "24"
+      - key: SESSION_RETENTION_DAYS
+        value: "30"

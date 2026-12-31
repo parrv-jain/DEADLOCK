@@ -1,6 +1,6 @@
 # Deployment
 
-How to run DEADLOCK on one public Linux server. For the person who does it. Start with [HANDOVER.md](HANDOVER.md) for the background.
+How to run DEADLOCK on one public Linux server. For the person who does it. Start with [HANDOVER.md](HANDOVER.md) for the background. For free hosting at Vercel, Render and Neon, read [FREE_DEPLOYMENT.md](FREE_DEPLOYMENT.md) instead.
 
 **Nothing has been deployed.** No server, domain, public certificate or scheduled job exists. The containers, the proxy and every `deadlock.sh` command below run in GitHub Actions on a machine that is thrown away, with `localhost` as the address and a certificate of Caddy's own ([trial.sh](../deploy/trial.sh)). Never tried: a public domain, its certificate, a firewall, visitors from the internet, and a copy of backups elsewhere.
 
@@ -68,6 +68,7 @@ nano .env               # set SITE_ADDRESS, for example deadlock.example.org
 | `DATABASE_URL` | Built from `APP_PASSWORD` | |
 | `CORS_ORIGINS` | `https://` and `SITE_ADDRESS` | There is no separate "production mode". An https address switches on `Secure` cookies and HTTPS headers, and hides the pages for developers |
 | `TRUSTED_PROXY_HOPS` | 1 | Limits use the address that Caddy saw |
+| `API_PROXY_SECRET` | Not set | Only for hosting where the backend has a public address of its own: [FREE_DEPLOYMENT.md](FREE_DEPLOYMENT.md). Never together with `TRUSTED_PROXY_HOPS` |
 | `AI_REAL_CASES` | `false`, fixed | Real people must not be described until the provider's terms were reviewed |
 | `NEXT_PUBLIC_API_URL` | `same-origin`, when building | Visible to everybody, like every `NEXT_PUBLIC_` value. Never put a secret into one |
 | `API_PROXY_URL` | `http://backend:8000`, when building | |

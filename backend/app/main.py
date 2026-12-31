@@ -13,6 +13,7 @@ from app.api.health import router as health_router
 from app.api.sessions import CloseConnections, install_session_errors
 from app.api.sessions import router as sessions_router
 from app.api.v1 import router as v1_router
+from app.api.website import OnlyThroughWebsite
 from app.cleanup_sessions import clean_regularly
 from app.config import get_settings
 from app.db.session import get_database
@@ -91,6 +92,8 @@ def create_app() -> FastAPI:
         expose_headers=["Retry-After", "X-Request-ID"],
     )
     app.add_middleware(CloseConnections)
+    if settings.api_proxy_secret is not None:
+        app.add_middleware(OnlyThroughWebsite, secret=settings.api_proxy_secret.get_secret_value())
     app.add_middleware(SecurityHeaders, https=not settings.uses_local_site)
     app.add_middleware(RequestLog)
     app.include_router(health_router, tags=["Setup"])

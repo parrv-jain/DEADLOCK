@@ -89,8 +89,10 @@ def check_settings(settings: Settings) -> Iterator[Finding]:
         "AI_REAL_CASES is on. Real people must not be described yet.",
     )
     yield _judge(
-        settings.trusted_proxy_hops > 0,
-        f"Limits use the address reported by {settings.trusted_proxy_hops} own proxy or proxies.",
+        settings.trusted_proxy_hops > 0 or settings.api_proxy_secret is not None,
+        "Limits use the address that the website reports. Nobody else is answered."
+        if settings.api_proxy_secret
+        else f"Limits use the address from {settings.trusted_proxy_hops} own proxy or proxies.",
         "TRUSTED_PROXY_HOPS is 0. Behind a proxy, all visitors then share one limit.",
     )
     yield _judge(
@@ -153,7 +155,7 @@ def check_database(settings: Settings, database: Database) -> Iterator[Finding]:
     try:
         with database.transaction() as db:
             yield from _check_role(db)
-            yield from _check_logging(db)
+            yield from _check_logging(settings, db)
             yield from _check_connection(settings, db)
     except DatabaseError as error:
         yield Finding(Kind.MUST, f"The database could not be examined: {error}.")
@@ -180,7 +182,12 @@ def _check_role(db: Session) -> Iterator[Finding]:
     )
 
 
-def _check_logging(db: Session) -> Iterator[Finding]:
+def _check_logging(settings: Settings, db: Session) -> Iterator[Finding]:
+    if _host(settings).endswith(".neon.tech"):
+        message = "Neon decides what its PostgreSQL logs. A refused row could appear there"
+        yield Finding(Kind.CONFIRM, f"{message}: see docs/FREE_DEPLOYMENT.md.")
+        return
+
     def setting(name: str) -> str | None:
         return db.scalar(text("SELECT current_setting(:name, true)"), {"name": name})
 
@@ -200,13 +207,18 @@ def _check_logging(db: Session) -> Iterator[Finding]:
             yield Finding(Kind.MUST, f"{message}. Set log_parameter_max_length to 0.")
 
 
-def _check_connection(settings: Settings, db: Session) -> Iterator[Finding]:
+def _host(settings: Settings) -> str:
     assert settings.database_url is not None
-    host = make_url(settings.database_url.get_secret_value()).host
-    if host in ("localhost", "127.0.0.1", "::1", None):
+    return make_url(settings.database_url.get_secret_value()).host or ""
+
+
+def _check_connection(settings: Settings, db: Session) -> Iterator[Finding]:
+    host = _host(settings)
+    if host in ("localhost", "127.0.0.1", "::1", ""):
         return
-    encrypted = db.scalar(text("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()"))
-    if encrypted:
+    # Asks this end. Behind a proxy like Neon's, the database itself sees no encryption.
+    driver = db.connection().connection.driver_connection
+    if driver is not None and driver.pgconn.ssl_in_use:
         yield Finding(Kind.OK, "The connection to the database is encrypted.")
     elif "." in host or ":" in host:
         message = "The connection to the database is not encrypted. Use sslmode"

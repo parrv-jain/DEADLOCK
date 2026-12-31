@@ -28,7 +28,8 @@ def settings(**values) -> Settings:
     [
         "hunter2",
         "sqlite:///hunter2.db",
-        "postgresql://someone:hunter2@localhost/deadlock",
+        "mysql://someone:hunter2@localhost/deadlock",
+        "postgresql://someone:hunter2@ep-a-1-pooler.region.example/deadlock",
         "postgresql+psycopg://someone:hunter2@localhost",
         "postgresql+psycopg://someone:hunter2@localhost:notaport/deadlock",
     ],
@@ -37,6 +38,17 @@ def test_wrong_addresses_are_refused_without_showing_them(url: str):
     with pytest.raises(ValidationError) as error:
         settings(database_url=url)
     assert "hunter2" not in str(error.value)
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+psycopg"])
+def test_an_address_can_be_pasted_as_the_host_shows_it(scheme: str):
+    given = "://some%40one:p%2Fw@db.example/deadlock?channel_binding=require&sslmode=require"
+    configured = settings(database_url=scheme + given).database_url
+    assert configured.get_secret_value() == "postgresql+psycopg" + given
+    engine = build_engine(configured.get_secret_value(), settings())
+    _, options = engine.dialect.create_connect_args(engine.url)
+    assert (options["user"], options["password"]) == ("some@one", "p/w")
+    assert (options["sslmode"], options["channel_binding"]) == ("require", "require")
 
 
 def test_limits_must_make_sense():
