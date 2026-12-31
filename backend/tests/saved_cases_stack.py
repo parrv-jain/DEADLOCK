@@ -47,7 +47,7 @@ class Stack:
         )
         for _ in range(150):
             try:
-                with urlopen(f"http://{HOST}:{PORT}/api/v1/health", timeout=1):
+                with urlopen(f"http://{HOST}:{PORT}/health/live", timeout=1):
                     return
             except OSError:
                 time.sleep(0.1)

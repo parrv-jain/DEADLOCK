@@ -54,6 +54,10 @@ export function staticPages(prerendered) {
 }
 
 function main(folder) {
+  // Vercel can take the headers over while Next.js still builds. Then this comes too late, and
+  // browsers would show empty pages. See docs/FREE_DEPLOYMENT.md.
+  if (process.env.NEXT_ADAPTER_PATH)
+    throw new Error("an adapter has read the headers already. Set NEXT_ENABLE_ADAPTER=0");
   const json = (name) => JSON.parse(readFileSync(join(folder, name), "utf8"));
   const pages = staticPages(json("prerender-manifest.json"));
   const later = Object.entries(json("app-path-routes-manifest.json"))

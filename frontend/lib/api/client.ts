@@ -1,4 +1,5 @@
 import { apiAddress } from "@/lib/api/address";
+import { createWaker } from "@/lib/api/wake";
 import type {
   AiStatus,
   Catalogue,
@@ -31,6 +32,21 @@ const READ_TIMEOUT_MS = 15_000;
 const PLAN_TIMEOUT_MS = 60_000;
 // The backend gives the AI service 30 seconds by default.
 const EXTRACT_TIMEOUT_MS = 45_000;
+
+// Longer than most starts, so that one question is usually enough.
+const START_TIMEOUT_MS = 60_000;
+
+/** Only where the service sleeps. Elsewhere, a service that does not answer is reported at once. */
+const MAY_SLEEP = process.env.NEXT_PUBLIC_API_MAY_SLEEP === "true";
+export const waker = createWaker({
+  ask: async () => {
+    const response = await fetch(`${API_URL}/api/v1/health`, {
+      signal: AbortSignal.timeout(START_TIMEOUT_MS),
+    });
+    // A refusal is an answer too. Pages that others show meanwhile are not JSON.
+    return typeof (await response.json()) === "object";
+  },
+});
 
 export type ApiProblem = {
   kind:
@@ -144,6 +160,11 @@ async function request<T>(
   init: RequestInit,
   timeoutMs: number,
 ): Promise<T> {
+  if (MAY_SLEEP) {
+    const awake = await waker.awake();
+    init.signal?.throwIfAborted();
+    if (!awake) throw new ApiError(DID_NOT_START);
+  }
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = init.signal
     ? AbortSignal.any([init.signal, timeout])
@@ -155,7 +176,10 @@ async function request<T>(
   let body: unknown;
   try {
     response = await fetch(`${site}/api/v1/${path}`, { ...init, signal });
-    if (response.status === 204) return null as T;
+    if (response.status === 204) {
+      waker.answered();
+      return null as T;
+    }
     body = await response.json().catch((error: unknown) => {
       if (timeout.aborted) throw error;
       return null;
@@ -169,7 +193,10 @@ async function request<T>(
       details: [],
     });
   }
-  if (response.ok && body !== null) return body as T;
+  if (response.ok && body !== null) {
+    waker.answered();
+    return body as T;
+  }
   // The website answers for the planning service while that is not running, but not as JSON.
   if (site === "" && response.status >= 500 && !isErrorResponse(body)) {
     throw unreachable;
@@ -181,6 +208,13 @@ const UNREACHABLE: ApiProblem = {
   kind: "unreachable",
   message:
     "The planning service cannot be reached. Check your connection, or whether the service is running.",
+  details: [],
+};
+
+const DID_NOT_START: ApiProblem = {
+  kind: "timeout",
+  message:
+    "The planning service did not start in time. Nothing you entered is lost. Wait a minute, then try again.",
   details: [],
 };
 

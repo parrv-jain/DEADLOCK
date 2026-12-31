@@ -95,6 +95,8 @@ All pages are built in advance, so a one-time value cannot mark their scripts. A
 
 `Host` is never used to build an address. `X-Forwarded-For` counts only for limits, and only the entries that `TRUSTED_PROXY_HOPS` says are ours. Direct access to the backend passes the same checks as access through the website.
 
+With [free hosting](docs/FREE_DEPLOYMENT.md), the backend has a public address of its own. Then `API_PROXY_SECRET` ([website.py](backend/app/api/website.py), [hosted.ts](frontend/lib/api/hosted.ts)) makes it refuse everybody but the website's server, which also names the visitor's address for the limits. Every other check stays. Whoever has the secret could invent addresses and so escape the limits, but could open no saved case.
+
 ### Limits
 
 In [api/traffic.py](backend/app/api/traffic.py). A refused request gets 429 with `Retry-After`, or 503 if the server is full.
@@ -152,4 +154,5 @@ Every browser walkthrough fails if a page breaks its own policy.
 - Removing numbers from descriptions is a net with holes.
 - Automatic accessibility checks find some problems, not all.
 - Dependencies were free of known problems on 30 December 2026. CI asks again with every pull request.
+- With free hosting: Neon decides what its PostgreSQL logs, the three hosts keep logs of their own, and limits start again whenever the backend was asleep.
 - Nobody outside the team has examined the app.

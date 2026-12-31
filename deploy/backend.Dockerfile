@@ -46,3 +46,9 @@ COPY backend/ops ops
 USER 10001
 HEALTHCHECK NONE
 CMD ["python", "-m", "app.check_production"]
+
+# The last stage, because Render builds that one and cannot be told another. The same server, on the
+# port that Render names. Its own health check asks /health/live. See docs/FREE_DEPLOYMENT.md.
+FROM server AS render
+HEALTHCHECK NONE
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000} --no-access-log --no-proxy-headers"]

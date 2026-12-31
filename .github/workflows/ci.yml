@@ -160,6 +160,12 @@ jobs:
             walkthroughs: run describe same-day real-rules
           - name: saved cases, applications, attacks
             walkthroughs: saved progress security
+          # As at Vercel and Render: the backend answers only the website's server.
+          - name: split hosting
+            walkthroughs: saved
+            secret: only-for-ci-only-for-ci-only-for-ci
+            may_sleep: "true"
+            api: http://localhost:3100
     services:
       postgres:
         image: postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
@@ -185,6 +191,9 @@ jobs:
         working-directory: frontend
         env:
           PYTHON: python
+          API_PROXY_SECRET: ${{ matrix.secret }}
+          NEXT_PUBLIC_API_MAY_SLEEP: ${{ matrix.may_sleep }}
+          API_URL: ${{ matrix.api || 'http://127.0.0.1:8100' }}
         run: node e2e/all.mjs ${{ matrix.walkthroughs }}
       - name: Keep what helps to find the reason. Everything in it is fictional
         if: failure()

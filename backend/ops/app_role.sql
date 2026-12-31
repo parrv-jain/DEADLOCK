@@ -21,6 +21,18 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_role') AS is_new \
 \if :is_new
   CREATE ROLE :"app_role";
 \endif
-ALTER ROLE :"app_role" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
-  PASSWORD :'app_password';
+ALTER ROLE :"app_role" WITH LOGIN PASSWORD :'app_password';
+
+-- Only an administrator may take such rights away. The owner at a host like Neon is none, but a new
+-- role has none of them either. If this one does, stop.
+SELECT rolsuper AS is_admin FROM pg_roles WHERE rolname = current_user \gset
+\if :is_admin
+  ALTER ROLE :"app_role" WITH NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+\endif
+SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls AS too_strong
+  FROM pg_roles WHERE rolname = :'app_role' \gset
+\if :too_strong
+  \warn 'The role has rights that the server must not have. Drop it, and run this again.'
+  SELECT 1 / 0;
+\endif
 \ir database_roles.sql

@@ -175,4 +175,30 @@ echo "ok      $(wc -l < "$WORK/logs.txt") lines"
 at "Stopping keeps the database"
 ./deadlock.sh stop
 docker volume inspect deadlock_database > /dev/null
+
+at "The image for Render: the last stage, with a tenth of a processor and 512 MB"
+docker build --quiet --file backend.Dockerfile --tag deadlock-render ..
+secret=only-for-ci-only-for-ci-only-for-ci
+started=$(date +%s)
+docker run --detach --name render --publish 127.0.0.1:10000:10000 --memory 512m --memory-swap 512m \
+  --cpus 0.1 --env PORT=10000 --env CORS_ORIGINS=https://site.example --env MAX_CONCURRENT_PLANS=1 \
+  --env "API_PROXY_SECRET=$secret" deadlock-render > /dev/null
+render=http://127.0.0.1:10000
+until curl --silent --fail --max-time 5 --output /dev/null $render/health/live; do
+  [ $(($(date +%s) - started)) -lt 300 ] || { docker logs render; wrong "it did not start"; }
+  sleep 1
+done
+echo "ok      Started after $(($(date +%s) - started)) seconds"
+asks() { curl --silent --max-time 70 --output "$WORK/render.json" --write-out '%{http_code}' "$@"; }
+is "Without the secret" "$(asks $render/api/v1/health)" 403
+proof=(--header "X-Deadlock-Proxy: $secret" --header "X-Deadlock-Visitor: 192.0.2.1")
+is "With it" "$(asks "${proof[@]}" $render/api/v1/scenarios/flood)" 200
+jq '{case, preferences}' "$WORK/render.json" > "$WORK/render-case.json"
+is "It plans" "$(asks "${proof[@]}" --header 'Content-Type: application/json' \
+  --data "@$WORK/render-case.json" $render/api/v1/plan)" 200
+is "The plan" "$(jq -r .result.outcome "$WORK/render.json")" complete
+docker stats --no-stream --format 'ok      Memory: {{.MemUsage}}' render
+is "Ended for lack of memory" "$(docker inspect --format '{{.State.OOMKilled}}' render)" false
+docker rm --force render > /dev/null
+
 echo; echo "The trial worked."
