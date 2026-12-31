@@ -172,7 +172,7 @@ It never changes an existing database. A backup is not encrypted and contains ev
 
 ## Commands (Git Bash)
 
-The paths fit the setup in the [README](../../../README.md). Commands that start with `.venv` run from `backend`.
+The paths fit the [local setup](../../../docs/LOCAL_SETUP.md). Commands that start with `.venv` run from `backend`.
 
 ```bash
 cd /c/dev/deadlock/backend
@@ -214,7 +214,7 @@ To change a table, edit `models.py`, then run `alembic revision --autogenerate -
 | `tests/test_operations.py` | Clean-up, the role of the server, backup and restore |
 | `tests/test_health.py` | `/health` over HTTP |
 | `tests/test_progress_api.py` | Applications in progress, checklist and guidance, with and without a database |
-| `frontend/e2e/saved.mjs`, `progress.mjs` | The whole story in real browsers, with restarts and failures. See the [README](../../../README.md#check-before-committing) |
+| `frontend/e2e/saved.mjs`, `progress.mjs` | The whole story in real browsers, with restarts and failures. See the [local setup](../../../docs/LOCAL_SETUP.md#check-before-committing) |
 
 Tests marked `db` use real PostgreSQL, not SQLite or a mock. Each run creates its own database `deadlock_test_<random>` on the server in `DATABASE_URL`, and drops it at the end. They never open the configured database. They refuse any server that is not on this computer, and any database with another name. The role needs the right to create databases.
 

@@ -79,8 +79,9 @@ render.yaml       The backend on Render's free plan; frontend/vercel.json is the
 deploy/           Images, Compose, Caddy, deadlock.sh for the operator, trial.sh for CI
 .github/          Workflows and Dependabot. No secrets, no deployment
 rules/            Rule YAML files, the source of truth
-docs/             Architecture, CI, handover, deployment, privacy, performance, research, scheduling
-                  design, and the generated lists of rules to verify
+docs/             Index (README.md), local setup, demo guide, submission, architecture, CI, handover,
+                  deployment, privacy, performance, research, scheduling design, third-party notices,
+                  images, and the generated lists of rules to verify
 SECURITY.md       Threat model, protections, findings
 ```
 
@@ -205,7 +206,7 @@ cd backend; .venv\Scripts\python.exe -m app.demo --tour       # what the engine 
 - After changing `optimizer.py`, `schedule.py` or `plan_check.py`, run `python -m tests.mutations` (minutes) and, if speed may change, `python -m benchmarks.scheduling`, both from `backend`.
 - After changing a table, add an Alembic migration. Never call `create_all` in the app. Tests marked `db` create and drop their own database; never point them at another one.
 - Frontend tests: `npm test`, and `npm run test:e2e` with both servers running. Neither needs an extra dependency.
-- Saved cases and applications in progress in real browsers: `python -m tests.saved_cases_stack` and `npm run test:e2e:saved` (also attacks and accessibility), see the README. It has its own database.
+- Saved cases and applications in progress in real browsers: `python -m tests.saved_cases_stack` and `npm run test:e2e:saved` (also attacks and accessibility), see [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md). It has its own database.
 - "Today" is the date in India (`current_day`). Pass a day in tests and examples; never let a committed file depend on the current date.
 - Live Gemini check: `python -m live.check_gemini` from `backend`. It uses quota, so run it only after changing the prompt, schema or model.
 - Left pages stay mounted but hidden (Cache Components). Use `useId` for ids, and close dialogs when the page is left.
