@@ -1,5 +1,6 @@
 # Demonstrations offered by the API. All rules used here are synthetic.
-# `rules` is a file in this folder, or an engine test scenario from tests/fixtures/rules.
+# `rules` is a file in this folder, or an engine test scenario from tests/fixtures/rules. Those only
+# have neutral names, so `names`, `titles` and `offices` give them the invented ones of Examplia.
 - id: flood
   title: Flood in Examplia
   description: >-
@@ -23,50 +24,156 @@
       event: {type: item_recovered, item: EX_LOSS_REPORT, route: loss_report_online}
 - id: plan_choices
   title: Four ways to the same document
-  description: One route each is the fastest, the cheapest, the fewest visits and the best balance.
+  description: >-
+    Four offices can replace the citizen card. One is the fastest, one the cheapest, one needs the
+    fewest visits, and one is the best balance.
   rules: plan_choices.yaml
+  names:
+    DOC_A: Examplia loss report
+    DOC_B: Examplia proof of address
+    DOC_C: Examplia citizen card
+    DOC_D: Examplia travel permit
+  titles:
+    a: Report the loss
+    b: Get a proof of address
+    c_balanced: Replace the citizen card at the town hall
+    c_cheap: Replace the citizen card in the free programme
+    c_fast: Replace the citizen card at the express counter
+    c_no_visit: Replace the citizen card by post
+    d: Replace the travel permit
+  offices:
+    a: Examplia Police
+    b: Examplia Town Hall
+    c_balanced: Examplia Town Hall
+    c_cheap: Examplia Welfare Office
+    c_fast: Examplia Identity Office, express counter
+    c_no_visit: Examplia Identity Office, postal service
+    d: Examplia Travel Office
   goals: [DOC_C, DOC_D]
   suggested_events:
-    - label: The fast route is refused
+    - label: The express counter refuses
       event: {type: route_refused, route: c_fast}
     - label: Money matters most
       event: {type: preferences_changed, preferences: {objective: cheapest}}
 - id: shared_prerequisite
   title: One document opens two others
-  description: DOC_A is needed twice but obtained once. DOC_B and DOC_C can then run in parallel.
+  description: >-
+    The citizen card is needed twice but obtained once. The bank booklet and the address letter can
+    then be applied for at the same time.
   rules: shared_prerequisite.yaml
+  names:
+    DOC_A: Examplia citizen card
+    DOC_B: Examplia bank booklet
+    DOC_C: Examplia address letter
+    DOC_D: Examplia travel permit
+  titles:
+    a: Replace the citizen card
+    b: Ask the bank for a new booklet
+    c: Get an address letter
+    d: Replace the travel permit
+  offices:
+    a: Examplia Identity Office
+    b: Examplia Bank
+    c: Examplia Town Hall
+    d: Examplia Travel Office
   goals: [DOC_D]
 - id: deadlock
   title: A genuine deadlock
-  description: DOC_A needs DOC_B and DOC_B needs DOC_A. Nothing can be done until one is found.
+  description: >-
+    The citizen card needs the birth record, and the birth record needs the citizen card. Nothing can
+    be done until one of them is found.
   rules: deadlock.yaml
+  names: {DOC_A: Examplia citizen card, DOC_B: Examplia birth record}
+  titles:
+    a: Replace the citizen card with a birth record
+    b: Get a birth record with the citizen card
+  offices: {a: Examplia Identity Office, b: Examplia Birth Registry}
   goals: [DOC_A, DOC_B]
   suggested_events:
-    - label: DOC_A turns up after all
+    - label: The citizen card turns up after all
       event: {type: item_found, item: DOC_A}
 - id: cycle_with_exit
   title: A loop with a way out
-  description: The same kind of loop, but one piece of evidence opens it.
+  description: The same two documents need each other, but a neighbour's statement opens the loop.
   rules: cycle_with_exit.yaml
+  names:
+    DOC_A: Examplia citizen card
+    DOC_B: Examplia birth record
+    EVIDENCE_A: Neighbour's signed statement
+  titles:
+    a_from_b: Replace the citizen card with a birth record
+    a_from_evidence: Replace the citizen card with a neighbour's statement
+    b: Get a birth record with the citizen card
+  offices:
+    a_from_b: Examplia Identity Office
+    a_from_evidence: Examplia Identity Office
+    b: Examplia Birth Registry
   held: [EVIDENCE_A]
   goals: [DOC_A, DOC_B]
 - id: two_deadlocks
   title: A partial recovery
-  description: Two separate deadlocks block five documents. DOC_F can still be recovered.
+  description: Two separate deadlocks block five documents. The loss report can still be recovered.
   rules: two_deadlocks.yaml
+  names:
+    DOC_A: Examplia citizen card
+    DOC_B: Examplia birth record
+    DOC_C: Examplia bank booklet
+    DOC_D: Examplia address letter
+    DOC_E: Examplia travel permit
+    DOC_F: Examplia loss report
+  titles:
+    a: Replace the citizen card with a birth record
+    b: Get a birth record with the citizen card
+    c: Get a bank booklet with an address letter
+    d: Get an address letter with the bank booklet
+    e: Replace the travel permit with the citizen card
+    f: Report the loss
+  offices:
+    a: Examplia Identity Office
+    b: Examplia Birth Registry
+    c: Examplia Bank
+    d: Examplia Town Hall
+    e: Examplia Travel Office
+    f: Examplia Police
   goals: [DOC_A, DOC_B, DOC_C, DOC_D, DOC_E, DOC_F]
 - id: refusal_with_alternative
   title: A refusal with another way
-  description: If the office refuses the fast route to DOC_C, a slower one remains.
+  description: If the express counter refuses the citizen card, a slower way by post remains.
   rules: refusal_with_alternative.yaml
+  names:
+    DOC_A: Examplia digital birth record
+    DOC_B: Examplia school record
+    DOC_C: Examplia citizen card
+  titles:
+    a: Download the birth record
+    b: Ask the school for a record
+    c_fast: Replace the citizen card at the express counter
+    c_slow: Replace the citizen card by post
+  offices:
+    a: Examplia Birth Registry
+    b: Examplia School Board
+    c_fast: Examplia Identity Office, express counter
+    c_slow: Examplia Identity Office, postal service
   goals: [DOC_C]
   suggested_events:
-    - label: The fast route is refused
+    - label: The express counter refuses
       event: {type: route_refused, route: c_fast}
 - id: eligibility
   title: Rules that depend on the person
   description: Which route applies depends on answers that nobody has given yet.
   rules: eligibility.yaml
+  names:
+    DOC_A: Examplia citizen card
+    FACT_NUMBER_A: Age in completed years
+    FACT_YES_NO_A: Has this person had a citizen card before?
+  titles:
+    a_adult_first_time: Apply for a first citizen card as an adult
+    a_child: Apply for a citizen card for a child
+    a_known_before: Replace an earlier citizen card
+  offices:
+    a_adult_first_time: Examplia Identity Office
+    a_child: Examplia Family Office
+    a_known_before: Examplia Identity Office
   goals: [DOC_A]
   suggested_events:
     - label: Answer the question about age with 17
@@ -75,6 +182,9 @@
   title: No verified rule yet
   description: The only known route is an unverified draft, so it is shown as a lead and not used.
   rules: draft_only.yaml
+  names: {DOC_A: Examplia marriage record}
+  titles: {a: Ask the regional archive for a copy}
+  offices: {a: Examplia Regional Archive}
   goals: [DOC_A]
 - id: same_day
   title: Several documents on one day

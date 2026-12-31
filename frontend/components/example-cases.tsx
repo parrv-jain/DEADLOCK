@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { paths } from "@/lib/api/client";
 import type { ExampleCaseInfo, ExampleCaseList } from "@/lib/api/schema";
 import { useApi, useSession } from "@/lib/hooks";
+import { INCIDENTS } from "@/lib/labels";
 import { sessionStore } from "@/lib/session";
 
 /** Kept apart from the demonstrations: the people are invented, but the rules are not. */
@@ -15,8 +16,9 @@ export function ExampleCases() {
   const { data, problem, retry } = useApi(paths.exampleCases());
   const { pending } = useSession();
   return (
-    <section aria-labelledby="real-rules" className="mt-14">
-      <h2 id="real-rules" className="text-2xl font-bold">
+    <section aria-labelledby="real-rules" className="mt-16 border-t pt-12">
+      <p className="font-semibold text-amber">Real-world research</p>
+      <h2 id="real-rules" className="text-3xl font-bold tracking-tight">
         Invented people, real rules
       </h2>
       {problem ? (
@@ -52,22 +54,26 @@ export function ExampleCards({
     <>
       <div className="mt-3">
         <Notice tone="pending" title={listing.notice}>
-          Until a person has verified the rules, these cases show which leads
-          exist and what is missing, but no finished plan.
+          Only rules that a person has verified make a plan. For everything else
+          you see which leads exist and what is missing.
         </Notice>
       </div>
-      <ul className="mt-4 divide-y rounded-xl border bg-card shadow-card">
+      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {listing.examples.map((example) => (
           <li
             key={example.id}
-            className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4"
+            className="flex flex-col rounded-xl border bg-card p-5 shadow-card"
           >
-            <div className="min-w-0 flex-1 basis-72">
-              <h3 className="font-bold">{example.title}</h3>
-              <p className="text-muted-foreground">{example.description}</p>
-            </div>
+            <p className="text-sm font-semibold text-amber">
+              {INCIDENTS[example.incident].title}
+            </p>
+            <h3 className="mt-1 text-lg font-bold">{example.title}</h3>
+            <p className="mt-1 flex-1 text-muted-foreground">
+              {example.description}
+            </p>
             <Button
               variant="outline"
+              className="mt-4 self-start"
               disabled={busy}
               aria-label={`Load ${example.title}`}
               onClick={() => onOpen(example)}

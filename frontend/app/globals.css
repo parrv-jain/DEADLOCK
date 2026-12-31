@@ -25,6 +25,11 @@
   --color-input: var(--input);
   --color-ring: var(--teal);
   --color-ink: var(--foreground);
+  --color-navy: var(--navy);
+  --color-navy-raised: var(--navy-raised);
+  --color-navy-line: var(--navy-line);
+  --color-navy-muted: var(--navy-muted);
+  --color-mint: var(--mint);
   --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
   --color-amber: var(--amber);
@@ -35,29 +40,37 @@
   --color-plum-soft: var(--plum-soft);
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --shadow-card: 0 1px 2px rgb(20 33 58 / 6%);
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --shadow-card: 0 1px 2px rgb(15 31 61 / 5%), 0 4px 14px rgb(15 31 61 / 5%);
+  --shadow-lift: 0 2px 4px rgb(15 31 61 / 6%), 0 12px 28px rgb(15 31 61 / 12%);
 }
 
 /* Text colours reach at least 4.5:1 on the page, on cards and on their own soft shade. */
 :root {
   color-scheme: light;
-  --background: #f5f4ef;
+  --background: #f4f7fa;
   --card: #ffffff;
   --foreground: #14213a;
-  --muted: #ebeae3;
-  --muted-foreground: #505b6d;
-  --border: #d8d6cc;
-  --input: #8a8f98;
+  --muted: #e8edf3;
+  --muted-foreground: #4b586c;
+  --border: #d5dde6;
+  --input: #7d8a9c;
   --teal: #0b6663;
-  --teal-soft: #e0efec;
+  --teal-soft: #ddf1ec;
   --amber: #875000;
   --amber-soft: #fbeed3;
   --red: #a62a1f;
   --red-soft: #fae6e2;
   --plum: #65458a;
-  --plum-soft: #eee7f5;
+  --plum-soft: #f0eaf7;
+  /* Dark surfaces, for the few places that should be seen first. */
+  --navy: #0f1f3d;
+  --navy-raised: #1a2f56;
+  --navy-line: #35496f;
+  --navy-muted: #c3cede;
+  --mint: #6fe3c4;
 }
 
 @layer base {
@@ -80,6 +93,9 @@
     outline: 3px solid var(--teal);
     outline-offset: 2px;
   }
+  .on-navy :focus-visible {
+    outline-color: var(--mint);
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
@@ -91,10 +107,17 @@
   }
 }
 
-/* The torn edge between a token's number and its details. */
 @layer components {
+  /* The torn edge between a token's number and its details. */
   .token-stub {
     border-right: 2px dashed var(--border);
+  }
+  /* The arrow of a fold, instead of the browser's own small triangle. */
+  summary.fold {
+    list-style: none;
+  }
+  summary.fold::-webkit-details-marker {
+    display: none;
   }
 }
 
@@ -114,6 +137,7 @@
   }
   :root {
     --background: #ffffff;
+    --navy: #ffffff;
     --shadow-card: none;
     font-size: 12px; /* Every size here is relative to this one. */
   }

@@ -604,8 +604,9 @@ Rule `voter_id_download`, national. Office: Election Commission of India (online
 - [ ] **Time:** **unknown**
 - [ ] **Visits:** 0 (our estimate). Everything happens online.
 - [ ] **Limitation:** A form reference number works too, but only after a recent application.
-- [ ] **Limitation:** If your mobile number is not in the voter record, the page describes an online check of your face, after which you can add it.
-- [ ] **Open question:** The steps come from the Commission's earlier website. The current portal could not be read without signing in.
+- [ ] **Limitation:** If your mobile number is not in the voter record, the page describes an online check of your face, after which you can add it. If that fails, you have to go to the Electoral Registration Officer with a photo ID.
+- [ ] **Limitation:** If you do not know the EPIC number, look your name up in the electoral roll. It shows the number.
+- [ ] **Open question:** The steps come from the Commission's earlier website and a FAQ of 2021. The current portal could not be read without signing in.
 - [ ] **Open question:** No page read states whether the download is free, or whether it is immediate.
 
 Sources:
@@ -614,6 +615,8 @@ Sources:
    > Equally valid as a proof of document for voter identification [...] Enter EPIC Number or Form Reference Number Verify the OTP sent on the registered mobile number Click on Download e-EPIC
 2. [Voters' Services Portal, Election Commission of India](https://www.eci.gov.in/voters-services-portal) (supports result, eligibility; read 2026-12-29)
    > You can download a digital copy of your EPIC (e-EPIC) online through the VSP.
+3. [e-EPIC Frequently Asked Questions, Chief Electoral Officer, Delhi (2021)](https://ceodelhi.gov.in/PDFFolder/2021/e-epicfaqs.pdf), Questions 4, 10 and 12 (supports eligibility, requires, procedure; read 2026-12-31)
+   > Q: I lost my EPIC, how can I download e-EPIC? ANS: You can search your name in Electoral Roll [...] note your EPIC number and then download e-EPIC [...] Verify with OTP sent on registered mobile number [...] If Mobile number not registered in Eroll, click on e-KYC to complete the KYC Pass the Face liveness verification Update your mobile number to complete KYC [...] Q: What if eKYC fails? ANS: Visit ERO office along with Photo ID proof and update your mobile number
 
 ## Ruled out (2)
 

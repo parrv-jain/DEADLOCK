@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { ActionCard } from "@/components/plan/action-card";
 import { ApplyLink } from "@/components/plan/official-links";
-import { DeadlockNotice, OnHoldCard } from "@/components/plan/on-hold";
+import { OnHold } from "@/components/plan/on-hold";
 import { RunningCard } from "@/components/plan/running-card";
 import { Notice } from "@/components/ui/basics";
 import type { OnAction } from "@/lib/actions";
@@ -103,34 +103,21 @@ export function Board({
         </Lane>
       )}
       {board.on_hold.length > 0 && (
-        <Lane
-          title="On hold"
-          text="No way forward yet, and why."
-          before={result.analysis.deadlocks.map((deadlock) => (
-            <DeadlockNotice
-              key={deadlock.id}
-              deadlock={deadlock}
-              nameOf={nameOf}
-            />
-          ))}
-        >
-          {board.on_hold.map((hold) => (
-            <OnHoldCard
-              key={hold.item}
-              hold={hold}
-              nextSteps={
-                checklist?.blocked.find((entry) => entry.item === hold.item)
-                  ?.next_steps ?? []
-              }
-              response={response}
-              rules={rules}
-              nameOf={nameOf}
-              busy={busy}
-              onHave={onHave}
-              onAnswer={onAnswer}
-            />
-          ))}
-        </Lane>
+        <section aria-label="On hold" data-lane="on-hold" tabIndex={-1} className="scroll-mt-24 outline-none">
+          <LaneTitle
+            title="On hold"
+            text="No way forward yet, and why."
+            size={board.on_hold.length}
+          />
+          <OnHold
+            response={response}
+            rules={rules}
+            nameOf={nameOf}
+            busy={busy}
+            onHave={onHave}
+            onAnswer={onAnswer}
+          />
+        </section>
       )}
     </div>
   );
@@ -139,20 +126,41 @@ export function Board({
 function Lane({
   title,
   text,
-  before,
   children,
 }: {
   title: string;
   text: string;
-  before?: ReactNode;
-  children: ReactNode;
+  children: ReactNode[];
 }) {
   return (
     <section aria-label={title}>
-      <h2 className="text-2xl font-bold">{title}</h2>
-      <p className="text-muted-foreground">{text}</p>
-      {before}
+      <LaneTitle title={title} text={text} size={children.length} />
       <ul className="mt-3 space-y-4">{children}</ul>
     </section>
+  );
+}
+
+function LaneTitle({
+  title,
+  text,
+  size,
+}: {
+  title: string;
+  text: string;
+  size: number;
+}) {
+  return (
+    <>
+      <h2 className="flex items-center gap-2 text-2xl font-bold">
+        {title}
+        <span
+          aria-hidden
+          className="grid h-7 min-w-7 place-items-center rounded-full bg-muted px-2 text-base"
+        >
+          {size}
+        </span>
+      </h2>
+      <p className="text-muted-foreground">{text}</p>
+    </>
   );
 }

@@ -383,7 +383,7 @@ function Words({ lang, children }: { lang?: string; children: string }) {
   return (
     <q
       lang={lang}
-      className="block border-l-2 border-input pl-2 text-sm text-muted-foreground"
+      className="block rounded-md bg-muted px-2 py-1 text-sm text-ink italic"
     >
       {children}
     </q>

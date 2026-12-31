@@ -37,7 +37,7 @@ let stranger = null;
 
 const figures = () =>
   page.evaluate(
-    `[...document.querySelectorAll("section[aria-labelledby=overview] dl:first-of-type dd > span:first-child")].filter((e) => e.checkVisibility()).map((e) => e.innerText).join(", ")`,
+    `[...document.querySelectorAll("section[aria-labelledby=overview] [data-figures] dd > span:first-child")].filter((e) => e.checkVisibility()).map((e) => e.innerText).join(", ")`,
   );
 /** Not its title, because the button “Working out your recovery plan” has the same words. */
 const planShown = (browser = page) =>

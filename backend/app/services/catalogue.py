@@ -1,6 +1,6 @@
 """Where rules come from: the YAML files, never the database."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import cache, lru_cache
 
@@ -34,6 +34,10 @@ class Scenario(RequestModel):
     goals: list[str]
     facts: dict[str, FactAnswer] = {}
     suggested_events: list[SuggestedEvent] = []
+    # Names for people, by item and rule ID. Engine test scenarios only have neutral ones.
+    names: dict[str, str] = {}
+    titles: dict[str, str] = {}
+    offices: dict[str, str] = {}
 
     def case(self) -> CaseState:
         return CaseState(
@@ -93,6 +97,7 @@ class RuleCatalogue:
         text = (SCENARIOS_DIR / "scenarios.yaml").read_text(encoding="utf-8")
         entries = TypeAdapter(list[Scenario]).validate_python(yaml.safe_load(text))
         self._scenarios = {entry.id: entry for entry in entries}
+        self._named = {entry.id: _named(entry) for entry in entries}
         text = (SCENARIOS_DIR / "example_cases.yaml").read_text(encoding="utf-8")
         self._examples = TypeAdapter(list[ExampleCase]).validate_python(yaml.safe_load(text))
 
@@ -118,8 +123,8 @@ class RuleCatalogue:
             return LoadedRules(_official(today), mode, None, today)
         if scenario_id is None:
             raise InvalidCase([FieldProblem("scenario_id", "demo mode needs a scenario_id")])
-        rules = _synthetic(self.scenario(scenario_id).rules)
-        return LoadedRules(rules, mode, scenario_id, SYNTHETIC_TODAY)
+        self.scenario(scenario_id)  # Refuses an unknown one.
+        return LoadedRules(self._named[scenario_id], mode, scenario_id, SYNTHETIC_TODAY)
 
 
 @lru_cache(maxsize=1)
@@ -131,6 +136,31 @@ def _official(today: date) -> RuleSet:
 def _synthetic(file_name: str) -> RuleSet:
     own = SCENARIOS_DIR / file_name
     return load_rules(own if own.exists() else TEST_SCENARIOS_DIR / file_name, SYNTHETIC_TODAY)
+
+
+def _named(scenario: Scenario) -> RuleSet:
+    """The rules of a scenario with its own names. Requirements, values and IDs stay the same."""
+    rule_set = _synthetic(scenario.rules)
+    unknown = {*scenario.names} - {*rule_set.items}
+    unknown |= {*scenario.titles, *scenario.offices} - {*rule_set.rules}
+    if unknown:
+        raise ValueError(f"Scenario {scenario.id} names unknown entries: {sorted(unknown)}")
+    return replace(
+        rule_set,
+        items={
+            key: item.model_copy(update={"name": scenario.names.get(key, item.name)})
+            for key, item in rule_set.items.items()
+        },
+        rules={
+            key: rule.model_copy(
+                update={
+                    "title": scenario.titles.get(key, rule.title),
+                    "office": scenario.offices.get(key, rule.office),
+                }
+            )
+            for key, rule in rule_set.rules.items()
+        },
+    )
 
 
 @lru_cache

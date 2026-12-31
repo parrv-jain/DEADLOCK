@@ -8,9 +8,9 @@ cd backend; .venv\Scripts\python.exe -m app.rules
 
 Pass a file or folder to check something else. The command lists every problem with its file and field, and exits with 1 if there are any. `scripts\check.ps1` runs it too.
 
-**Current state: no rule is verified.** 10 rules await review, 25 are drafts and 2 were ruled out. The cited pages were read on 2026-12-29 by an AI assistant. Until a person has compared a rule with them, it cannot enter a guaranteed plan.
+**Current state: 2 rules are verified,** `aadhaar_download` and `aadhaar_order_pvc_card`. 8 rules await review, 25 are drafts and 2 were ruled out. The cited pages were read on 2026-12-29 by an AI assistant. Until a person has compared a rule with them, it cannot enter a guaranteed plan.
 
-- [Verification packet](../docs/VERIFICATION_PACKET.md): the 12 rules proposed for approval, graded A, B or C. [All other rules](../docs/OPEN_RULES.md) are in a second file. Both are generated: run `python -m app.rules.packet` after changing a rule. A test fails if they are out of date.
+- [Verification packet](../docs/VERIFICATION_PACKET.md): the rules that still await approval, graded A, B or C. [All other rules](../docs/OPEN_RULES.md) are in a second file. Both are generated: run `python -m app.rules.packet` after changing a rule. A test fails if they are out of date.
 - [Research report](../docs/RULE_RESEARCH.md): method, contradictions, sources that could not be read, what is missing.
 
 ## Format

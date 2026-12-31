@@ -228,6 +228,7 @@ test("the comparison names the progress, and no dates that nobody knows", () => 
         previous: response.previous,
       }}
       headline={response.result.headline}
+      goalsPlanned={2}
       deadlocks={[]}
       nameOf={itemNames(response)}
       onDismiss={none}

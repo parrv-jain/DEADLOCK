@@ -1,12 +1,12 @@
 import { Building2 } from "lucide-react";
 
 import { StepActions } from "@/components/plan/action-card";
-import { GuidanceCard } from "@/components/plan/guidance";
+import { GuidanceCard, NextSteps } from "@/components/plan/guidance";
 import { pastFacts } from "@/components/plan/history";
 import { ApplyLink, OfficialLinks } from "@/components/plan/official-links";
 import { PreparationList } from "@/components/plan/preparation";
 import { RunningActions, RunningFacts } from "@/components/plan/running-card";
-import { Notice, Status } from "@/components/ui/basics";
+import { Notice, Panel, Status } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { Fold } from "@/components/ui/fold";
 import type { OnAction } from "@/lib/actions";
@@ -63,6 +63,10 @@ export function ChecklistView({
       </Notice>
     );
   }
+  // Several goals often wait for the same reason. Then it is said once, above them.
+  const reason = ({ explanation, next_steps }: (typeof blocked)[number]) =>
+    [explanation, ...next_steps].join("\n");
+  const shared = blocked.length > 1 && new Set(blocked.map(reason)).size === 1;
   return (
     <div className="space-y-10">
       {SECTIONS.map(({ title, of }) => (
@@ -80,11 +84,21 @@ export function ChecklistView({
           <p className="text-muted-foreground">
             Not part of your plan. This says why, and what to find out.
           </p>
+          {shared && (
+            <Panel className="mt-3" data-shared-reason>
+              <p className="font-bold">
+                The same applies to all {blocked.length} goals below
+              </p>
+              <p className="mt-1">{blocked[0].explanation}</p>
+              <NextSteps steps={blocked[0].next_steps} />
+            </Panel>
+          )}
           <ul className="mt-3 space-y-4">
             {blocked.map((guidance) => (
               <GuidanceCard
                 key={guidance.item}
                 guidance={guidance}
+                reasonAbove={shared}
                 unlock={
                   board.on_hold.find((hold) => hold.item === guidance.item)
                     ?.unlock_options ?? null

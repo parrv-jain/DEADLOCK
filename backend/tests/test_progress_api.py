@@ -370,13 +370,21 @@ def test_every_address_comes_from_the_rule_and_is_named_for_what_it_is():
     seen = set()
     for example in get_catalogue().examples():
         response = plan(example.case().model_dump(mode="json"))
-        assert response["checklist"]["entries"] == []  # Nothing is verified yet.
+        for entry in response["checklist"]["entries"]:
+            assert official.rules[entry["route"]].status == "verified"
+            assert all(link["url"] in known for link in entry["links"])
+            assert any(link["checked_on"] for link in entry["links"])
+            assert not any(link["is_lead"] for link in entry["links"])
         for goal in response["checklist"]["blocked"]:
             for route in goal["routes"]:
                 rule = official.rules[route["route"]]
                 for link in route["links"]:
-                    assert link["url"] in known and link["is_lead"]
-                    assert link["checked_on"] is None
+                    is_lead = rule.status != "verified"
+                    assert link["url"] in known and link["is_lead"] == is_lead
+                    if is_lead:
+                        assert link["checked_on"] is None
+                    elif link["kind"] == "evidence":
+                        assert link["checked_on"] == "2026-12-31"
                     seen.add(link["kind"])
                     if link["kind"] in ("form", "portal"):
                         assert link["url"] == str(rule.application_url)
@@ -426,10 +434,12 @@ def test_each_kind_of_block_has_its_own_guidance():
 def test_a_lead_comes_before_what_is_for_other_people():
     example = next(e for e in get_catalogue().examples() if e.id == "flood_phone_only")
     ways = blocked(plan(example.case().model_dump(mode="json")))["AADHAAR_CARD"]["routes"]
-    assert [way["is_lead"] for way in ways] == [True, False, False, False]
-    assert ways[0]["links"]
-    assert all(way["why_not"].startswith("By your answers") for way in ways[1:])
-    assert not any(way["links"] for way in ways[1:])
+    # The verified way lacks something, then come the leads to that, then what is for others.
+    assert [way["is_lead"] for way in ways] == [False, True, True, True, False, False, False]
+    assert ways[0]["route"] == "aadhaar_order_pvc_card"
+    assert all(way["links"] for way in ways[1:4])
+    assert all(way["why_not"].startswith("By your answers") for way in ways[4:])
+    assert not any(way["links"] for way in ways[4:])
 
 
 def test_unknown_values_are_named_and_not_filled_in():

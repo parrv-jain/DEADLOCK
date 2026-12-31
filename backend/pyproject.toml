@@ -1,6 +1,6 @@
 [project]
 name = "deadlock-backend"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "fastapi",

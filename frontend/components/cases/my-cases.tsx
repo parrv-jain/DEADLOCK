@@ -1,12 +1,19 @@
 "use client";
 
+import { FolderOpen } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 
 import { CaseCards } from "@/components/cases/case-cards";
 import { DeleteDialog } from "@/components/cases/delete-dialog";
-import { Loading, Notice, Problem } from "@/components/ui/basics";
+import {
+  IconTile,
+  Loading,
+  Notice,
+  Panel,
+  Problem,
+} from "@/components/ui/basics";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { paths } from "@/lib/api/client";
@@ -104,11 +111,18 @@ export function MyCases() {
               }}
             />
           ) : (
-            <Notice title="You have no saved cases in this browser">
-              Make a plan first. Then choose “Save this case” above it. Cases
-              are deleted {data.retention_days} days after you last used them,
-              and cannot be opened once this site&apos;s cookies are deleted.
-            </Notice>
+            <Panel className="flex flex-col items-center py-12 text-center sm:py-14">
+              <IconTile icon={FolderOpen} className="size-14" />
+              <h2 className="mt-4 text-2xl font-bold">
+                You have no saved cases in this browser
+              </h2>
+              <p className="mt-2 max-w-lg text-muted-foreground">
+                Make a plan first. Then choose “Save this case” above it. You
+                need no account. Cases are deleted {data.retention_days} days
+                after you last used them, and cannot be opened once this
+                site&apos;s cookies are deleted.
+              </p>
+            </Panel>
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button size="lg" disabled={busy} onClick={() => ask(null)}>

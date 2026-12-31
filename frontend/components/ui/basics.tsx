@@ -39,13 +39,47 @@ export function Status({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-sm font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-semibold",
         TONES[tone].style,
         className,
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden />
       {children}
+    </span>
+  );
+}
+
+const TILES = {
+  teal: "bg-teal-soft text-teal",
+  amber: "bg-amber-soft text-amber",
+  red: "bg-red-soft text-red",
+  plum: "bg-plum-soft text-plum",
+  neutral: "bg-muted text-ink",
+  navy: "bg-navy-raised text-mint",
+};
+export type TileTone = keyof typeof TILES;
+
+/** An icon on a small coloured square. Decoration only: the words beside it say what is meant. */
+export function IconTile({
+  icon: Icon,
+  tone = "teal",
+  className,
+}: {
+  icon: LucideIcon;
+  tone?: TileTone;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-11 shrink-0 place-items-center rounded-lg print:hidden",
+        TILES[tone],
+        className,
+      )}
+    >
+      <Icon className="size-5" />
     </span>
   );
 }
@@ -155,13 +189,17 @@ export function Loading({ children }: { children: ReactNode }) {
 
 export function PageTitle({
   title,
+  kicker,
   children,
 }: {
   title: string;
+  /** A few words above the title that say which part of the app this is. */
+  kicker?: string;
   children?: ReactNode;
 }) {
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-3xl">
+      {kicker && <p className="mb-1 font-semibold text-teal">{kicker}</p>}
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
       {children && (
         <div className="mt-3 text-lg text-muted-foreground">{children}</div>

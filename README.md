@@ -4,9 +4,9 @@ When a flood, fire or theft takes all your documents at once, replacing one ofte
 
 Hackathon theme: **Worst Day Ever**. Initial coverage: Delhi (NCT), plus national rules.
 
-**Version 1.0.0-rc.1**, a release candidate. Not deployed anywhere.
+**Version 1.0.0-rc.2**, a release candidate. Not deployed anywhere.
 
-**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. People can [save a case](backend/app/db/README.md) and come back to it, without an account. They follow each application from handing it in to the result, and print the plan ([user guide](docs/USER_GUIDE.md)). No real rule has been verified yet, so complete plans exist only for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Status:** the [rule format](rules/README.md) and the [planning engine](backend/app/engine/README.md), with deadlock detection and route optimisation, work, the [API](backend/app/api/README.md) with replanning, and the web app. People can [save a case](backend/app/db/README.md) and come back to it, without an account. They follow each application from handing it in to the result, and print the plan ([user guide](docs/USER_GUIDE.md)). Two of 35 real rules are verified, both for Aadhaar, so a real case gets a plan only for these, and leads to check for the rest. Complete plans exist for the fictional demonstrations. In the demonstrations, a description in English, Hindi or Hinglish can [fill in the checklist](backend/app/extraction/README.md), if a Gemini key is set. Real cases are entered manually. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## How it works
 
@@ -219,7 +219,7 @@ Results and limits: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - [docs/CI.md](docs/CI.md): automatic checks, dependencies, protection of branches, releases
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): measured times and how large a problem may be
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md): how a person uses the app, from the checklist to the printed plan
-- [docs/VERIFICATION_PACKET.md](docs/VERIFICATION_PACKET.md): the 12 proposed rules and what a person has to check in each
+- [docs/VERIFICATION_PACKET.md](docs/VERIFICATION_PACKET.md): the proposed rules that still await approval, and what a person has to check in each
 - [docs/OPEN_RULES.md](docs/OPEN_RULES.md): all other rules, with their open questions
 - [docs/RULE_RESEARCH.md](docs/RULE_RESEARCH.md): how the rules were researched, what is missing, and what to ask each office
 - [docs/SCHEDULING_PROPOSAL.md](docs/SCHEDULING_PROPOSAL.md): how results that come on the same day are planned, with proof and measurements
@@ -227,7 +227,7 @@ Results and limits: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Limitations
 
-- No real rule is verified yet: 10 of 35 await review by a person, 25 have open questions. Your own case therefore shows leads to check, not a plan.
+- Two of 35 real rules are verified: downloading the e-Aadhaar and ordering the Aadhaar PVC card. 8 await review by a person and 25 have open questions. They appear as leads to check, never in a plan.
 - "Same day" is a statement about the calendar. The app does not check whether several steps fit into one day.
 - Times are calendar days and mostly estimates. Weekends, holidays and appointments are not modelled.
 - Without saving, answers stay in the browser tab until it is closed.

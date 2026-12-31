@@ -20,7 +20,7 @@ const at = (name) => {
 };
 const figures = () =>
   page.evaluate(
-    `[...document.querySelectorAll("section[aria-labelledby=overview] dl:first-of-type dd > span:first-child")].map((e) => e.innerText).join(", ")`,
+    `[...document.querySelectorAll("section[aria-labelledby=overview] [data-figures] dd > span:first-child")].map((e) => e.innerText).join(", ")`,
   );
 /** Each row of the timeline: its text, and the mark as drawn on the screen. */
 const rows = () =>

@@ -1,24 +1,52 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, FileText, KeyRound, LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import {
+  FileText,
+  KeyRound,
+  LockKeyhole,
+  LockKeyholeOpen,
+  type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+/** Where each box stands in the picture, in the same proportions as the arrows below. */
 const DOCUMENTS = [
-  { name: "Citizen card", needs: "Needs an address letter" },
-  { name: "Address letter", needs: "Needs a bank booklet" },
-  { name: "Bank booklet", needs: "Needs a citizen card" },
+  {
+    name: "Citizen card",
+    needs: "Needs the address letter",
+    place: "top-0 left-1/2 -translate-x-1/2",
+    step: 2,
+  },
+  {
+    name: "Address letter",
+    needs: "Needs the bank booklet",
+    opened: "Accepts the statement",
+    place: "top-[37%] right-0",
+    step: 1,
+  },
+  {
+    name: "Bank booklet",
+    needs: "Needs the citizen card",
+    place: "top-[37%] left-0",
+    step: 3,
+  },
 ];
+
+const LOOP = [
+  "M385 148 L352 112", // Address letter, needed for the card
+  "M148 104 L117 140", // Card, needed for the booklet
+];
+const BACK = "M230 200 L262 200"; // Booklet, needed for the letter. This closes the loop.
+const WAY_IN = "M385 296 L385 260"; // Statement, accepted for the letter
 
 /** Explains the idea only. Real cases are always worked out by the backend. */
 export function LoopExample() {
   const [open, setOpen] = useState(false);
-  // With the statement, the letter comes first, then the card, then the booklet.
-  const order = [2, 1, 3];
   return (
-    <figure className="rounded-xl border bg-card p-4 shadow-card sm:p-6">
+    <figure className="rounded-2xl border bg-card p-4 text-ink shadow-lift sm:p-6">
       <div
         className={cn(
           "flex items-center gap-2 text-lg font-bold",
@@ -26,86 +54,102 @@ export function LoopExample() {
         )}
       >
         {open ? (
-          <LockKeyholeOpen className="size-5" aria-hidden />
+          <LockKeyholeOpen className="size-5 shrink-0" aria-hidden />
         ) : (
-          <LockKeyhole className="size-5" aria-hidden />
+          <LockKeyhole className="size-5 shrink-0" aria-hidden />
         )}
         <p aria-live="polite">
-          {open ? "The loop is open" : "Three documents, each waiting for the next"}
+          {open
+            ? "The loop is open: three steps in a clear order"
+            : "Three documents, each waiting for the next"}
         </p>
       </div>
 
-      <ol className="relative mt-4 pr-9">
-        {/* The way back from the last document to the first closes the loop. */}
-        <span
+      <div className="relative mt-4 aspect-[5/4]">
+        <svg
+          viewBox="0 0 500 400"
+          className="absolute inset-0 size-full"
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
           aria-hidden
-          className={cn(
-            "absolute top-9 right-2 bottom-9 w-7 rounded-r-xl border-2 border-l-0 border-red",
-            open && "border-dashed border-input",
-          )}
         >
-          <ArrowLeft
+          <defs>
+            {(["loop", "way", "off"] as const).map((id) => (
+              <marker
+                key={id}
+                id={`arrow-${id}`}
+                viewBox="0 0 10 10"
+                refX="7"
+                refY="5"
+                markerWidth="5"
+                markerHeight="5"
+                orient="auto-start-reverse"
+              >
+                <path
+                  d="M0 0 L10 5 L0 10 z"
+                  className={
+                    id === "loop"
+                      ? "fill-red"
+                      : id === "way"
+                        ? "fill-teal"
+                        : "fill-input"
+                  }
+                />
+              </marker>
+            ))}
+          </defs>
+          {LOOP.map((line) => (
+            <path
+              key={line}
+              d={line}
+              className={open ? "stroke-teal" : "stroke-red"}
+              markerEnd={`url(#arrow-${open ? "way" : "loop"})`}
+            />
+          ))}
+          <path
+            d={BACK}
+            className={open ? "stroke-input" : "stroke-red"}
+            strokeDasharray={open ? "2 10" : undefined}
+            markerEnd={`url(#arrow-${open ? "off" : "loop"})`}
+          />
+          <path
+            d={WAY_IN}
+            className={open ? "stroke-teal" : "stroke-input"}
+            strokeDasharray={open ? undefined : "2 10"}
+            markerEnd={`url(#arrow-${open ? "way" : "off"})`}
+          />
+        </svg>
+        {DOCUMENTS.map((document) => (
+          <Box
+            key={document.name}
+            icon={FileText}
+            name={document.name}
+            text={(open && document.opened) || document.needs}
+            step={open ? document.step : null}
             className={cn(
-              "absolute -top-[13px] -left-1.5 size-6 text-red",
-              open && "text-input",
+              document.place,
+              open ? "border-teal bg-teal-soft" : "border-red bg-red-soft",
             )}
           />
-        </span>
-        {DOCUMENTS.map((document, index) => (
-          <li key={document.name}>
-            <div
-              className={cn(
-                "flex items-center gap-3 rounded-lg border-2 p-3 transition-colors",
-                open ? "border-teal/40 bg-teal-soft" : "border-red/40 bg-red-soft",
-              )}
-            >
-              <FileText className="size-6 shrink-0" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <p className="font-bold">{document.name}</p>
-                <p className="text-sm">
-                  {open && index === 1
-                    ? "Accepts a neighbour’s statement instead"
-                    : document.needs}
-                </p>
-              </div>
-              {open && (
-                <span className="shrink-0 font-mono text-sm font-bold text-teal">
-                  Step {order[index]}
-                </span>
-              )}
-            </div>
-            {index < 2 && (
-              <ArrowDown
-                aria-hidden
-                className={cn(
-                  "mx-3 my-1 size-6",
-                  open ? "text-input" : "text-red",
-                )}
-              />
-            )}
-          </li>
         ))}
-      </ol>
-
-      <div
-        className={cn(
-          "mt-5 flex items-center gap-3 rounded-lg border-2 border-dashed p-3 transition-colors",
-          open ? "border-teal" : "border-input",
-        )}
-      >
-        <KeyRound className="size-6 shrink-0 text-teal" aria-hidden />
-        <p className="flex-1">
-          <span className="font-bold">A signed statement from a neighbour</span>
-          <br />
-          <span className="text-sm">
-            {open
-              ? "Comes from outside the loop, so everything can follow."
-              : "Other evidence that the address office accepts."}
-          </span>
+        <Box
+          icon={KeyRound}
+          name="Neighbour’s statement"
+          text={open ? "From outside the loop" : "Other evidence"}
+          step={null}
+          className={cn(
+            "right-0 bottom-0",
+            open ? "border-teal bg-teal text-white" : "border-dashed border-input bg-card",
+          )}
+        />
+        <p className="absolute bottom-0 left-0 w-[46%] text-sm text-muted-foreground max-sm:text-[13px] max-sm:leading-4">
+          Arrows lead from what you need to what you get.
         </p>
       </div>
+
       <Button
-        className="mt-4 w-full"
+        className="mt-5 w-full"
         variant={open ? "outline" : "default"}
         onClick={() => setOpen(!open)}
       >
@@ -115,5 +159,41 @@ export function LoopExample() {
         Simplified illustration with fictional rules.
       </figcaption>
     </figure>
+  );
+}
+
+function Box({
+  icon: Icon,
+  name,
+  text,
+  step,
+  className,
+}: {
+  icon: LucideIcon;
+  name: string;
+  text: string;
+  step: number | null;
+  className: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "absolute flex h-[26%] w-[46%] items-center gap-2 rounded-lg border-2 px-2 transition-colors sm:px-3",
+        className,
+      )}
+    >
+      {step === null ? (
+        <Icon className="size-5 shrink-0 max-sm:hidden" aria-hidden />
+      ) : (
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-teal font-mono text-sm font-bold text-white">
+          <span className="sr-only">Step </span>
+          {step}
+        </span>
+      )}
+      <p className="min-w-0 text-sm leading-tight max-sm:text-[13px]">
+        <span className="block font-bold sm:text-base">{name}</span>
+        {text}
+      </p>
+    </div>
   );
 }

@@ -1,14 +1,24 @@
 import {
+  Database,
   EyeOff,
   FileSearch,
+  FlaskConical,
   GitFork,
+  History,
+  KeyRound,
+  LockKeyhole,
+  MessageSquareQuote,
+  Play,
   RefreshCw,
   Route,
+  UserRoundX,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 
+import { DescribeLink } from "@/components/describe-link";
 import { LoopExample } from "@/components/loop-example";
+import { IconTile, type TileTone } from "@/components/ui/basics";
 import { buttonVariants } from "@/components/ui/button";
 
 const STEPS = [
@@ -17,162 +27,221 @@ const STEPS = [
     text: "Tick what you still have and what you need back. No ID numbers, no uploads.",
   },
   {
-    title: "Find your recovery path",
-    text: "See which document to apply for first, what to bring, and what each step costs.",
+    title: "See your way back",
+    text: "Get the order of applications, what to bring to each, and what it costs in days, money and visits.",
   },
   {
     title: "Recover step by step",
-    text: "Mark what you get back. If an office refuses, get a new plan for what is left.",
+    text: "Report what you applied for and what you received. If an office refuses, the plan is worked out again.",
   },
 ];
 
-const ABILITIES: { icon: LucideIcon; title: string; text: string }[] = [
+type Point = {
+  icon: LucideIcon;
+  tone?: TileTone;
+  title: string;
+  text: string;
+};
+
+const ABILITIES: Point[] = [
   {
     icon: GitFork,
-    title: "Finds what depends on what",
-    text: "Every requirement and every accepted alternative goes into one graph. If documents really are stuck in a loop, you see which ones, and what would open it.",
+    title: "“And” and “or” in one graph",
+    text: "An office may want all of three papers, or any one of five. Every requirement and every accepted alternative is part of the same dependency graph.",
+  },
+  {
+    icon: LockKeyhole,
+    tone: "red",
+    title: "Tells real deadlocks from loops",
+    text: "Documents that need each other are only called a deadlock when no recorded way leads out. Everything else gets a route.",
+  },
+  {
+    icon: KeyRound,
+    title: "Smallest way to unlock",
+    text: "If you are stuck, it searches for the fewest things that would open the loop, such as one statement or one old copy.",
   },
   {
     icon: Route,
-    title: "Works out the best order",
-    text: "A solver compares the valid routes for the fastest, cheapest or least tiring plan. It says whether the result is proven to be the best.",
+    title: "Optimised, and honest about it",
+    text: "A constraint solver looks for the fastest, cheapest or least tiring plan, and says whether the result is proven best.",
   },
   {
     icon: RefreshCw,
-    title: "Plans again when things change",
-    text: "A refusal, a recovered document or a new piece of evidence leads to an updated plan, with a clear list of what changed.",
+    tone: "amber",
+    title: "Replans when things change",
+    text: "A refusal, a found paper or a corrected answer gives a new plan, with time, cost and visits before and after.",
+  },
+  {
+    icon: History,
+    title: "Keeps track with you",
+    text: "Applications in progress, money already spent and earlier plans stay on record, if you choose to save your case.",
+  },
+];
+
+const TRUST: Point[] = [
+  {
+    icon: EyeOff,
+    title: "No ID numbers",
+    text: "Never enter Aadhaar, PAN or phone numbers. You only tick that you know a number. There is nothing to upload.",
+  },
+  {
+    icon: UserRoundX,
+    title: "No account",
+    text: "Your answers go to the planning service to work out a plan, and stay in this browser tab until you close it.",
+  },
+  {
+    icon: Database,
+    title: "Saved only if you say so",
+    text: "Saving stores your ticked answers and plans under a key that only this browser has. You can delete them at any time.",
+  },
+  {
+    icon: MessageSquareQuote,
+    title: "AI reads, it never decides",
+    text: "AI can turn a description into suggested answers for you to check. It knows no rules and makes no plan. It is an external service, so it is only open for invented stories.",
   },
 ];
 
 export default function Home() {
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-16">
-        <div>
-          <h1 className="max-w-xl text-4xl font-extrabold tracking-tight sm:text-5xl">
-            When everything is lost, find your way back.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            After a flood, fire or theft, replacing one document often requires
-            another one you also lost. DEADLOCK works out what you can recover
-            first, and what to do when offices send you in circles.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/start" className={buttonVariants({ size: "lg" })}>
-              Start My Recovery
-            </Link>
-            <Link
-              href="/demo"
-              className={buttonVariants({ size: "lg", variant: "outline" })}
-            >
-              Try Interactive Demo
-            </Link>
+    <>
+      <section className="on-navy bg-navy text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20">
+          <div>
+            <h1 className="text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl lg:text-6xl lg:leading-[1.08]">
+              Lost your documents.{" "}
+              <span className="block text-mint">Not your way forward.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg text-navy-muted sm:text-xl">
+              After a flood, fire or theft, replacing one document often takes
+              another one that is gone too. DEADLOCK works out what depends on
+              what, finds a way through, and adapts when an office says no.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/start"
+                className={buttonVariants({ size: "lg", variant: "mint" })}
+              >
+                <Play aria-hidden />
+                Start my recovery
+              </Link>
+              <DescribeLink />
+              <Link
+                href="/demo"
+                className={buttonVariants({
+                  size: "lg",
+                  variant: "outline-navy",
+                })}
+              >
+                <FlaskConical aria-hidden />
+                Explore a demo
+              </Link>
+            </div>
+            <p className="mt-4 max-w-xl text-sm text-navy-muted">
+              “Describe my situation” uses an external AI service. For now it
+              only takes invented stories, in a demonstration. Real cases are
+              entered by hand, without AI.
+            </p>
+            <p className="mt-5">
+              Been here before?{" "}
+              <Link
+                href="/cases"
+                className="font-semibold text-mint underline underline-offset-4"
+              >
+                Open my saved cases
+              </Link>
+            </p>
           </div>
-          <p className="mt-4">
-            Been here before?{" "}
-            <Link
-              href="/cases"
-              className="font-semibold text-teal underline underline-offset-4"
-            >
-              Open my saved cases
-            </Link>
-          </p>
-          <p className="mt-4 max-w-xl text-sm text-muted-foreground">
-            No real rule has been verified yet, so complete plans are only
-            available in the demo, which uses fictional rules. For your own case
-            you get unverified leads to check with the office.
-          </p>
-        </div>
-        <LoopExample />
-      </section>
-
-      <section className="border-t py-12" aria-labelledby="loops">
-        <h2 id="loops" className="text-3xl font-bold tracking-tight">
-          Why people get stuck
-        </h2>
-        <div className="mt-4 grid gap-6 text-lg text-muted-foreground md:grid-cols-2 md:gap-12">
-          <p>
-            Each office asks for proof from another office. Lose one document and
-            the others replace it. Lose them all, and the requirements can form a
-            closed loop: every application waits for the result of another.
-          </p>
-          <p>
-            Most loops have a way out: an alternative document, a photocopy, a
-            witness, a different procedure. DEADLOCK checks every recorded
-            alternative before it calls something a deadlock.
-          </p>
+          <LoopExample />
         </div>
       </section>
 
-      <section className="border-t py-12" aria-labelledby="steps">
-        <h2 id="steps" className="text-3xl font-bold tracking-tight">
-          How it works
-        </h2>
-        <ol className="mt-6 grid gap-4 md:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <li
-              key={step.title}
-              className="flex rounded-xl border bg-card shadow-card"
-            >
-              <span className="token-stub grid w-16 shrink-0 place-items-center font-mono text-3xl font-bold text-teal">
-                {index + 1}
-              </span>
-              <div className="p-5">
-                <h3 className="text-lg font-bold">{step.title}</h3>
-                <p className="mt-1 text-muted-foreground">{step.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <section className="py-14 lg:py-20" aria-labelledby="steps">
+          <h2 id="steps" className="text-3xl font-bold tracking-tight">
+            How it works
+          </h2>
+          <ol className="mt-8 grid gap-5 md:grid-cols-3">
+            {STEPS.map((step, index) => (
+              <li
+                key={step.title}
+                className="rounded-xl border bg-card p-6 shadow-card"
+              >
+                <span className="grid size-11 place-items-center rounded-full bg-navy font-mono text-xl font-bold text-mint">
+                  {index + 1}
+                </span>
+                <h3 className="mt-4 text-xl font-bold">{step.title}</h3>
+                <p className="mt-2 text-muted-foreground">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <section className="border-t py-12" aria-labelledby="abilities">
-        <h2 id="abilities" className="text-3xl font-bold tracking-tight">
-          What DEADLOCK does for you
-        </h2>
-        <ul className="mt-6 divide-y">
-          {ABILITIES.map(({ icon: Icon, title, text }) => (
-            <li
-              key={title}
-              className="grid gap-2 py-5 md:grid-cols-[2rem_18rem_1fr] md:gap-6"
-            >
-              <Icon className="size-7 text-teal" aria-hidden />
-              <h3 className="text-xl font-bold">{title}</h3>
-              <p className="max-w-2xl text-lg text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="grid gap-4 border-t py-12 md:grid-cols-2">
-        <div className="rounded-xl border bg-card p-6 shadow-card">
-          <EyeOff className="size-7 text-teal" aria-hidden />
-          <h2 className="mt-3 text-2xl font-bold">Your details stay yours</h2>
-          <p className="mt-2 text-muted-foreground">
-            There is no account. The planning service receives your ticked
-            answers to work out a plan. It stores them only if you choose to save
-            your case, and you can delete it at any time. Otherwise the only copy
-            is in this browser tab, until you close it or start over. Entering
-            your details manually sends nothing to an AI service. Descriptions
-            in your own words do go to an external one, so they are only open
-            for the demonstration, with invented stories.
+        <section className="border-t py-14 lg:py-20" aria-labelledby="abilities">
+          <h2 id="abilities" className="text-3xl font-bold tracking-tight">
+            Why it is more than a checklist
+          </h2>
+          <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
+            Lose one document and the others replace it. Lose them all, and the
+            requirements can close into a loop, where every application waits
+            for another. This is what DEADLOCK does about it.
           </p>
+          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {ABILITIES.map(({ icon, tone, title, text }) => (
+              <li
+                key={title}
+                className="rounded-xl border bg-card p-6 shadow-card"
+              >
+                <IconTile icon={icon} tone={tone} />
+                <h3 className="mt-4 text-lg font-bold">{title}</h3>
+                <p className="mt-1.5 text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <section className="border-y bg-card" aria-labelledby="trust">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
+          <h2 id="trust" className="text-3xl font-bold tracking-tight">
+            Your details stay yours
+          </h2>
+          <ul className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            {TRUST.map(({ icon, title, text }) => (
+              <li key={title}>
+                <IconTile icon={icon} />
+                <h3 className="mt-3 text-lg font-bold">{title}</h3>
+                <p className="mt-1 text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="rounded-xl border bg-card p-6 shadow-card">
-          <FileSearch className="size-7 text-teal" aria-hidden />
-          <h2 className="mt-3 text-2xl font-bold">You can check every rule</h2>
-          <p className="mt-2 text-muted-foreground">
-            Each real rule shows the official page it came from and whether a
-            person has verified it. Unverified rules never enter a plan.
-          </p>
+      </section>
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <section
+          className="grid items-center gap-6 py-14 md:grid-cols-[auto_1fr_auto] lg:py-20"
+          aria-labelledby="open-rules"
+        >
+          <IconTile icon={FileSearch} className="size-14" />
+          <div>
+            <h2 id="open-rules" className="text-2xl font-bold">
+              You can check every rule
+            </h2>
+            <p className="mt-2 max-w-3xl text-lg text-muted-foreground">
+              Each real rule names its official page and whether a person has
+              confirmed it. Only confirmed rules enter a plan. So far these are
+              few, so most real goals get labelled leads to check with the
+              office. The demo shows every feature with fictional rules.
+            </p>
+          </div>
           <Link
             href="/rules"
-            className={buttonVariants({ variant: "outline", className: "mt-4" })}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             See all rules
           </Link>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </>
   );
 }

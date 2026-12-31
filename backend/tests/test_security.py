@@ -247,7 +247,7 @@ def test_the_check_before_deployment_finds_unsafe_settings():
 def test_the_check_notices_missing_demonstrations(monkeypatch):
     found = list(check_production.check_rules(get_catalogue()))
     assert {f.kind for f in found} == {"ok"}
-    assert "Verified by a person: 0." in found[-1].text
+    assert "Verified by a person: 2." in found[-1].text
     monkeypatch.setattr(type(get_catalogue()), "scenarios", lambda _: [])
     (missing,) = [f for f in check_production.check_rules(get_catalogue()) if f.must]
     assert "tests/fixtures/rules" in missing.text
@@ -352,12 +352,13 @@ def test_preferences_and_limits_cannot_be_overstretched():
         assert client.post("/api/v1/plan", json={"case": FLOOD} | extra).status_code == 422
 
 
-def test_real_rules_give_no_plan_whatever_a_request_claims():
-    """No real rule is verified. Claiming an application or a history must not change that."""
-    rules = client.get("/api/v1/rules").json()["rules"]
+def test_unverified_rules_give_no_plan_whatever_a_request_claims():
+    """Claiming an application or a history must not bring an unverified rule into a plan."""
+    listing = client.get("/api/v1/rules").json()["rules"]
+    rules = [rule for rule in listing if rule["status"] != "verified"]
+    assert len(rules) == 33
     day = {"started_on": "2026-01-02", "reported_on": "2026-01-02"}
     for route in rules:
-        assert route["status"] != "verified"
         case = {
             "mode": "verified",
             "goals": [route["obtains"]],

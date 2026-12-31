@@ -71,12 +71,12 @@ export function kindOf(node: GraphNode): Kind {
   return "document";
 }
 
-export const NODE_WIDTH = 210;
+export const NODE_WIDTH = 224;
 
 /** Reserved height: labels wrap at about 24 characters, up to three lines. */
 export function nodeHeight(node: GraphNode, logic: string | null): number {
   const lines = Math.min(3, Math.ceil(node.label.length / 22));
-  return 50 + lines * 19 + (logic ? 18 : 0);
+  return 66 + lines * 19 + (logic ? 18 : 0);
 }
 
 export function NodeBox({ data }: { data: NodeData }) {
@@ -92,9 +92,7 @@ export function NodeBox({ data }: { data: NodeData }) {
     >
       <p className="flex items-center gap-1.5 text-[13px]">
         <Icon className="size-3.5 shrink-0" aria-hidden />
-        <span className="truncate">
-          {label}: {state}
-        </span>
+        <span className="truncate">{label}</span>
         {node.in_cycle && !node.in_deadlock && (
           <Repeat
             className="ml-auto size-4 shrink-0"
@@ -104,6 +102,7 @@ export function NodeBox({ data }: { data: NodeData }) {
       </p>
       <p className="line-clamp-3 font-bold">{question(node.label)}</p>
       {logic && <p className="text-[13px] font-semibold">{logic}</p>}
+      <p className="truncate text-[13px]">{state}</p>
     </div>
   );
 }
