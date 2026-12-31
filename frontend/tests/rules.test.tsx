@@ -214,12 +214,12 @@ const EXAMPLES: ExampleCaseList = {
   ],
 };
 
-test("examples with real rules promise no finished plan", () => {
+test("examples with real rules promise a plan only from verified rules", () => {
   const shown = text(
     <ExampleCards listing={EXAMPLES} busy={false} onOpen={() => {}} />,
   );
   assert.match(shown, /Invented people, real rules/);
-  assert.match(shown, /no finished plan/);
+  assert.match(shown, /Only rules that a person has verified make a plan/);
 });
 
 test("an example is opened for checking, as a case under the real rules", () => {
