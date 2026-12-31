@@ -1,4 +1,4 @@
-import { ArrowRight, LockKeyhole } from "lucide-react";
+import { ArrowRight, LockKeyhole, RefreshCw } from "lucide-react";
 import type { Ref } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ export function ChangeSummary({
   headline,
   deadlocks,
   nameOf,
+  goalsPlanned,
   onDismiss,
   ref,
 }: {
@@ -26,6 +27,8 @@ export function ChangeSummary({
   /** The deadlocks there are now, if any. */
   deadlocks: DeadlockResult[];
   nameOf: NameOf;
+  /** How many goals the new plan covers. */
+  goalsPlanned: number;
   onDismiss: () => void;
   ref?: Ref<HTMLElement>;
 }) {
@@ -35,28 +38,32 @@ export function ChangeSummary({
       ref={ref}
       tabIndex={-1}
       aria-labelledby="changes"
-      className="rounded-xl border-2 border-ink bg-card p-4 shadow-card sm:p-6"
+      className="scroll-mt-4 overflow-hidden rounded-xl border-2 border-navy bg-card shadow-lift"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="changes" className="text-2xl font-bold">
+      <div className="on-navy flex flex-wrap items-center gap-3 bg-navy px-4 py-3 text-white sm:px-6">
+        <RefreshCw className="size-6 shrink-0 text-mint" aria-hidden />
+        <div className="min-w-0 flex-1 basis-52">
+          <h2 id="changes" className="text-xl font-bold">
             {isQuiet(changes)
               ? "Your steps stay the same"
               : "Your plan has changed"}
           </h2>
-          <p className="mt-1 text-lg">{label}</p>
+          <p className="text-navy-muted">{label}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={onDismiss}>
+        <Button variant="mint" size="sm" onClick={onDismiss}>
           Got it
         </Button>
       </div>
-      <Changes
-        changes={changes}
-        previous={previous}
-        headline={headline}
-        deadlocks={deadlocks}
-        nameOf={nameOf}
-      />
+      <div className="px-4 pb-5 sm:px-6">
+        <Changes
+          changes={changes}
+          previous={previous}
+          headline={headline}
+          deadlocks={deadlocks}
+          nameOf={nameOf}
+          goalsPlanned={goalsPlanned}
+        />
+      </div>
     </section>
   );
 }
@@ -82,13 +89,16 @@ export function Changes({
   headline,
   deadlocks,
   nameOf,
+  goalsPlanned,
 }: {
   changes: PlanChanges;
   previous: PreviousPlan;
   headline: string;
   deadlocks: DeadlockResult[];
   nameOf: NameOf;
+  goalsPlanned?: number;
 }) {
+  const goalsBefore = previous.plan?.goals.length ?? 0;
   const { before_is_minimum, after_is_minimum } = changes.remaining_days;
   const datesAreOpen = before_is_minimum || after_is_minimum;
   const rows = [
@@ -132,6 +142,18 @@ export function Changes({
                 <td className="py-2">{changeText(unit, values)}</td>
               </tr>
             ))}
+            {goalsPlanned !== undefined && (
+              <tr className="border-t">
+                <th className="py-2 pr-2 font-semibold">Goals in the plan</th>
+                <td className="py-2 pr-2">{goalsBefore}</td>
+                <td className="py-2 pr-2 font-bold">{goalsPlanned}</td>
+                <td className="py-2">
+                  {goalsPlanned === goalsBefore
+                    ? "Same"
+                    : `${Math.abs(goalsPlanned - goalsBefore)} ${goalsPlanned > goalsBefore ? "more" : "fewer"}`}
+                </td>
+              </tr>
+            )}
           </tbody>
           {!changes.same_goals_planned && (
             <caption className="caption-bottom pt-2 text-left text-sm text-muted-foreground">

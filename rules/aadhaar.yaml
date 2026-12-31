@@ -117,6 +117,7 @@ rules:
         wording: Download Aadhaar Get your Aadhaar instantly Mobile OTP is required Free
         supports: [result, eligibility, requires, fee, duration]
         accessed_on: 2026-12-29
+        checked_on: 2026-12-31
       - url: https://myaadhaar.uidai.gov.in/genricDownloadAadhaar
         title: eAadhaar Download, myAadhaar
         authority: Unique Identification Authority of India
@@ -127,6 +128,7 @@ rules:
           Copy of Aadhaar for all purposes.
         supports: [result, requires, procedure]
         accessed_on: 2026-12-29
+        checked_on: 2026-12-31
     fee: {paise: 0, basis: official}
     duration: {days: 0, immediate: true, basis: official}
     visits: {count: 0, basis: estimate, note: Everything happens online. The page names no visit.}
@@ -142,7 +144,8 @@ rules:
       reason: >-
         Requirements, fee and time are all stated on current UIDAI pages, and they agree. "No visit" follows from the
         service being online.
-    status: review_ready
+    status: verified
+    verified_by: Parrv Jain
 
   - id: aadhaar_print_at_centre
     title: Get your Aadhaar printed at a centre, with a fingerprint or iris scan
@@ -241,6 +244,7 @@ rules:
           provided at the time of enrolment.
         supports: [result, eligibility, requires, procedure]
         accessed_on: 2026-12-29
+        checked_on: 2026-12-31
       - url: https://myaadhaarbeta.uidai.gov.in/pvc/en
         title: Order Aadhaar PVC Card, myAadhaar (beta)
         authority: Unique Identification Authority of India
@@ -248,6 +252,7 @@ rules:
         wording: 75 Fee Up to 30 days
         supports: [fee, duration]
         accessed_on: 2026-12-29
+        checked_on: 2026-12-31
       - url: https://uidai.gov.in/en/my-aadhaar
         title: My Aadhaar, UIDAI
         authority: Unique Identification Authority of India
@@ -255,6 +260,7 @@ rules:
         wording: Order Online PVC card Durable, easy-to-carry mode of Aadhaar Mobile OTP is required ₹ 75 fee
         supports: [fee, requires]
         accessed_on: 2026-12-29
+        checked_on: 2026-12-31
       - url: https://backend.uidai.gov.in/get/files/media/document/2026-11/UIDAI-Citizens-Charter-2026.pdf
         title: Citizen's Charter 2026, UIDAI
         authority: Unique Identification Authority of India
@@ -265,6 +271,7 @@ rules:
           registered with UIDAI.
         supports: [result, duration]
         accessed_on: 2026-12-29
+        checked_on: 2026-12-31
     fee: {paise: 7500, basis: official}
     duration:
       days: 30
@@ -279,7 +286,9 @@ rules:
       - The card goes by post to the address in your Aadhaar record. Order it only if you can receive post there.
       - With an enrolment number, you need all 28 digits, including the date and time on the slip.
     conflicts:
-      - UIDAI's order page and My Aadhaar page say Rs 75. An older FAQ answer still says Rs 50. The rule follows the page where you pay.
+      - >-
+        The fee is Rs 75. UIDAI's order page, where you pay, and its My Aadhaar page both say so. One older FAQ answer
+        still says Rs 50 and is out of date.
       - >-
         The order page gives a limit, up to 30 days. The Citizen's Charter 2026 gives a normal time, 10 working days for
         95% of orders. Both can be true. The rule counts 30.
@@ -288,7 +297,8 @@ rules:
       reason: >-
         Requirements, fee and time are stated on current UIDAI pages. Where values differ, a plan counts the higher fee
         and the longer time. It is offered only to people who can receive post at the address in their record.
-    status: review_ready
+    status: verified
+    verified_by: Parrv Jain
 
   - id: aadhaar_update_mobile
     title: Link a new mobile number with Aadhaar

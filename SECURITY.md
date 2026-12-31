@@ -122,7 +122,7 @@ Only invented stories, only for demonstrations; the server enforces it (`AI_REAL
 
 ### Rules
 
-Only `verified` rules reach a plan, filtered in one place. Demonstrations and real rules never mix. No rule is verified today.
+Only `verified` rules reach a plan, filtered in one place. Demonstrations and real rules never mix. Two real rules are verified today.
 
 ### Logs
 

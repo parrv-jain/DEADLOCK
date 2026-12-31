@@ -159,12 +159,17 @@ test("rules can be filtered by document, area and status", () => {
   assert.deepEqual(ids({ document: "DOC_B" }), ["c"]);
   assert.deepEqual(ids({ jurisdiction: "delhi" }), ["b"]);
   assert.deepEqual(ids({ status: "draft", document: "DOC_A" }), ["a"]);
+  // Every word counts, in any order: route "b", and the route of document "B".
+  assert.deepEqual(ids({ search: " b  TITLE " }), ["b", "c"]);
+  assert.deepEqual(ids({ search: "nothing like this" }), []);
+  assert.deepEqual(ids({ category: "other" }), ["a", "b", "c"]);
+  assert.deepEqual(ids({ category: "driving" }), []);
 });
 
 test("the rules page tells apart what is ready, unclear and ruled out", () => {
   const shown = text(<Rules listing={LISTING} catalogue={CATALOGUE} />);
   assert.match(shown, /None of the 3 real routes is verified yet/);
-  assert.match(shown, /1 awaiting human review, 2 unverified drafts/);
+  assert.match(shown, /0 Verified .*1 Awaiting human review .*2 Unverified drafts .*1 Ruled out/);
   assert.match(shown, /not a government service/);
   assert.match(shown, /Looks like a way, but is not/);
   assert.match(shown, /The office says no\./);
@@ -209,12 +214,12 @@ const EXAMPLES: ExampleCaseList = {
   ],
 };
 
-test("examples with real rules promise no finished plan", () => {
+test("examples with real rules promise a plan only from verified rules", () => {
   const shown = text(
     <ExampleCards listing={EXAMPLES} busy={false} onOpen={() => {}} />,
   );
   assert.match(shown, /Invented people, real rules/);
-  assert.match(shown, /no finished plan/);
+  assert.match(shown, /Only rules that a person has verified make a plan/);
 });
 
 test("an example is opened for checking, as a case under the real rules", () => {

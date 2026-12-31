@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 
 import { Status } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
+import { Fold } from "@/components/ui/fold";
 import type { OnAction } from "@/lib/actions";
 import type { PlanStep } from "@/lib/api/schema";
+import { list } from "@/lib/format";
 import { RULE_STATUS } from "@/lib/labels";
 import { stepMetrics } from "@/lib/rules";
 import { endText, startText, type NameOf } from "@/lib/view";
@@ -32,8 +34,12 @@ export function ActionCard({
   const now = step.bucket === "do_now";
   const obtained = nameOf(step.obtains);
   return (
-    <li className="flex flex-col rounded-xl border bg-card shadow-card sm:flex-row">
-      <div className="token-stub flex shrink-0 items-center gap-3 px-4 py-2 max-sm:border-r-0 max-sm:[border-bottom:2px_dashed_var(--border)] sm:w-28 sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:text-center">
+    <li
+      data-step={step.route}
+      tabIndex={-1}
+      className={`flex scroll-mt-24 flex-col rounded-xl border bg-card shadow-card sm:flex-row ${now ? "border-teal/50" : ""}`}
+    >
+      <div className="token-stub flex shrink-0 items-center gap-3 px-4 py-2 max-sm:border-r-0 max-sm:[border-bottom:2px_dashed_var(--border)] sm:w-32 sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:text-center">
         <span
           className={`font-mono text-3xl font-bold sm:text-4xl ${now ? "text-teal" : "text-muted-foreground"}`}
         >
@@ -86,6 +92,15 @@ export function ActionCard({
             ))}
           </ul>
         )}
+        <Fold title="Why this step is here">
+          <p className="mt-1 text-muted-foreground">
+            {step.explanation}{" "}
+            {step.uses
+              .filter((use) => use.purpose)
+              .map((use) => `${use.purpose}: ${list(use.items.map(nameOf))}.`)
+              .join(" ")}
+          </p>
+        </Fold>
         <p className="mt-3 text-muted-foreground">
           {stepMetrics(step).join(" · ")} ·{" "}
           {fictional ? "Fictional rule" : RULE_STATUS[step.rule_status]}
@@ -143,11 +158,17 @@ export function StepActions({
     </Button>
   );
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
-      {now && link}
-      {now && (step.is_immediate ? [recovered, applied] : [applied, recovered])}
+    <div className="mt-4 space-y-3">
+      {now && (
+        <div className="flex flex-wrap gap-2">
+          {step.is_immediate ? [recovered, applied] : [applied, recovered]}
+          {link}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 border-t pt-3">
       <Button
         variant="destructive"
+        size="sm"
         disabled={busy}
         onClick={() => onAction("refused", route)}
         aria-label={`Office refused: ${title}`}
@@ -156,6 +177,7 @@ export function StepActions({
       </Button>
       <Button
         variant="ghost"
+        size="sm"
         onClick={() => onAction("requirements", route)}
         aria-label={`View requirements: ${title}`}
       >
@@ -163,11 +185,13 @@ export function StepActions({
       </Button>
       <Button
         variant="ghost"
+        size="sm"
         onClick={() => onAction("source", route)}
         aria-label={`View source: ${title}`}
       >
         View source
       </Button>
+      </div>
     </div>
   );
 }

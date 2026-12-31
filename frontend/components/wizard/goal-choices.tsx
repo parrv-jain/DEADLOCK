@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Choice } from "@/components/ui/choice";
 import type { CatalogueItem } from "@/lib/api/schema";
+import { itemIcon } from "@/lib/item-icon";
 
 export function GoalChoices({
   goals,
@@ -30,6 +31,7 @@ export function GoalChoices({
             checked={chosen.includes(item.id)}
             disabled={held.includes(item.id)}
             onChange={() => onPick(item.id)}
+            icon={itemIcon(item)}
             title={item.name}
             text={held.includes(item.id) ? "You have this." : item.description}
             aside={

@@ -69,20 +69,79 @@ function leftMetrics({ progress, fee_paise, visits }: PlanStep): string[] {
 
 /** An empty value means all. */
 export type RuleFilter = {
+  search: string;
+  category: Category | "";
   document: string;
   jurisdiction: RuleInfo["jurisdiction"] | "";
   status: RuleStatus | "";
 };
 
 export const NO_FILTER: RuleFilter = {
+  search: "",
+  category: "",
   document: "",
   jurisdiction: "",
   status: "",
 };
 
+export type Category = keyof typeof CATEGORIES;
+
+/** Sorted for finding things on the page. It has no meaning for planning. */
+export const CATEGORIES = {
+  identity: "Aadhaar and voter ID",
+  tax: "PAN",
+  driving: "Driving licence",
+  digital: "DigiLocker account",
+  civil: "Birth records",
+  police: "Police reports",
+  school: "School certificates",
+  household: "Bank, ration card and relief",
+  other: "Other",
+} as const;
+
+const CATEGORY_OF: Record<string, Category> = {
+  AADHAAR_CARD: "identity",
+  E_AADHAAR: "identity",
+  AADHAAR_CENTRE_PRINTOUT: "identity",
+  AADHAAR_NUMBER_KNOWN: "identity",
+  AADHAAR_LINKED_MOBILE: "identity",
+  VOTER_ID: "identity",
+  E_EPIC: "identity",
+  PAN_CARD: "tax",
+  E_PAN: "tax",
+  DRIVING_LICENCE: "driving",
+  E_DRIVING_LICENCE: "driving",
+  DIGILOCKER_ACCOUNT: "digital",
+  BIRTH_CERTIFICATE: "civil",
+  SDM_BIRTH_ORDER: "civil",
+  POLICE_LOST_REPORT: "police",
+  POLICE_FIR: "police",
+  SCHOOL_CERTIFICATE: "school",
+  E_SCHOOL_MARKSHEET: "school",
+  BANK_PASSBOOK: "household",
+  E_RATION_CARD: "household",
+  DISASTER_RELIEF: "household",
+};
+
+export function categoryOf(rule: Pick<RuleInfo, "obtains">): Category {
+  return CATEGORY_OF[rule.obtains] ?? "other";
+}
+
+/** Every word has to occur, in the name of the document, the route or its office. */
+function mentions(rule: RuleInfo, search: string): boolean {
+  const text =
+    `${rule.obtains_name} ${rule.title} ${rule.office}`.toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
 export function filterRules(rules: RuleInfo[], filter: RuleFilter): RuleInfo[] {
   return rules.filter(
     (rule) =>
+      mentions(rule, filter.search.trim()) &&
+      (!filter.category || categoryOf(rule) === filter.category) &&
       (!filter.document || rule.obtains === filter.document) &&
       (!filter.jurisdiction || rule.jurisdiction === filter.jurisdiction) &&
       (!filter.status || rule.status === filter.status),

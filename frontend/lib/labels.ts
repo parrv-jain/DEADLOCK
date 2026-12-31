@@ -58,6 +58,17 @@ export const OUTCOMES: Record<Outcome, { title: string; tone: Tone }> = {
   failed: { title: "No plan can be shown", tone: "blocked" },
 };
 
+/** A gap in our own data. Nothing is known to be in the person's way. */
+export const isGap = (reason: BlockReason) =>
+  reason === "no_verified_route" || reason === "no_known_route";
+
+/** Instead of "blocked" while the only problem is that nobody has confirmed the rules yet. */
+export const COVERAGE_GAP: { title: string; text: string; tone: Tone } = {
+  title: "We lack verified information",
+  text: "No person has confirmed a rule for these documents yet, so DEADLOCK does not plan with them. This is a gap in our information. It does not mean that recovery is impossible.",
+  tone: "pending",
+};
+
 export const SOLVER: Record<SolverStatus, { title: string; text: string }> = {
   optimal: {
     title: "Proven best",

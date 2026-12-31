@@ -1,6 +1,12 @@
 "use client";
 
-import { FlaskConical } from "lucide-react";
+import {
+  FileCheck2,
+  FlaskConical,
+  Flag,
+  MessageCircleQuestionMark,
+  RefreshCw,
+} from "lucide-react";
 import { useId, useState } from "react";
 
 import { Panel, Problem } from "@/components/ui/basics";
@@ -71,17 +77,22 @@ export function UpdatePanel({
 }) {
   return (
     <Panel aria-labelledby="update">
-      <h2 id="update" className="text-lg font-bold">
+      <h2 id="update" className="flex items-center gap-2 text-lg font-bold">
+        <RefreshCw className="size-5 text-teal" aria-hidden />
         Has something changed?
       </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Say so, and the plan is worked out again. You see before and after. For
+        a refusal or a result, use the buttons at the application.
+      </p>
       <div className="mt-3 space-y-2">
         {(
           [
-            ["found", "I found or received something"],
-            ["answer", "Correct an answer"],
-            ["goals", "Change what I need"],
+            ["found", "I found or received something", FileCheck2],
+            ["answer", "Correct an answer", MessageCircleQuestionMark],
+            ["goals", "Change what I need", Flag],
           ] as const
-        ).map(([update, label]) => (
+        ).map(([update, label, Icon]) => (
           <Button
             key={update}
             variant="outline"
@@ -89,6 +100,7 @@ export function UpdatePanel({
             disabled={busy}
             onClick={() => onOpen(update)}
           >
+            <Icon className="text-teal" aria-hidden />
             {label}
           </Button>
         ))}

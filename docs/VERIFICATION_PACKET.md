@@ -26,8 +26,6 @@ If a source has changed, correct the rule or set it back to `draft`.
 
 | Grade | Rule | Gives | Fee | Time | Visits |
 |---|---|---|---|---|---|
-| **A** | [`aadhaar_download`](#aadhaar_download) | e-Aadhaar (download) | free | immediate | 0\* |
-| **A** | [`aadhaar_order_pvc_card`](#aadhaar_order_pvc_card) | Aadhaar card | Rs 75 | 30 days | 0\* |
 | **B** | [`aadhaar_retrieve_number`](#aadhaar_retrieve_number) | You know your Aadhaar number | free | 1 day\* | 0\* |
 | **B** | [`aadhaar_retrieve_by_phone`](#aadhaar_retrieve_by_phone) | You know your Aadhaar number | free | 1 day\* | 0\* |
 | **B** | [`aadhaar_print_at_centre`](#aadhaar_print_at_centre) | Aadhaar printout from a centre | Rs 30 to Rs 40 | 1 day\* | 1\* |
@@ -41,77 +39,9 @@ If a source has changed, correct the rule or set it back to `draft`.
 
 \* our estimate, not stated by a source
 
-## A: Ready for your approval (2)
+## A: Ready for your approval (0)
 
 No material question is open.
-
-<a id="aadhaar_download"></a>
-
-### Download the e-Aadhaar
-
-| `aadhaar_download` | |
-|---|---|
-| Gives | e-Aadhaar (download) |
-| Authority | Unique Identification Authority of India |
-| Office | UIDAI (online). How: online at <https://myaadhaar.uidai.gov.in/genricDownloadAadhaar> |
-| Area | All of India |
-| Who it is for | Has this person ever enrolled for Aadhaar?: yes |
-| Must have | Receive the one-time password: Mobile number that receives Aadhaar OTPs |
-| One of each | Identify your Aadhaar record: You know your Aadhaar number / Aadhaar enrolment slip or enrolment number (EID) / Aadhaar card / Copy of Aadhaar card (any 1) |
-| Fee | free (stated by the source) |
-| Time | immediate (stated by the source). A plan counts it as the same day. |
-| Visits | 0 (our estimate). Everything happens online. The page names no visit. |
-| Sources disagree | No |
-| Still uncertain | Nothing material |
-| Limits | Without a linked mobile number, use an Aadhaar centre or order the PVC card.<br>Do not choose "Masked Aadhaar" if you need the number later. It shows only the last four digits. |
-| Unverified rules that give what is needed, if the person does not have it | Identify your Aadhaar record: `aadhaar_retrieve_number` (B), `aadhaar_retrieve_by_phone` (B), `aadhaar_order_pvc_card` (A), `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B)<br>Receive the one-time password: `aadhaar_update_mobile` (B) |
-
-Sources:
-
-1. [My Aadhaar, UIDAI](https://uidai.gov.in/en/my-aadhaar), Download or Order Card (supports result, eligibility, requires, fee, duration; read 2026-12-29)
-   > Download Aadhaar Get your Aadhaar instantly Mobile OTP is required Free
-2. [eAadhaar Download, myAadhaar](https://myaadhaar.uidai.gov.in/genricDownloadAadhaar), Form and frequently asked questions (supports result, requires, procedure; read 2026-12-29)
-   > Select 12 digit Aadhaar Number /16 digit Virtual ID (VID) Number / 28 digit Enrolment ID (EID) Number / 28 digit Service ID (SID) Number. [...] As per Aadhaar Act, e-Aadhaar is equally valid like Physical Copy of Aadhaar for all purposes.
-
-**Recommendation: A.** Requirements, fee and time are all stated on current UIDAI pages, and they agree. "No visit" follows from the service being online.
-
-Your decision: ____________ Name: ____________ Date: ____________
-
-<a id="aadhaar_order_pvc_card"></a>
-
-### Order an Aadhaar PVC card
-
-| `aadhaar_order_pvc_card` | |
-|---|---|
-| Gives | Aadhaar card |
-| Authority | Unique Identification Authority of India |
-| Office | UIDAI (online, delivered by post). How: online at <https://myaadhaar.uidai.gov.in/genricPVC> |
-| Area | All of India |
-| Who it is for | Has this person ever enrolled for Aadhaar?: yes<br>Can you receive post at the address in your Aadhaar record?: yes |
-| Must have | No single item |
-| One of each | Identify your Aadhaar record: You know your Aadhaar number / Aadhaar enrolment slip or enrolment number (EID) / e-Aadhaar (download) / Copy of Aadhaar card (any 1)<br>Receive the one-time password: Any mobile number that can receive messages / Mobile number that receives Aadhaar OTPs (any 1) |
-| Fee | Rs 75 (stated by the source) |
-| Time | 30 days (stated by the source). The order page says up to 30 days. UIDAI's Citizen's Charter names 10 working days as the normal time. |
-| Visits | 0 (our estimate). The order is online and the card comes by post. |
-| Sources disagree | UIDAI's order page and My Aadhaar page say Rs 75. An older FAQ answer still says Rs 50. The rule follows the page where you pay.<br>The order page gives a limit, up to 30 days. The Citizen's Charter 2026 gives a normal time, 10 working days for 95% of orders. Both can be true. The rule counts 30. |
-| Still uncertain | Nothing material |
-| Limits | The card goes by post to the address in your Aadhaar record. Order it only if you can receive post there.<br>With an enrolment number, you need all 28 digits, including the date and time on the slip. |
-| Unverified rules that give what is needed, if the person does not have it | Identify your Aadhaar record: `aadhaar_retrieve_number` (B), `aadhaar_retrieve_by_phone` (B), `aadhaar_download` (A)<br>Receive the one-time password: `aadhaar_update_mobile` (B) |
-
-Sources:
-
-1. [Enrolment and Update, frequently asked questions, UIDAI](https://uidai.gov.in/en/enrolment-and-update), Aadhaar letter not received or lost (supports result, eligibility, requires, procedure; read 2026-12-29)
-   > You may also order Aadhaar PVC card from https://myaadhaar.uidai.gov.in/genricPVC by providing Aadhaar number or Enrolment ID along with date and timestamp. This service can be availed of even if your mobile number is not linked with your Aadhaar. In such case, you can order PVC card by providing any mobile number to receive OTP for verification. The PVC card will be dispatched to the address which was provided at the time of enrolment.
-2. [Order Aadhaar PVC Card, myAadhaar (beta)](https://myaadhaarbeta.uidai.gov.in/pvc/en), Top of the page (supports fee, duration; read 2026-12-29)
-   > 75 Fee Up to 30 days
-3. [My Aadhaar, UIDAI](https://uidai.gov.in/en/my-aadhaar), Download or Order Card (supports fee, requires; read 2026-12-29)
-   > Order Online PVC card Durable, easy-to-carry mode of Aadhaar Mobile OTP is required ₹ 75 fee
-4. [Citizen's Charter 2026, UIDAI](https://backend.uidai.gov.in/get/files/media/document/2026-11/UIDAI-Citizens-Charter-2026.pdf), 6.3, item 3 (table) (supports result, duration; read 2026-12-29)
-   > On receipt of successful request from the Aadhaar Number Holder, Aadhaar PVC card is delivered normally within 10 working days (excluding day of raising request) through Speed post services of India Post at the address registered with UIDAI.
-
-**Recommendation: A.** Requirements, fee and time are stated on current UIDAI pages. Where values differ, a plan counts the higher fee and the longer time. It is offered only to people who can receive post at the address in their record.
-
-Your decision: ____________ Name: ____________ Date: ____________
 
 ## B: Confirm first (8)
 
@@ -228,7 +158,7 @@ Your decision: ____________ Name: ____________ Date: ____________
 | Sources disagree | Three official times. The FAQ says 30 days for 90% of updates, and 30 to 90 days "depending on the type of update". The Citizen's Charter 2026 lists each type: a mobile number up to 7 days, a name, address or gender 15 to 30, and 90 only for a date of birth that needs deactivation. The rule counts 30, not 7. |
 | Still uncertain | The FAQ does not say which updates take up to 90 days. The charter suggests that mobile numbers do not. Please confirm the time for a mobile number with 1947.<br>The page says that no document is needed, but not whether you must know your Aadhaar number. The rule asks for something that identifies your record, to be careful. A printout from a centre is accepted for this, although it may be masked. |
 | Limits | None noted |
-| Unverified rules that give what is needed, if the person does not have it | Identify your Aadhaar record: `aadhaar_retrieve_number` (B), `aadhaar_retrieve_by_phone` (B), `aadhaar_download` (A), `aadhaar_print_at_centre` (B), `aadhaar_order_pvc_card` (A), `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B) |
+| Unverified rules that give what is needed, if the person does not have it | Identify your Aadhaar record: `aadhaar_retrieve_number` (B), `aadhaar_retrieve_by_phone` (B), `aadhaar_print_at_centre` (B), `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B) |
 
 Sources:
 
@@ -378,7 +308,7 @@ Your decision: ____________ Name: ____________ Date: ____________
 | Sources disagree | No |
 | Still uncertain | DigiLocker states no waiting time. The one day is our estimate. Please accept it, or try the sign-up once.<br>Does an account verified with another Government ID also give access to issued documents? The FAQ does not name the IDs. |
 | Limits | The page also mentions "another supported Government ID" and a face scan. These ways are not modelled.<br>A masked Aadhaar is not enough. You need all 12 digits. |
-| Unverified rules that give what is needed, if the person does not have it | Aadhaar number: `aadhaar_retrieve_number` (B), `aadhaar_retrieve_by_phone` (B), `aadhaar_download` (A), `aadhaar_order_pvc_card` (A), `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B)<br>Receive the one-time password: `aadhaar_update_mobile` (B) |
+| Unverified rules that give what is needed, if the person does not have it | Aadhaar number: `aadhaar_retrieve_number` (B), `aadhaar_retrieve_by_phone` (B), `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B)<br>Receive the one-time password: `aadhaar_update_mobile` (B) |
 
 Sources:
 
@@ -412,7 +342,7 @@ Too much is unconfirmed. These rules are drafts.
 | Sources disagree | Address proof. The department's current page and FAQ ask for it. Its 2012 guidelines waive it when nothing changes, its 2015 charter does not list it, and the national Form 2 asks for it only for new licences and changes of address. The rule follows the current page.<br>The page adds a Rs 200 smart card fee. The FAQ mentions only Rs 200. The rule follows the page.<br>The Delhi page names Form LLD, the national Parivahan page Form 2. The rule follows the Delhi page.<br>The FAQ says that you must approach the office. The department's service list links to an online application, and a national notification of 16 September 2022 allows duplicates online after Aadhaar authentication. |
 | Still uncertain | Does the office accept the Delhi Police online Lost Report as the "FIR/NCR"? Delhi Police says that it can be used for a duplicate document, but no Transport Department page mentions it.<br>Which report does the office want when the licence was destroyed by fire or flood, or lost at home?<br>Is proof of address still needed when the address has not changed, and which documents count today?<br>How many days does a duplicate take now? The only figure, three days, is from 2015 or earlier.<br>Can the whole application be made online in Delhi, or is a visit needed for documents, a photo or collection?<br>How does the office check for unpaid challans, and does a private licence holder have to show anything? |
 | Limits | An overdue traffic challan stops every licence application until it is settled (Central Motor Vehicles Rules, rule 167, January 2026). This applies to private licences too.<br>A licence that is lost and expired for more than six months needs permission from the department's headquarters.<br>More address proofs are accepted than are listed here. |
-| Unverified rules that give what is needed, if the person does not have it | FIR or NCR about the loss: `police_theft_fir_online` (draft)<br>Proof of address: `aadhaar_download` (A), `aadhaar_order_pvc_card` (A), `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B), `bank_passbook_duplicate_sbi` (draft), `birth_certificate_download_mcd` (draft), `birth_certificate_copy_mcd` (draft), `birth_certificate_digitise_mcd` (draft), `birth_certificate_copy_ndmc` (draft), `birth_register_late_mcd` (draft), `birth_register_late_ndmc` (draft), `pan_reprint_protean` (draft), `pan_reprint_utiitsl` (draft), `pan_new_card_same_number` (draft), `school_certificate_duplicate_cbse_online` (draft), `school_certificate_duplicate_cbse` (draft), `voter_id_replacement` (draft) |
+| Unverified rules that give what is needed, if the person does not have it | FIR or NCR about the loss: `police_theft_fir_online` (draft)<br>Proof of address: `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B), `bank_passbook_duplicate_sbi` (draft), `birth_certificate_download_mcd` (draft), `birth_certificate_copy_mcd` (draft), `birth_certificate_digitise_mcd` (draft), `birth_certificate_copy_ndmc` (draft), `birth_register_late_mcd` (draft), `birth_register_late_ndmc` (draft), `pan_reprint_protean` (draft), `pan_reprint_utiitsl` (draft), `pan_new_card_same_number` (draft), `school_certificate_duplicate_cbse_online` (draft), `school_certificate_duplicate_cbse` (draft), `voter_id_replacement` (draft) |
 
 Sources:
 
@@ -454,7 +384,7 @@ Your decision: ____________ Name: ____________ Date: ____________
 | Sources disagree | Address proof. The department's current page and FAQ ask for it. Its 2012 guidelines waive it when nothing changes, its 2015 charter does not list it, and the national Form 2 asks for it only for new licences and changes of address. The rule follows the current page.<br>The page adds a Rs 200 smart card fee. The FAQ mentions only Rs 200. The rule follows the page.<br>The Delhi page names Form LLD, the national Parivahan page Form 2. The rule follows the Delhi page.<br>The FAQ says that you must approach the office. The department's service list links to an online application, and a national notification of 16 September 2022 allows duplicates online after Aadhaar authentication. |
 | Still uncertain | How is the challan clearance report obtained, what does it cost, and how long does it take?<br>The questions about private licences apply here too. |
 | Limits | An overdue traffic challan stops every licence application until it is settled (Central Motor Vehicles Rules, rule 167, January 2026). This applies to private licences too.<br>A licence that is lost and expired for more than six months needs permission from the department's headquarters.<br>More address proofs are accepted than are listed here. |
-| Unverified rules that give what is needed, if the person does not have it | FIR or NCR about the loss: `police_theft_fir_online` (draft)<br>Proof of address: `aadhaar_download` (A), `aadhaar_order_pvc_card` (A), `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B), `bank_passbook_duplicate_sbi` (draft), `birth_certificate_download_mcd` (draft), `birth_certificate_copy_mcd` (draft), `birth_certificate_digitise_mcd` (draft), `birth_certificate_copy_ndmc` (draft), `birth_register_late_mcd` (draft), `birth_register_late_ndmc` (draft), `pan_reprint_protean` (draft), `pan_reprint_utiitsl` (draft), `pan_new_card_same_number` (draft), `school_certificate_duplicate_cbse_online` (draft), `school_certificate_duplicate_cbse` (draft), `voter_id_replacement` (draft) |
+| Unverified rules that give what is needed, if the person does not have it | FIR or NCR about the loss: `police_theft_fir_online` (draft)<br>Proof of address: `aadhaar_enrol_adult` (B), `aadhaar_enrol_child_under_5` (B), `aadhaar_enrol_child_5_to_17` (B), `bank_passbook_duplicate_sbi` (draft), `birth_certificate_download_mcd` (draft), `birth_certificate_copy_mcd` (draft), `birth_certificate_digitise_mcd` (draft), `birth_certificate_copy_ndmc` (draft), `birth_register_late_mcd` (draft), `birth_register_late_ndmc` (draft), `pan_reprint_protean` (draft), `pan_reprint_utiitsl` (draft), `pan_new_card_same_number` (draft), `school_certificate_duplicate_cbse_online` (draft), `school_certificate_duplicate_cbse` (draft), `voter_id_replacement` (draft) |
 
 Sources:
 

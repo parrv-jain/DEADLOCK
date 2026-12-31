@@ -431,14 +431,23 @@ def test_history_outlives_a_removed_demonstration(sessions: RecoverySessions, da
     assert not later.load(*owner).plan.check.is_current
 
 
+# The real rules that the project owner has approved, as in test_real_rules.py.
+VERIFIED = {"aadhaar_download", "aadhaar_order_pvc_card"}
+
+
 @pytest.mark.parametrize("example", get_catalogue().examples(), ids=lambda example: example.id)
-def test_real_rules_give_no_plan_while_none_is_verified(sessions: RecoverySessions, example):
+def test_saved_real_cases_are_planned_with_verified_rules_only(sessions: RecoverySessions, example):
     created = sessions.create(example.case(), example.preferences())
     owner = (created.session.id, created.access_key)
     saved = sessions.make_plan(*owner)
     assert (created.session.mode, created.session.scenario_id) == (Mode.VERIFIED, None)
-    assert saved.response.result.outcome is Outcome.BLOCKED
-    assert sessions.history(*owner).plans[0].options == ()
+    result = saved.response.result
+    if example.id == "fire_with_scans":  # The only one that has what the approved rules need.
+        assert result.outcome is Outcome.PARTIAL
+        assert {step.route for step in result.plan.steps} == VERIFIED
+    else:
+        assert (result.outcome, result.plan) == (Outcome.BLOCKED, None)
+        assert sessions.history(*owner).plans[0].options == ()
     assert sessions.plan(*owner, 1).plan == saved
 
 
@@ -468,7 +477,8 @@ def test_a_stored_copy_cannot_verify_a_rule(sessions: RecoverySessions, database
 
     check = sessions.plan(*owner, 1).check
     assert not check.is_current
-    assert used <= set(check.unusable_routes)
+    assert used - VERIFIED  # Otherwise this would prove nothing.
+    assert set(check.unusable_routes) >= used - VERIFIED
     assert sessions.make_plan(*owner).response.result.plan is None
 
 

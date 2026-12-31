@@ -22,7 +22,7 @@ from app.services.catalogue import get_catalogue
 
 # Rules that the project owner has approved. Add an ID only when they have. It is a second lock:
 # changing `status` in a rule file is not enough.
-APPROVED: set[str] = set()
+APPROVED = {"aadhaar_download", "aadhaar_order_pvc_card"}  # Parrv Jain, 31 December 2026
 # The rules proposed for approval, with the advice of the final review.
 GRADES = {
     "aadhaar_download": "A",
@@ -133,7 +133,8 @@ def test_the_verification_documents_are_up_to_date(rule_set: RuleSet):
         assert path.read_text(encoding="utf-8") == text, "Run: python -m app.rules.packet"
     for rule in [*rule_set.rules.values(), *rule_set.rejected.values()]:
         anchor = f'<a id="{rule.id}"></a>'
-        assert (anchor in proposed) == (rule.id in GRADES), rule.id
+        # What is approved needs no decision any more, so it is in neither document.
+        assert (anchor in proposed) == (rule.id in GRADES.keys() - APPROVED), rule.id
         assert (anchor in others) == (rule.id not in GRADES), rule.id
 
 
@@ -232,15 +233,42 @@ def test_every_question_can_be_asked_in_hindi_and_hinglish(rule_set: RuleSet):
         assert [q for q in questions if not translated_question(q, language)] == []
 
 
-# Today: nothing is verified, so nothing is planned
+# Today: a plan contains approved rules only
 
 
 @pytest.mark.parametrize("example", EXAMPLES, ids=lambda example: example["id"])
-def test_example_cases_work_but_get_no_plan_yet(example: dict):
+def test_example_cases_are_planned_with_approved_rules_only(example: dict):
     response = plan(example["case"], example["preferences"]["objective"])
     result = response["result"]
-    assert (result["dataset"], result["outcome"], result["plan"]) == ("official", "blocked", None)
-    assert len(response["board"]["on_hold"]) >= len(example["case"]["goals"])
+    assert result["dataset"] == "official"
+    on_hold = {entry["item"] for entry in response["board"]["on_hold"]}
+    if example["id"] == "fire_with_scans":  # A scan, and a phone that receives the passwords.
+        assert result["outcome"] == "partial"
+        assert set(routes(response)) == APPROVED
+        totals = result["plan"]["totals"]
+        assert (totals["elapsed_days"], totals["cost_paise"], totals["visits"]) == (30, 7500, 0)
+        assert on_hold == {"DRIVING_LICENCE", "PAN_CARD"}
+    else:
+        assert (result["outcome"], result["plan"]) == ("blocked", None)
+        assert on_hold >= set(example["case"]["goals"])
+
+
+def test_the_approved_rules_need_exactly_what_their_pages_name():
+    """A number, a slip or a copy with any phone gives the card, but not the download."""
+    for known in ("AADHAAR_NUMBER_KNOWN", "AADHAAR_ENROLMENT_ID", "AADHAAR_CARD_COPY"):
+        response = plan(real(f"{known} WORKING_MOBILE", "AADHAAR_CARD E_AADHAAR"))
+        assert routes(response) == ["aadhaar_order_pvc_card"]
+        assert [entry["item"] for entry in response["board"]["on_hold"]] == ["E_AADHAAR"]
+    nothing_known = plan(real("WORKING_MOBILE", "AADHAAR_CARD"))
+    assert nothing_known["result"]["plan"] is None
+    never_enrolled = plan(
+        real(
+            "AADHAAR_NUMBER_KNOWN AADHAAR_LINKED_MOBILE",
+            "E_AADHAAR",
+            FACTS | {"ENROLLED_FOR_AADHAAR": False},
+        )
+    )
+    assert never_enrolled["result"]["plan"] is None
 
 
 def test_example_cases_are_real_rules_and_not_demonstrations():
@@ -255,11 +283,11 @@ def test_example_cases_are_real_rules_and_not_demonstrations():
 
 
 def test_rules_awaiting_review_are_leads_and_never_steps():
-    response = plan(real("WORKING_MOBILE", "AADHAAR_CARD"))
+    response = plan(real("WORKING_MOBILE", "AADHAAR_CENTRE_PRINTOUT"))
     assert response["result"]["plan"] is None
     (entry,) = response["board"]["on_hold"]
     assert entry["reason"] == "no_verified_route"
-    assert "aadhaar_order_pvc_card" in entry["unverified_leads"]
+    assert entry["unverified_leads"] == ["aadhaar_print_at_centre"]
 
 
 def test_rejected_rules_are_not_even_leads():
@@ -281,7 +309,10 @@ def test_simulated_approval_changes_no_draft_and_names_nobody(rule_set: RuleSet)
     assert {rule.status for rule in rules.values()} == {"verified", "draft"}
     for rule_id, rule in rules.items():
         assert (rule.status == "draft") == (rule_set.rules[rule_id].status == "draft")
-        assert rule.verified_by in (None, NOBODY)
+        if rule_id in APPROVED:
+            assert rule == rule_set.rules[rule_id]
+        else:
+            assert rule.verified_by in (None, NOBODY)
     assert get_catalogue().load(Mode.VERIFIED, None).rule_set.rules == rule_set.rules
 
 

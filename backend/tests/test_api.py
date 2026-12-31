@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from threading import BoundedSemaphore
 
 import pytest
@@ -10,8 +11,9 @@ from pydantic import ValidationError
 
 from app.api.errors import RequestGuard
 from app.api.examples import EVENT_EXAMPLES, EXAMPLES_FILE, MODEL_ANSWER, REQUESTS
-from app.config import Settings
+from app.config import TEST_SCENARIOS_DIR, Settings
 from app.db import session as database
+from app.engine.case import Mode
 from app.export_openapi import (
     OPENAPI_FILE,
     TYPES_FILE,
@@ -22,8 +24,9 @@ from app.export_openapi import (
 )
 from app.extraction.limits import Limits
 from app.main import app
+from app.rules.loader import load_rules
 from app.services import planning
-from app.services.catalogue import get_catalogue
+from app.services.catalogue import SYNTHETIC_TODAY, _named, get_catalogue
 from app.services.extraction import Assistant, get_assistant
 
 client = TestClient(app)
@@ -86,9 +89,9 @@ def test_health_needs_no_database(monkeypatch: pytest.MonkeyPatch):
     counts = health["official_rules"]
     assert counts == {
         "total": 35,
-        "verified": 0,
+        "verified": 2,
         "draft": 25,
-        "review_ready": 10,
+        "review_ready": 8,
         "stale": 0,
         "rejected": 2,
     }
@@ -118,16 +121,18 @@ def test_rules_show_status_and_sources_but_no_names():
     assert len(listing["rules"]) == listing["counts"]["total"] == 35
     assert len(listing["rejected"]) == listing["counts"]["rejected"] == 2
     for rule in listing["rules"]:
-        assert rule["status"] in ("draft", "review_ready")
-        assert rule["usable_in_plans"] is False
+        assert rule["status"] in ("draft", "review_ready", "verified")
+        assert rule["usable_in_plans"] is (rule["status"] == "verified")
+        assert (rule["verified_on"] is None) == (rule["status"] != "verified")
         assert all(source["url"].startswith("https://") for source in rule["sources"])
         assert "verified_by" not in rule
     only_pan = get("rules?obtains=PAN_CARD")
     assert {rule["obtains"] for rule in only_pan["rules"]} == {"PAN_CARD"}
     assert only_pan["counts"]["total"] == 35
     ready = get("rules?status=review_ready")["rules"]
-    assert len(ready) == 10 and {rule["status"] for rule in ready} == {"review_ready"}
-    assert get("rules?status=verified")["rules"] == []
+    assert len(ready) == 8 and {rule["status"] for rule in ready} == {"review_ready"}
+    verified = get("rules?status=verified")["rules"]
+    assert {rule["id"] for rule in verified} == {"aadhaar_download", "aadhaar_order_pvc_card"}
     demo_rules = get("rules?mode=demo&scenario_id=flood")["rules"]
     assert all(rule["verified_on"] == "2026-01-01" for rule in demo_rules)
 
@@ -145,6 +150,29 @@ def test_every_scenario_loads_and_every_suggested_event_works():
         for suggestion in scenario["suggested_events"]:
             changes = post("replan", body | {"event": suggestion["event"]})["changes"]
             assert changes["notifications"], suggestion["label"]
+
+
+def test_demonstrations_have_names_for_people_and_keep_the_rules_of_the_engine_tests():
+    for summary in get("scenarios")["scenarios"]:
+        scenario = get(f"scenarios/{summary['id']}")
+        catalogue = scenario["catalogue"]
+        shown = [item["name"] for item in catalogue["documents"] + catalogue["evidence"]]
+        shown += [rule[key] for rule in scenario["rules"] for key in ("title", "office")]
+        shown += [summary["description"], *(e["label"] for e in scenario["suggested_events"])]
+        assert not [text for text in shown if re.search(r"DOC_|EVIDENCE_|Synthetic|Office A", text)]
+
+    named = get_catalogue().load(Mode.DEMO, "deadlock").rule_set
+    plain = load_rules(TEST_SCENARIOS_DIR / "deadlock.yaml", SYNTHETIC_TODAY)
+    for key, rule in plain.rules.items():
+        assert named.rules[key].title != rule.title
+        same = {"title": rule.title, "office": rule.office}
+        assert named.rules[key].model_copy(update=same) == rule
+
+
+def test_a_name_for_something_that_does_not_exist_is_refused():
+    scenario = get_catalogue().scenario("deadlock").model_copy(update={"names": {"DOC_Z": "Z"}})
+    with pytest.raises(ValueError, match="DOC_Z"):
+        _named(scenario)
 
 
 # Analysis

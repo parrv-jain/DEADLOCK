@@ -6,10 +6,10 @@ For the teammate who deploys it. You need experience with a Linux server and Doc
 
 - DEADLOCK plans how to recover several lost documents when one needs another. A person enters what was lost, and gets an ordered plan, or an explanation of what blocks it.
 - **Your part is the actual cloud deployment.** The code, tests, images and scripts are ready. Nothing has been deployed: there is no server, domain or certificate.
-- **Deploy the tag `v1.0.0-rc.1`**, or a newer release tag if there is one. It is a release candidate: complete and tested, but nobody has run it on a public server. What you find there decides whether it becomes `v1.0.0`.
+- **Deploy the tag `v1.0.0-rc.2`**, or a newer release tag if there is one. It is a release candidate: complete and tested, but nobody has run it on a public server. What you find there decides whether it becomes `v1.0.0`.
 - **You need a Linux server.** The computer on which this was developed runs Windows without Docker, so the server scripts do not work there. See [Working on the development computer](#working-on-the-development-computer).
 - You never have to combine feature branches. They all reach `develop` and then `main` through pull requests.
-- **The public site is for fictional demonstrations.** No real rule of an authority has been verified by a person. Real cases show unverified leads, never a plan.
+- **The public site is mainly for fictional demonstrations.** Two real rules have been verified by a person, both for Aadhaar. For everything else, real cases show unverified leads, never a plan.
 - Descriptions of real people for the AI service are switched off. Leave it that way.
 
 ## Facts
@@ -35,7 +35,7 @@ For the teammate who deploys it. You need experience with a Linux server and Doc
 2. [ ] Rent a Linux server (2 processors, 4 GB of memory, encrypted disk) and a domain name
 3. [ ] Point the domain to the server. In the provider's firewall, open 80, 443 and your own way in, nothing else
 4. [ ] Install Docker Engine 27 or newer, and Git
-5. [ ] On the server, clone the repository and check out `v1.0.0-rc.1`
+5. [ ] On the server, clone the repository and check out `v1.0.0-rc.2`
 6. [ ] `cd deploy && ./deadlock.sh init`, then set `SITE_ADDRESS` in `.env`
 7. [ ] Make a key pair for backups on your own computer, and set `BACKUP_RECIPIENT`
 8. [ ] Optional: set `GEMINI_API_KEY`, with a key made only for this server
@@ -120,7 +120,7 @@ GitHub Actions tests every pull request into `develop` and `main`. It does not d
 
 ## Known limits
 
-- No real rule is verified: 25 drafts and 10 awaiting review
+- Only 2 of 35 real rules are verified: 25 are drafts and 8 await review
 - There are no accounts. A saved case opens only in the browser that saved it, and nobody can restore a lost key
 - One server, one backend process. If the server is down, the site is down
 - Caddy and the app limit single visitors. They do not stop a flood from many addresses

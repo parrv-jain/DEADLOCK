@@ -1,12 +1,14 @@
 # Research report: recovery rules for Delhi
 
-Research and access date: 29 December 2026. Phase 4 of the [development plan](../DEVELOPMENT_PLAN.md).
+Research and access date: 29 December 2026, with a [follow-up on 31 December](#follow-up-of-31-december-2026). Phase 4 of the [development plan](../DEVELOPMENT_PLAN.md).
 
-**No rule is verified.** An AI assistant read the official pages, quoted them and wrote the rules. A person has to compare each rule with its sources before it can enter a plan. For that, use the [verification packet](VERIFICATION_PACKET.md) for the 12 rules proposed for approval, and [OPEN_RULES.md](OPEN_RULES.md) for all others.
+To decide on rules, start with the short [approval packet](APPROVAL_PACKET.md).
+
+**Two rules are verified:** `aadhaar_download` and `aadhaar_order_pvc_card`, approved by Parrv Jain on 31 December 2026. All others are not. An AI assistant read the official pages, quoted them and wrote the rules. A person has to compare each rule with its sources before it can enter a plan. For that, use the [verification packet](VERIFICATION_PACKET.md) for the rules that still await approval, and [OPEN_RULES.md](OPEN_RULES.md) for all others.
 
 ## Result
 
-37 routes were examined: 10 await review, 25 are drafts with named open questions, and 2 were ruled out.
+37 routes were examined: 2 are verified, 8 await review, 25 are drafts with named open questions, and 2 were ruled out.
 
 | Document | Routes | Awaiting review | Draft | Ruled out | What is missing |
 |---|---|---|---|---|---|
@@ -29,7 +31,7 @@ After the first round, 12 rules were proposed. A stricter review graded them and
 
 | Grade | Meaning | Rules |
 |---|---|---|
-| **A** (2) | Can be approved, nothing material is open | `aadhaar_download`, `aadhaar_order_pvc_card` |
+| **A** (2) | Approved on 31 December 2026 | `aadhaar_download`, `aadhaar_order_pvc_card` |
 | **B** (8) | Needs a further official answer | `aadhaar_retrieve_number`, `aadhaar_retrieve_by_phone`, `aadhaar_print_at_centre`, `aadhaar_update_mobile`, `aadhaar_enrol_adult`, `aadhaar_enrol_child_under_5`, `aadhaar_enrol_child_5_to_17`, `digilocker_verified_account` |
 | **C** (2) | Cannot be approved now, back to draft | `driving_licence_duplicate_delhi`, `driving_licence_duplicate_delhi_transport` |
 
@@ -151,7 +153,7 @@ A rule awaits review only if every requirement, fee, time and visit has a source
 | Earlier rule | Finding | Now |
 |---|---|---|
 | `aadhaar_retrieve_number` | Fee and requirements were unknown, because only the link had been read | Awaiting review |
-| `aadhaar_order_pvc_card` | Time was missing. Any mobile number works, not only a linked one | Awaiting review |
+| `aadhaar_order_pvc_card` | Time was missing. Any mobile number works, not only a linked one | Verified |
 | `aadhaar_enrol_adult` | Proof of date of birth is not needed for adults | Awaiting review |
 | `aadhaar_enrol_child_under_5` | Official times differ by age. The letter was left out | Awaiting review |
 | `driving_licence_duplicate_delhi` | Transport vehicles need one more paper, so it is now two rules. Police report, address proof and time are unconfirmed | Draft |
@@ -180,7 +182,7 @@ Ruled out:
 | Subject | Sources say | The rule uses |
 |---|---|---|
 | Aadhaar printout at a centre | Rs 30 (FAQ), Rs 40 (Aadhaar Seva Kendra page) | The range. A plan counts Rs 40 |
-| Aadhaar PVC card, fee | Rs 75 (order page), Rs 50 (older FAQ answer) | Rs 75 |
+| Aadhaar PVC card, fee | Rs 75 (order page and My Aadhaar page), Rs 50 (one older FAQ answer, out of date) | Rs 75 |
 | Aadhaar PVC card, time | Up to 30 days (order page), 10 working days (Charter 2026) | 30 days |
 | Linking a mobile, time | 7 days (charter), 30 days, or 30 to 90 days (FAQ, for updates in general) | 30 days |
 | Enrolling a child, time | 180 days without an age (enrolment page), 30 days (FAQ and charter) | 30 days, plus 30 for the letter |
@@ -213,7 +215,7 @@ The demonstration with a genuine deadlock therefore stays in the invented countr
 
 ## Connected recoveries
 
-| Situation | Today | If only the two A rules were approved | If all 10 waiting rules were approved |
+| Situation | Before the approval | Today, with the two A rules | If the 8 waiting rules were approved, too |
 |---|---|---|---|
 | Fire, scans survived online | Leads | Aadhaar in 30 days for Rs 75. PAN and licence on hold | The same |
 | Flood, only a phone left | Leads | Nothing: the Aadhaar number is missing | Card and e-Aadhaar in 31 days for Rs 150. Licence and voter ID on hold |
@@ -222,7 +224,7 @@ The demonstration with a genuine deadlock therefore stays in the invented countr
 | Licence lost, Lost Report already filed | Leads | On hold | On hold |
 | Outside Delhi | Leads | Nothing | Aadhaar card in 31 days for Rs 75 |
 
-The last two columns are a simulation for tests. They show that the rules fit together, not that they are correct.
+The last column is a simulation for tests. It shows that the rules fit together, not that they are correct.
 
 ## Sources that could not be used
 
@@ -234,7 +236,7 @@ The last two columns are a simulation for tests. They show that the rules fit to
 | [Theft e-FIR](https://propertytheft.delhipolice.gov.in/) | The form redirects endlessly | What it asks for, and when the FIR is issued |
 | NDMC online birth pages | Errors 403 and 404 | Whether certificates can be downloaded |
 | Delhi Cantonment birth page | No details | The whole procedure |
-| ceodelhi.gov.in FAQ | Error 404 | Fee for a replacement card |
+| ceodelhi.gov.in FAQ about voter ID cards | Error 404. A FAQ about the e-EPIC opens, see the follow-up below | Fee for a replacement card |
 | Current SBI service charges page | Error 404. The 30.09.2024 list still opens | Current charge |
 | DigiLocker and road ministry circulars | Error 404 | Legal standing of digital licences |
 | it.delhi.gov.in schedule of time limits | Scanned, without text | Time limits for licences and certificates |
@@ -254,6 +256,18 @@ One answer each would make these ready for review:
 - `police_lost_report_online`: is it free, and is it meant for papers destroyed at home? This matters most, because the licence may depend on it.
 
 Where an office gives a typical time but no page states it, record it as an estimate, with who said it and when.
+
+## Follow-up of 31 December 2026
+
+A second look at the open points. No rule changed its status, and the grades stay the same.
+
+| Subject | Result |
+|---|---|
+| e-EPIC | **New source:** a [FAQ of Delhi's Chief Electoral Officer](https://ceodelhi.gov.in/PDFFolder/2021/e-epicfaqs.pdf) from 2021. Someone who lost the card can find the number in the electoral roll, and someone without a registered mobile can pass a face check. It names no fee and no time, so `voter_id_download` stays a draft |
+| PAN reprint | [Protean's FAQ](https://tinpan.proteantech.in/faqs/pan/faq-pan-reqfornewpan.html) confirms Rs 50 and Rs 959, without a form or papers. Neither it nor UTIITSL's reprint page states a time. Protean's own undated articles contradict each other, from "a few days" to "a few weeks", so none is used |
+| UIDAI | The FAQ and the page about its own centres still disagree on Rs 30 or Rs 40 for a printout. Nothing was found on the speed of the SMS, on the questions of the helpline, or on masked printouts. The enrolment handbook could not be downloaded |
+| Lost Report | The FAQ was searched again for "fee", "free", "fire" and "flood". It says nothing about them |
+| Voter ID card, fee | Only an old campaign in another state names an amount. Not used |
 
 ## Later research
 

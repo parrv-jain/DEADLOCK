@@ -38,7 +38,7 @@ let stranger = null;
 /** Days, fees and visits left, as shown at the top. */
 const figures = () =>
   page.evaluate(
-    `[...document.querySelectorAll("section[aria-labelledby=overview] dl:first-of-type dd > span:first-child")].filter((e) => e.checkVisibility()).map((e) => e.innerText)`,
+    `[...document.querySelectorAll("section[aria-labelledby=overview] [data-figures] dd > span:first-child")].filter((e) => e.checkVisibility()).map((e) => e.innerText)`,
   );
 const planShown = () =>
   page.until(
