@@ -2,7 +2,7 @@
 
 What DEADLOCK protects, how, and what is still open. For developers and for whoever runs it. How to run it safely: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). What is stored about people: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-**Status, 30 December 2026.** The app has only run on a developer's computer and on temporary machines of GitHub Actions. The protections below marked "in the app" exist and are tested. Those marked "at deployment" are requirements that nobody has set up yet. The audit was done by the developers with their own tools. No outside person has tested the app.
+**Status, 31 December 2026.** The app is [online](https://deadlock-lac-six.vercel.app/) on [free hosting](docs/FREE_DEPLOYMENT.md), for fictional demonstrations. The protections below marked "in the app" exist and are tested. Those marked "at deployment" depend on the host. There, HTTPS and the secret between website and backend are active: the smoke test and a direct request showed it. The role of the database is set up by the guide's script; whether it is in use can only be seen with `check_production`. The audit was done by the developers with their own tools. No outside person has tested the app.
 
 **Report a problem** privately to the owners of the repository, with fictional data only. Do not open a public issue with details.
 
@@ -67,7 +67,7 @@ Severity assumes a public server. "Exploited" means that it was shown on our own
 | 11 | Low | Database | Copies of rules stayed for ever | Seen | Fixed: deleted when unused |
 | 12 | Low | Backend | Of two identical reports sent at the same moment (a double click), the second could say "changed somewhere else" although it was saved | Seen under load | Fixed: both get the saved result |
 | 13 | Info | GitHub | Alerts for vulnerable dependencies were switched off for the repository | Seen | Fixed: switched on, no open alert |
-| 14 | Info | GitHub | `main` and `develop` are not protected against direct pushes | Seen | Open. Not offered for a private repository on the free plan. [Instructions](docs/CI.md#protection-of-branches) for later |
+| 14 | Info | GitHub | `main` and `develop` are not protected against direct pushes | Seen | Open. Free of charge only while the repository is public. [Instructions](docs/CI.md#protection-of-branches) for later |
 
 No way was found to read, change or delete a case of another browser, to plan with an unverified rule, or to get at a key or prompt.
 

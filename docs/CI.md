@@ -62,11 +62,11 @@ Dependabot alerts are switched on. [dependabot.yml](../.github/dependabot.yml) p
 
 ## Minutes
 
-The repository is private on GitHub's free plan, which has a monthly quota of minutes. One full run takes about 23 of them: 20 for CI, 2 to 3 for Security. Nothing may be bought for more. If the quota is used up, run the checks from the table on your own computer and say so in the pull request.
+Public repositories have no quota of minutes on GitHub's standard machines. A private one on the free plan has a monthly quota. One full run takes about 23 of them: 20 for CI, 2 to 3 for Security. Nothing may be bought for more. If the quota is used up, run the checks from the table on your own computer and say so in the pull request.
 
 ## Protection of branches
 
-**Not active.** GitHub offers it for a private repository only in a paid plan (`403: Upgrade to GitHub Pro or make this repository public`). Until then, these are agreements:
+**Not active.** GitHub offers it free of charge only for a public repository. Until an owner switches it on, these are agreements:
 
 - Changes reach `develop` and `main` only by pull request, with all checks green
 - `main` receives only `develop`

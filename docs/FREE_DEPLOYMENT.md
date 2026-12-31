@@ -2,7 +2,7 @@
 
 How to put DEADLOCK online for Rs 0, from a Windows computer with the project in `C:\dev\deadlock`. Allow about an hour. The other way, one Linux server with everything on it, is in [DEPLOYMENT.md](DEPLOYMENT.md).
 
-**Nothing has been deployed yet.** What was tried, and what only the first deployment can show, is [at the end](#what-was-tested).
+**The live site runs this way since 31 December 2026:** https://deadlock-lac-six.vercel.app/ with the backend `https://deadlock-api-07zb.onrender.com`. Its smoke test passed all 6 checks, and the backend answers 403 to everybody but the website. What was tried before that is [at the end](#what-was-tested).
 
 ```
 browser ──https──> Vercel: website ──https + secret──> Render: backend ──TLS──> Neon: PostgreSQL
@@ -303,7 +303,7 @@ To go back: at Vercel, **Deployments**, an earlier one, **Instant Rollback**. At
 
 ## What was tested
 
-No account was used, and nothing was put online. On 31 December 2026:
+Before the first deployment, without any account, on 31 December 2026:
 
 | Tried | How |
 |---|---|
@@ -313,4 +313,4 @@ No account was used, and nothing was put online. On 31 December 2026:
 | The build for Vercel | Vercel's own builder (`@vercel/next` 43.0.2) on this computer. The security policy of all pages was complete, and the secret was in no file |
 | `cloud-database.ps1` | A temporary local PostgreSQL 17 that demands encryption and channel binding, and whose owner is no administrator, as at Neon |
 
-**Only the first deployment can show:** Neon itself with its encryption, Render's own start and sleep, Vercel's handling of a request that waits long, and the three dashboards, whose names for settings can change. That is what [step 10](#10-test-the-deployed-application) is for.
+**On the live site,** 31 December 2026: the smoke test, all demonstrations of the [demo guide](DEMO_GUIDE.md) and one AI description worked in a real browser. After a pause, Render first answered 502 until it was awake, and the first request to a sleeping database can time out once. Run the smoke test again if that happens. **Not tested:** backups, many visitors at once, and used-up free hours.
