@@ -1,14 +1,14 @@
 # Handover: putting DEADLOCK online
 
-> **Chosen for the hackathon: free hosting at Vercel, Render and Neon.** Follow [FREE_DEPLOYMENT.md](FREE_DEPLOYMENT.md) instead. This page is about the other way, one Linux server of your own.
+> **The [live site](https://deadlock-lac-six.vercel.app/) runs on free hosting at Vercel, Render and Neon.** For that, see [FREE_DEPLOYMENT.md](FREE_DEPLOYMENT.md). This page is about the other way, one Linux server of your own.
 
 For the teammate who deploys it. You need experience with a Linux server and Docker, but no knowledge of this code. Read this first, then follow [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## In short
 
 - DEADLOCK plans how to recover several lost documents when one needs another. A person enters what was lost, and gets an ordered plan, or an explanation of what blocks it.
-- **Your part is the actual cloud deployment.** The code, tests, images and scripts are ready. Nothing has been deployed: there is no server, domain or certificate.
-- **Deploy the tag `v1.0.0-rc.2`**, or a newer release tag if there is one. It is a release candidate: complete and tested, but nobody has run it on a public server. What you find there decides whether it becomes `v1.0.0`.
+- **Your part is the actual cloud deployment.** The code, tests, images and scripts are ready. For this way nothing has been set up: there is no server, domain or certificate.
+- **Deploy the tag `v1.0.0-rc.2`**, or a newer release tag if there is one. It is a release candidate: complete and tested, but nobody has run it on a server of our own. The free hosting came after this tag. What you find there decides whether it becomes `v1.0.0`.
 - **You need a Linux server.** The computer on which this was developed runs Windows without Docker, so the server scripts do not work there. See [Working on the development computer](#working-on-the-development-computer).
 - You never have to combine feature branches. They all reach `develop` and then `main` through pull requests.
 - **The public site is mainly for fictional demonstrations.** Two real rules have been verified by a person, both for Aadhaar. For everything else, real cases show unverified leads, never a plan.
@@ -18,7 +18,7 @@ For the teammate who deploys it. You need experience with a Linux server and Doc
 
 | | |
 |---|---|
-| Repository | https://github.com/parrv-jain/DEADLOCK (private; ask an owner for access) |
+| Repository | https://github.com/parrv-jain/DEADLOCK |
 | Branches | `main` stable, `develop` integration, `feature/*` work in progress |
 | Website | Next.js 16, React 19, TypeScript, Node.js 24 |
 | Backend | Python 3.12, FastAPI, OR-Tools, NetworkX |
@@ -58,7 +58,7 @@ That is the Windows computer with `C:\dev\deadlock`. It has neither Docker nor W
 **To show the app on that computer only**, for a presentation, end the development servers and use two terminals (Git Bash). It is then at http://localhost:3000, for nobody else:
 
 ```bash
-# 1. Backend. PostgreSQL has to run for saved cases: see README.md
+# 1. Backend. PostgreSQL has to run for saved cases: see docs/LOCAL_SETUP.md
 cd /c/dev/deadlock/backend && .venv/Scripts/python.exe -m uvicorn app.main:app --port 8000
 # 2. Website
 cd /c/dev/deadlock/frontend && npm run build && npm run start
@@ -108,7 +108,7 @@ You set these in `deploy/.env`. The script makes the passwords. All others have 
 
 ## Try it on your own computer first
 
-- Windows, for development: [README](../README.md#setup-windows).
+- Windows, for development: [local setup](LOCAL_SETUP.md).
 - Linux with Docker, as on a server: steps 5 to 11 with `SITE_ADDRESS=localhost` and `BACKUP_FOLDER` in your home folder. Your browser warns about the certificate, because Caddy made it itself. For the smoke test:
 
   ```bash

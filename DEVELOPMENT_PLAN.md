@@ -2,7 +2,7 @@
 
 Rules and architecture are in [CLAUDE.md](CLAUDE.md). Each phase ends in something runnable and tested, and the next starts only on the user's instruction.
 
-**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 2 are verified, 8 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. Hardening (Phase 11), automatic checks and the preparation of a server (Phase 12) are done. Phase 13 made the release candidate `v1.0.0-rc.1`, and Phase 14 makes `v1.0.0-rc.2` with the redesigned pages and the first verified rules. Not started: deployment, which a teammate does with [docs/HANDOVER.md](docs/HANDOVER.md). Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: deployment, and the rules that still [await approval](docs/APPROVAL_PACKET.md).
+**Status:** Phases 0 to 3 complete. The stateless API (Phase 5), the web app (Phases 6 and 7), replanning (Phase 8) and AI extraction (Phase 9) work and are merged into `develop`. Verified rules (Phase 4): the research and a final review are done. Of 35 real rules, 2 are verified, 8 await verification by a person and 25 are drafts. Persistence (Phase 5): people can save a case, come back to it, replan it and look at earlier plans, without an account. Applications in progress, the checklist, the printed plan and guidance for blocked goals (Phase 8) work too. Hardening (Phase 11), automatic checks and the preparation of a server (Phase 12) are done. Phase 13 made the release candidate `v1.0.0-rc.1`, and Phase 14 makes `v1.0.0-rc.2` with the redesigned pages and the first verified rules. The app is [online](https://deadlock-lac-six.vercel.app/) at Vercel, Render and Neon (Phase 15). Phase 16 prepares the submission. Descriptions are limited to the fictional demonstrations until the AI provider's terms and billing have been reviewed. Next: presentation, video, the team's [contribution note](CONTRIBUTIONS.md), and the rules that still [await approval](docs/APPROVAL_PACKET.md).
 
 **Priority now:** a complete, fully working application. Optional refinements come after that.
 
@@ -41,7 +41,7 @@ If time runs short, cut in this order: plan diff animation, route comparison, us
 - [x] Next.js skeleton with Tailwind and shadcn/ui
 - [x] Database connection and Alembic baseline
 - [x] `.gitignore`, `.env.example`, PowerShell scripts, README
-- [x] Private GitHub repository with all five branches pushed: https://github.com/parrv-jain/DEADLOCK
+- [x] GitHub repository with all five branches pushed: https://github.com/parrv-jain/DEADLOCK
 
 **Done when:** one documented command starts both apps, the frontend shows backend health, and tests pass.
 
@@ -288,9 +288,22 @@ Work of 31 December 2026 on `feature/cloud-deployment`. No page or rule changes.
 - [x] Neon: addresses as Neon shows them, encryption, few connections, a script for tables and roles
 - [x] Pages wait for a backend that was asleep, and say so
 - [x] [render.yaml](render.yaml), [vercel.json](frontend/vercel.json) and the guide [docs/FREE_DEPLOYMENT.md](docs/FREE_DEPLOYMENT.md)
-- [ ] The deployment itself, by a person, with the guide
+- [x] The deployment itself, by a person, with the guide. The public address passes the smoke test
 
 **Done when:** the public address passes the smoke test.
+
+## Phase 16: Submission
+
+Work of 31 December 2026 on `feature/submission-preparation`. No change of the app, its settings or its hosting.
+
+- [x] README for judges, with pictures of the live site and diagrams
+- [x] [Index](docs/README.md), [demo guide](docs/DEMO_GUIDE.md), [submission checklist](docs/SUBMISSION.md), [third-party notices](docs/THIRD_PARTY.md)
+- [x] Search for secrets in all branches, tags and commits: none found
+- [x] Draft of the [contribution note](CONTRIBUTIONS.md)
+- [ ] The team confirms and approves the contribution note
+- [ ] License, presentation, video, final tag
+
+**Done when:** every box in [docs/SUBMISSION.md](docs/SUBMISSION.md) is ticked.
 
 ## Main risks
 
@@ -318,11 +331,11 @@ The graph, optimiser, deadlock detection and replanning come first. With this de
 
 - Region: Delhi (NCT), plus national rules.
 - LLM: Gemini Flash family with structured JSON output; `gemini-3.5-flash-lite`, chosen in Phase 9.
-- GitHub: private repository `DEADLOCK`, made public before submission.
+- GitHub: repository `DEADLOCK`, public for the submission.
 - Deployment: after the app works locally, on the user's instruction. It is needed for the live demo link, so leave time for it and the video.
 
 ## Open decisions
 
 1. Who owns which feature branch?
 2. Do the hackathon rules require public development?
-3. Where will the demo be hosted? (blocks the live link)
+3. Which license?

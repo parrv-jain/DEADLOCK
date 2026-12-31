@@ -2,9 +2,9 @@
 
 How to run DEADLOCK on one public Linux server. For the person who does it. Start with [HANDOVER.md](HANDOVER.md) for the background. For free hosting at Vercel, Render and Neon, read [FREE_DEPLOYMENT.md](FREE_DEPLOYMENT.md) instead.
 
-**Nothing has been deployed.** No server, domain, public certificate or scheduled job exists. The containers, the proxy and every `deadlock.sh` command below run in GitHub Actions on a machine that is thrown away, with `localhost` as the address and a certificate of Caddy's own ([trial.sh](../deploy/trial.sh)). Never tried: a public domain, its certificate, a firewall, visitors from the internet, and a copy of backups elsewhere.
+**This way is not in use.** The [live site](https://deadlock-lac-six.vercel.app/) runs on [free hosting](FREE_DEPLOYMENT.md). No server of our own exists, with a domain, public certificate or scheduled job. The containers, the proxy and every `deadlock.sh` command below run in GitHub Actions on a machine that is thrown away, with `localhost` as the address and a certificate of Caddy's own ([trial.sh](../deploy/trial.sh)). Never tried: a public domain, its certificate, a firewall, visitors from the internet, and a copy of backups elsewhere.
 
-Windows is for development ([README](../README.md#setup-windows)). Everything here is for Linux. From a Windows computer, sign in to the server with `ssh` and run the commands there.
+Windows is for development ([local setup](LOCAL_SETUP.md)). Everything here is for Linux. From a Windows computer, sign in to the server with `ssh` and run the commands there.
 
 ## What runs
 
