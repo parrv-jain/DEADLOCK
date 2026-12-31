@@ -210,7 +210,7 @@ Nothing more to set up once `API_PROXY_SECRET` is the same at both places. What 
 
 ## 10. Test the deployed application
 
-1. Open `https://{PROJECT}.vercel.app/demo`. The first time, "The planning service is starting" may stay for one to three minutes. Then the demonstrations appear by themselves.
+1. Open `https://{PROJECT}.vercel.app/demo`. The first time, "The planning service is starting" may stay for about a minute, sometimes longer. Then the demonstrations appear by themselves.
 2. Then, from your computer:
 
    ```powershell
@@ -242,7 +242,7 @@ Nothing more to set up once `API_PROXY_SECRET` is the same at both places. What 
 
 | | |
 |---|---|
-| **Render sleeps** after 15 minutes without a visitor | The next one waits. Render says about one minute; with a tenth of a processor, expect one to three. The page says so and continues by itself. Nothing is sent twice. **Before a presentation, open the site five minutes earlier** |
+| **Render sleeps** after 15 minutes without a visitor | The next one waits. Render says about one minute. The page says so, waits for up to three, and continues by itself. Nothing is sent twice. **Before a presentation, open the site five minutes earlier** |
 | Render: 750 hours a month, 512 MB, may restart at any time | Enough for one service. Limits for visitors, also the daily one for AI, start again with each start |
 | Neon: 1 GB, 100 hours of computing a month, sleeps after 5 minutes | Saving can take a moment longer. If the hours are used up, planning still works, saving does not |
 | Neon keeps only 6 hours of history | **There is no other backup.** To make one: [below](#backup) |
@@ -309,8 +309,8 @@ No account was used, and nothing was put online. On 31 December 2026:
 |---|---|
 | Save, resume, change, replan, delete, expiry, and a backend that stops and starts again | A real browser on the production build, with the secret between website and backend. Runs again with every pull request |
 | The backend refuses everybody without the secret, and limits count for each visitor | Automatic tests |
-| The image that Render builds, with a tenth of a processor and 512 MB | GitHub Actions, on a temporary machine ([trial.sh](../deploy/trial.sh)) |
+| The image that Render builds, with a tenth of a processor and 512 MB | GitHub Actions, on a temporary machine ([trial.sh](../deploy/trial.sh)). It started in 17 seconds, made a plan and used 117 MB |
 | The build for Vercel | Vercel's own builder (`@vercel/next` 43.0.2) on this computer. The security policy of all pages was complete, and the secret was in no file |
-| `cloud-database.ps1` | A temporary local PostgreSQL 17 whose owner is no administrator, as at Neon |
+| `cloud-database.ps1` | A temporary local PostgreSQL 17 that demands encryption and channel binding, and whose owner is no administrator, as at Neon |
 
 **Only the first deployment can show:** Neon itself with its encryption, Render's own start and sleep, Vercel's handling of a request that waits long, and the three dashboards, whose names for settings can change. That is what [step 10](#10-test-the-deployed-application) is for.

@@ -18,8 +18,8 @@ export function StartingNotice() {
           />
           <span>
             <strong>The planning service is starting.</strong> After a quiet
-            time this takes one to three minutes. Please keep this page open. It
-            continues by itself, and nothing you entered is lost.
+            time this takes about a minute, sometimes longer. Please keep this
+            page open. It continues by itself, and nothing you entered is lost.
           </span>
         </p>
       )}
