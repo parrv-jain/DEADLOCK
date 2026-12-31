@@ -314,11 +314,18 @@ try {
 
   at("   The same while the backend is down");
   await order("stop");
-  await openCases();
-  await page.see("They are not lost", 40);
-  await order("restart");
-  await page.click("Try again");
-  await page.see("2 applications behind you");
+  if (process.env.NEXT_PUBLIC_API_MAY_SLEEP === "true") {
+    // As on free hosting: the page waits for the start, and goes on without a click.
+    await page.goto(`${SITE}/cases`);
+    await page.see("The planning service is starting", 20);
+    await order("restart");
+  } else {
+    await openCases();
+    await page.see("They are not lost", 40);
+    await order("restart");
+    await page.click("Try again");
+  }
+  await page.see("2 applications behind you", 30);
 
   at("23 Another, independent case with results of the same day");
   await page.click("Back to this case");

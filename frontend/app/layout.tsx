@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/site-header";
+import { StartingNotice } from "@/components/starting-notice";
 import "./globals.css";
 
 const text = Atkinson_Hyperlegible_Next({
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<div className="h-16 border-b bg-card" />}>
           <SiteHeader />
         </Suspense>
+        <StartingNotice />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>

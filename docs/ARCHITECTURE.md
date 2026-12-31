@@ -27,7 +27,7 @@ flowchart LR
 | Rules | One YAML file for each area, the only source of requirements | [rules/](../rules/README.md) |
 | Proxy | HTTPS and the only entrance on a server. Not used in development | [deploy/Caddyfile](../deploy/Caddyfile) |
 
-In development there is no proxy. The browser asks the API directly, and reaches saved cases through the website, which passes `/api/v1/` on (`rewrites` in [next.config.ts](../frontend/next.config.ts)). On a server, the proxy sends `/api/` straight to the API. Browser, website and API then share one address, so the cookie never crosses a site.
+In development there is no proxy. The browser asks the API directly, and reaches saved cases through the website, which passes `/api/v1/` on (`rewrites` in [next.config.ts](../frontend/next.config.ts)). On a server, the proxy sends `/api/` straight to the API. Browser, website and API then share one address, so the cookie never crosses a site. With [free hosting](FREE_DEPLOYMENT.md), the backend has a public address of its own. Then the website's server passes `/api/v1/` on itself ([hosted.ts](../frontend/lib/api/hosted.ts)) with a secret, and the backend refuses everybody else ([website.py](../backend/app/api/website.py)).
 
 ## From a story to a plan
 

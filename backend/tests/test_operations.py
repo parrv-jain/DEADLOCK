@@ -271,6 +271,43 @@ def test_the_script_makes_a_role_that_the_server_can_use(engine: Engine, folder:
                 connection.exec_driver_sql(f'DROP ROLE "{role}"')
 
 
+def test_the_script_works_for_an_owner_who_is_no_administrator(engine: Engine, folder: Path):
+    """As at hosts of databases. Here the owner may create roles, and owns only an empty schema."""
+    owner, role = (f"deadlock_test_{token_hex(8)}" for _ in range(2))
+    secret, url = token_hex(32), engine.url
+    script = str(BACKEND_DIR / "ops" / "app_role.sql")
+    command = [
+        backup._find("psql"), "--no-psqlrc", "-h", url.host, "-p", str(url.port or 5432),
+        "-U", owner, "-d", url.database, "-v", f"app_role={role}", "-f", script,
+    ]  # fmt: skip
+    own = {"PGPASSWORD": secret, "APP_PASSWORD": token_hex(32)}
+
+    def state() -> tuple[bool, bool] | None:
+        found = "SELECT rolcanlogin, rolsuper OR rolcreaterole FROM pg_roles WHERE rolname = :r"
+        with engine.connect() as connection:
+            row = connection.execute(text(found), {"r": role}).one_or_none()
+        return tuple(row) if row else None
+
+    def run() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(command, env=os.environ | own, capture_output=True, text=True)
+
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                f"CREATE ROLE \"{owner}\" LOGIN CREATEROLE CREATEDB PASSWORD '{secret}'"
+            )
+        run()  # The tables belong to somebody else, so it cannot finish. The role comes first.
+        assert state() == (True, False)
+        with engine.begin() as connection:
+            connection.exec_driver_sql(f'ALTER ROLE "{role}" CREATEROLE')
+        refused = run()
+        assert refused.returncode != 0 and "must not have" in refused.stderr
+    finally:
+        with engine.begin() as connection:
+            for name in (role, owner):
+                connection.exec_driver_sql(f'DROP ROLE IF EXISTS "{name}"')
+
+
 # Backups
 
 

@@ -27,8 +27,8 @@ Work happens on `feature/*` branches. The workflows themselves were made on `fea
 | API contract | Generates specification, examples and frontend types again, and compares | `python -m app.export_openapi`, then commit |
 | PostgreSQL | Real PostgreSQL 17: migrations up, down and up, models, ownership, history, role, clean-up, backup and restore. Fails if a test is skipped | `python -m pytest -m db` |
 | Frontend | `npm ci`, ESLint, types, tests, production build with pinned scripts | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` |
-| Browser, two jobs | All seven walkthroughs in Chrome on the production build | `npm run test:e2e:all` |
-| Containers and proxy | A whole installation with HTTPS: start, role, ports, restart, encrypted backup, restore, update, rollback, limits, logs ([trial.sh](../deploy/trial.sh)) | Only on Linux with Docker |
+| Browser, three jobs | All seven walkthroughs in Chrome on the production build. The third job repeats the saved cases as at Vercel and Render, where the backend answers only the website's server and may sleep | `npm run test:e2e:all` |
+| Containers and proxy | A whole installation with HTTPS: start, role, ports, restart, encrypted backup, restore, update, rollback, limits, logs, and the image for Render with 512 MB ([trial.sh](../deploy/trial.sh)) | Only on Linux with Docker |
 
 [security.yml](../.github/workflows/security.yml):
 
@@ -81,6 +81,7 @@ gh api --method PUT "repos/parrv-jain/DEADLOCK/branches/$branch/protection" --in
   "required_status_checks": {"strict": true, "contexts": [
     "Backend", "API contract", "PostgreSQL", "Frontend",
     "Browser (planning)", "Browser (saved cases, applications, attacks)",
+    "Browser (split hosting)",
     "Containers and proxy", "Dependencies", "Secrets"]},
   "enforce_admins": false,
   "required_pull_request_reviews": {"required_approving_review_count": 0},

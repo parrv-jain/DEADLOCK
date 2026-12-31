@@ -1,5 +1,7 @@
 # Handover: putting DEADLOCK online
 
+> **Chosen for the hackathon: free hosting at Vercel, Render and Neon.** Follow [FREE_DEPLOYMENT.md](FREE_DEPLOYMENT.md) instead. This page is about the other way, one Linux server of your own.
+
 For the teammate who deploys it. You need experience with a Linux server and Docker, but no knowledge of this code. Read this first, then follow [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## In short

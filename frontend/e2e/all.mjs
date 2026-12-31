@@ -91,7 +91,7 @@ try {
     if (await node(...step).ended) throw new Error("The website could not be built");
   }
   backend = run(python, ["-m", "tests.saved_cases_stack"], BACKEND, { PYTHONUNBUFFERED: "1" }, "backend");
-  await answers(`${API}/api/v1/health`, backend, "backend");
+  await answers(`${API}/health/live`, backend, "backend");
   website = run(process.execPath, [next, "start", "-p", "3100"], FRONTEND, {}, "website");
   await answers(SITE, website, "website");
   for (const name of chosen) {

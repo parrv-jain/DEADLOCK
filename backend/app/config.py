@@ -1,8 +1,15 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import AnyHttpUrl, Field, SecretStr, TypeAdapter, field_validator
+from pydantic import (
+    AnyHttpUrl,
+    Field,
+    SecretStr,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import make_url
 from sqlalchemy.exc import ArgumentError
@@ -39,6 +46,9 @@ class Settings(BaseSettings):
     # How many of our own proxies add an entry to X-Forwarded-For. Too high, and visitors can
     # invent their address. 0 ignores the header.
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
+    # For hosting where this server has a public address of its own. Then it answers only requests
+    # that carry this secret, which the server of the website adds. See api/website.py.
+    api_proxy_secret: SecretStr | None = None
     # AI help. Everything else works without it. SecretStr keeps the key out of logs and errors.
     ai_enabled: bool = True
     # Real people may only be described once the provider's terms and billing have been reviewed.
@@ -78,12 +88,34 @@ class Settings(BaseSettings):
         if value is None or not value.get_secret_value().strip():
             return None
         try:
-            url = make_url(value.get_secret_value())
+            url = make_url(value.get_secret_value().strip())
         except (ArgumentError, ValueError):
             raise ValueError("not a database address") from None
+        if url.drivername in ("postgres", "postgresql"):  # As hosts of databases write it.
+            url = url.set(drivername="postgresql+psycopg")
         if url.drivername != "postgresql+psycopg" or not url.database:
             raise ValueError("use postgresql+psycopg://user:password@host:port/database")
-        return value
+        if "-pooler." in (url.host or ""):
+            # It refuses the time limits that every connection asks for. See db/session.py.
+            raise ValueError("use Neon's direct address, the one without -pooler")
+        return SecretStr(url.render_as_string(hide_password=False))
+
+    @field_validator("api_proxy_secret")
+    @classmethod
+    def _long_enough(cls, value: SecretStr | None) -> SecretStr | None:
+        secret = value.get_secret_value().strip() if value else ""
+        if secret and (len(secret) < 32 or not secret.isascii()):
+            raise ValueError("use at least 32 random letters and digits")
+        return SecretStr(secret) if secret else None
+
+    @model_validator(mode="after")
+    def _one_source_of_addresses(self) -> Self:
+        if self.api_proxy_secret and self.trusted_proxy_hops:
+            raise ValueError(
+                "with API_PROXY_SECRET the website reports the visitor's address, so "
+                "TRUSTED_PROXY_HOPS must be 0"
+            )
+        return self
 
     @field_validator("cors_origins", mode="before")
     @classmethod

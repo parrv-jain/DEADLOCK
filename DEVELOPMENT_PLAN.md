@@ -280,6 +280,18 @@ Work of 31 December 2026 on `feature/final-improvements`, on top of the release 
 
 **Done when:** the new tag exists.
 
+## Phase 15: Free hosting
+
+Work of 31 December 2026 on `feature/cloud-deployment`. No page or rule changes.
+
+- [x] The backend can be public and still answer only the website, with a shared secret
+- [x] Neon: addresses as Neon shows them, encryption, few connections, a script for tables and roles
+- [x] Pages wait for a backend that was asleep, and say so
+- [x] [render.yaml](render.yaml), [vercel.json](frontend/vercel.json) and the guide [docs/FREE_DEPLOYMENT.md](docs/FREE_DEPLOYMENT.md)
+- [ ] The deployment itself, by a person, with the guide
+
+**Done when:** the public address passes the smoke test.
+
 ## Main risks
 
 | Risk | Response |

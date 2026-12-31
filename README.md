@@ -215,6 +215,7 @@ Results and limits: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - [docs/PRIVACY.md](docs/PRIVACY.md): what is stored about people, where and for how long
 - [docs/HANDOVER.md](docs/HANDOVER.md): start here to put the app online. Nothing has been deployed
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the server, step by step: installation, updates, backups, problems
+- [docs/FREE_DEPLOYMENT.md](docs/FREE_DEPLOYMENT.md): the same for free hosting at Vercel, Render and Neon, with every setting
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the parts work together, with diagrams
 - [docs/CI.md](docs/CI.md): automatic checks, dependencies, protection of branches, releases
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): measured times and how large a problem may be
